@@ -10,17 +10,26 @@ A mobile-first chess learning PWA. Original branding and UI. Built in controlled
 
 ## Status
 
-**Sprint 29 is complete, but the app is not ready to release.** The planned
-features are in place; the known issues below need fixing first. Last checked on
-26 December 2026, against code last changed on 28 June 2026.
+**Sprint 29 is on the default branch. Sprint 30, a faster chess engine and a Hint
+button, is finished and passes all 13 test suites, but it has not been merged.**
+It has been waiting on the `claude/zealous-brahmagupta-3x7jsi` branch since 7 July 2026.
+The app is not ready to release until the known issues below are fixed. Last
+checked on 26 December 2026.
 
-| Check | Result |
-|---|---|
-| Typecheck and lint | Pass |
-| Production build and static export | Pass, 52 pages |
-| Automated checks | 718 across 13 suites, all passing. One check in `test:bot` uses unseeded random games and fails about 1 run in 250 |
-| Main screens at 390 and 430 px wide | No console errors, no sideways scrolling |
-| iOS and Android apps | Capacitor is configured; the native projects have not been generated yet |
+| Check | Default branch (Sprint 29) | Sprint 30 branch |
+|---|---|---|
+| Typecheck and lint | Pass | Pass |
+| Production build and static export | Pass, 52 pages | Pass, 52 pages |
+| Automated checks, 13 suites | All 718 pass | All 727 pass |
+| Main screens at 390 and 430 px wide | No console errors, no sideways scrolling | Same |
+| Longest freeze while Onyx, the strongest bot, moves | 16.4 seconds | 1.6 seconds |
+| Game Review of a 30-move game | About 200 seconds | 20–26 seconds |
+
+- Timings were measured on a server, not on a phone. The slower Sprint 30 figures
+  are with the processor slowed to a quarter of its speed.
+- One check in `test:bot` uses unseeded random games and fails about 1 run in 250.
+- Capacitor is configured for iOS and Android, but the native projects have not
+  been generated yet.
 
 ### What's in it
 
@@ -34,13 +43,14 @@ features are in place; the known issues below need fixing first. Last checked on
 
 ### Known issues
 
+These are on the default branch. Sprint 30 improves only the first one.
+
 1. **The screen freezes while the engine thinks.** The two strongest bots, Sable
    and Onyx, block the app for 3–16 seconds a move in the opening, and one
-   ordinary middlegame position took 43 seconds. Game Review needs about 200
-   seconds for a 30-move game. These were measured on a server, so expect phones
-   to be slower. The cause is in `src/domain/chess/search.ts`: it asks chess.js
-   for full move details at every step, and its time limit does not hold once
-   reached.
+   ordinary middlegame position took 43 seconds. Sprint 30 rewrites the search in
+   `src/domain/chess/search.ts` to fix the long freezes. The engine still shares a
+   thread with the screen, so freezes of up to 2 seconds remain in matches and
+   Game Review.
 2. **Offline covers only the screens already opened online.** After a single
    visit to Home, lessons, puzzles, matches and openings do not load without a
    connection.
@@ -55,18 +65,17 @@ features are in place; the known issues below need fixing first. Last checked on
    are not exported, and "Reset all progress" does not clear them.
 6. **Maintenance is behind.** Next.js and Capacitor need security updates, and no
    checks run automatically on GitHub.
+7. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returns
+   a 404 error (`DEPLOYMENT_NOT_FOUND`).
 
-### Proposed next (not started)
+### Proposed next
 
-| Sprint | Goal | Done when |
+| Step | Goal | Done when |
 |---|---|---|
-| 30: Make it trustworthy | Fix issues 1, 2, 4, 5 and 6 | On a mid-range phone, bots reply within 2 seconds and Game Review never freezes the screen. Every screen opens offline after one visit. All checks run on each pull request |
-| 31: Deepen the puzzles | Import about 5,000 rated puzzles from the Lichess open database, covering 400–2000. The "original puzzles" copy would need to change | Puzzle of the Day does not repeat within a year, and every rating tier can be reached |
-| 32: Test with players | 50 players for two weeks, with no new features until the results are in | The share still playing on day 7 is known and decides what comes next |
-
-An engine prototype for Sprint 30 gave identical move scores to the current code
-at depths 1 and 2 in four test positions. It cut the 43-second search to 1.8
-seconds and the 30-move Game Review to about 10 seconds.
+| Merge Sprint 30 | Ship the faster engine that is already built | It is on the default branch and all 13 suites pass there |
+| Sprint 31: Make it trustworthy | Move the engine to its own thread, then fix issues 2, 4, 5, 6 and 7 | On a mid-range phone, matches and Game Review never freeze the screen. Every screen opens offline after one visit. All checks run on each pull request. The listed address opens the app |
+| Sprint 32: Test with players | 50 beginners for two weeks, with no new features until the results are in. The app promises no tracking, so results come from asking the testers | It is known how many still play on day 7. At least 8 of 50 means Sprint 33 goes ahead |
+| Sprint 33: Deepen the puzzles | Import about 5,000 rated puzzles from the Lichess open database, covering 400–2000. The "original puzzles" copy would need to change | Puzzle of the Day does not repeat within a year, and every rating tier can be reached |
 
 ## Requirements
 - Node.js 20.9+ and npm
