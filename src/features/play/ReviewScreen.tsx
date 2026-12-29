@@ -106,11 +106,11 @@ export default function ReviewScreen() {
     };
   }, [id, validId]);
 
-  // Engine analysis of the whole game, on its own thread. 300 ms a move keeps 30 moves well under 30 s on a slow phone.
+  // Engine analysis of the whole game, on its own thread. 600 ms a move keeps 30 moves under 30 s on a slow phone.
   useEffect(() => {
     if (!frames || frames.length < 2) return;
     const engine = createEngine();
-    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 300 }, setChecked).then(setAnalysis);
+    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 600 }, setChecked).then(setAnalysis);
     return engine.close;
   }, [frames]);
 
@@ -215,10 +215,13 @@ export default function ReviewScreen() {
         {stats ? <PixelStat label="Checks" value={stats.checks} tone="good" /> : null}
       </div>
 
-      {analyzing ? (
+      {/* Stays when the check is done, so the board and its buttons don't jump under the player's finger. */}
+      {total > 0 ? (
         <div className="px-inset space-y-1.5 px-2.5 py-2">
-          <p className="text-[0.62rem] text-cream">Checking move {Math.ceil(checked / 2) || 1} of {Math.ceil(total / 2)}…</p>
-          <XPBar value={checked / total} label="Game review progress" />
+          <p className="text-[0.62rem] text-cream">
+            {analyzing ? `Checking move ${Math.ceil(checked / 2) || 1} of ${Math.ceil(total / 2)}…` : "All moves checked. Step through them with the arrows."}
+          </p>
+          <XPBar value={analyzing ? checked / total : 1} label="Game review progress" />
         </div>
       ) : null}
 
