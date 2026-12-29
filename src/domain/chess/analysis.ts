@@ -78,7 +78,7 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
     const bestScore = best?.scoreCp ?? 0;
     const playedScore = played?.scoreCp ?? bestScore;
     const cpLoss = Math.max(0, bestScore - playedScore);
-    const isBest = !!best && (best.uci === uci || best.uci.slice(0, 4) === uci.slice(0, 4));
+    const isBest = !!best && best.uci === played?.uci;
     const evalCp = side === "w" ? playedScore : -playedScore; // White-positive eval bar
 
     perMove.push({ ply: i, side, uci, bestUci: best?.uci ?? uci, cpLoss, evalCp, classification: classify(cpLoss, isBest) });

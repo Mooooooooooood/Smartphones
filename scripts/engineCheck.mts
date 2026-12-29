@@ -78,6 +78,8 @@ ok("analysis returns one entry per move", analysis.perMove.length === blunderGam
 ok("the Qxf7+ blunder is flagged mistake/blunder", ["mistake", "blunder"].includes(analysis.perMove[6]?.classification));
 ok("accuracy is reported for both sides", analysis.accuracy.white >= 0 && analysis.accuracy.white <= 100 && analysis.accuracy.black >= 0 && analysis.accuracy.black <= 100);
 ok("a best-move suggestion exists for the blunder", typeof analysis.perMove[6]?.bestUci === "string" && analysis.perMove[6].bestUci.length >= 4);
+const under = await analyzeGame(["a7b8n"], { depth: 2, startFen: "1r5k/P7/8/8/8/8/8/K7 w - - 0 1" });
+ok("promoting to a knight instead of a queen is not called best", under.perMove[0].bestUci === "a7b8q" && under.perMove[0].classification === "blunder");
 
 // ---- Puzzle soundness ----
 let allLegal = true;
