@@ -277,7 +277,7 @@ export default function Dashboard() {
           art={<PixelCastle size={38} />} />
         <PixelCard href="/puzzles" hue="green" title="Puzzles" desc="Sharpen your mind with puzzles." cta="SOLVE"
           art={<ChessBuddy piece="knight" size={36} />} />
-        <PixelCard href="/play" hue="red" title="Play" desc="Challenge real players." cta="BATTLE"
+        <PixelCard href="/play" hue="red" title="Play" desc="Beat six computer rivals." cta="BATTLE"
           art={<span className="flex items-center gap-0.5"><span className="text-[0.9rem]" aria-hidden>⚔️</span><span className="px-title text-[0.95rem] text-bad">VS</span></span>} />
       </div>
 
