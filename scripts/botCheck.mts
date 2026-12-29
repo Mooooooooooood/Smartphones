@@ -1,11 +1,11 @@
 /**
- * Bot legality checks (Sprint 7). Run with:  npm run test:bot
+ * Bot checks. Run with:  npm run test:bot
  *
- * Verifies the friendly bot only ever plays legal chess.js moves, returns no
- * move when the game is over, and that each personality survives full games.
+ * Plays the six opponents of the game itself. The dice are seeded and the clock stands still, so the
+ * engine is limited by its node budget alone: the same games on every run and on every machine.
  */
 import { Chess } from "chess.js";
-import { chooseBotMove, chooseOpponentMove, type BotPersonality } from "../src/domain/chess/bot.ts";
+import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
 import { OPPONENTS } from "../src/content/opponents.ts";
 import { resolveSide } from "../src/domain/chess/side.ts";
 import { buildReplay, coachComment, matchStats, moveKind } from "../src/domain/chess/replay.ts";
@@ -20,91 +20,84 @@ function ok(desc: string, cond: boolean) {
   }
 }
 
-const personalities: BotPersonality[] = ["random", "cautious", "tactical"];
+Date.now = () => 0;
+/** Mulberry32: a tiny seeded random generator. */
+const dice = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+};
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const material = (g: Chess, color: "w" | "b") =>
+  g.board().flat().reduce((sum, p) => sum + (p ? (p.color === color ? 1 : -1) * VALUE[p.type] : 0), 0);
 
-// Play many full bot-vs-bot games; every chosen move must be legal.
-for (const p of personalities) {
-  let illegalSeen = false;
-  let gamesFinished = 0;
-  for (let g = 0; g < 40; g++) {
-    const game = new Chess();
-    for (let ply = 0; ply < 220 && !game.isGameOver(); ply++) {
-      const mv = chooseBotMove(game.fen(), p);
-      if (!mv) {
-        illegalSeen = illegalSeen || !game.isGameOver();
-        break;
+// Every opponent plays one game as White and one as Black against random moves. The two deepest start
+// from a rook endgame: on a full board each of their moves takes seconds, and the code is the same.
+const ENDGAME = "r4rk1/pp3ppp/8/8/8/8/PP3PPP/R4RK1 w - - 0 1";
+for (const [n, opp] of OPPONENTS.entries()) {
+  for (const color of ["w", "b"] as const) {
+    const rng = dice(n * 2 + (color === "w" ? 1 : 2));
+    const game = new Chess(opp.depth > 2 ? ENDGAME : undefined);
+    let legal = true;
+    while (!game.isGameOver() && game.history().length < 100) {
+      const moves = game.moves({ verbose: true });
+      if (game.turn() !== color) {
+        game.move(moves[Math.floor(rng() * moves.length)]);
+        continue;
       }
-      const legal = game.moves({ verbose: true }).some(
-        (m) => m.from === mv.from && m.to === mv.to && (m.promotion ?? undefined) === (mv.promotion ?? undefined),
-      );
-      if (!legal) {
-        illegalSeen = true;
-        break;
-      }
-      // applying must not throw (extra guarantee of legality)
-      try {
-        game.move({ from: mv.from, to: mv.to, promotion: mv.promotion ?? "q" });
-      } catch {
-        illegalSeen = true;
-        break;
-      }
+      const mv = chooseOpponentMove(game.fen(), opp, rng);
+      legal = Boolean(mv && moves.some((m) => m.from === mv.from && m.to === mv.to && m.promotion === mv.promotion));
+      if (!legal) break;
+      game.move(mv!);
     }
-    if (game.isGameOver()) gamesFinished++;
-  }
-  ok(`${p}: only legal moves across 40 games`, !illegalSeen);
-  ok(`${p}: at least some games reached an end`, gamesFinished > 0);
-}
-
-// Returns null when the game is over (checkmate position).
-{
-  const mate = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1";
-  const g = new Chess(mate);
-  g.move({ from: "a1", to: "a8" }); // Ra8#
-  ok("game over → no move (random)", chooseBotMove(g.fen(), "random") === null);
-  ok("game over → no move (tactical)", chooseBotMove(g.fen(), "tactical") === null);
-}
-
-// From a normal opening position every personality returns a legal move.
-{
-  const g = new Chess();
-  g.move("e4");
-  g.move("e5");
-  const moves = g.moves({ verbose: true });
-  for (const p of personalities) {
-    const mv = chooseBotMove(g.fen(), p);
-    ok(`${p}: returns a legal move from a normal position`, mv !== null && moves.some((m) => m.from === mv.from && m.to === mv.to));
+    const side = color === "w" ? "White" : "Black";
+    ok(`${opp.id}: only legal moves as ${side}`, legal);
+    // From 600 up, a bot must punish random play: mate it or be at least a rook ahead.
+    if (opp.rating >= 600) ok(`${opp.id}: beats random moves as ${side}`, (game.isCheckmate() && game.turn() !== color) || material(game, color) >= 5);
   }
 }
 
-// Tactical bot takes a free hanging queen when playing its best move.
-// (Constant rng > 0.15 disables the occasional random/playful branch.)
+// Strength grows with the opponent: how often does each take a piece that hangs?
 {
-  const fen = "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1"; // exd5 wins the queen
-  const mv = chooseBotMove(fen, "tactical", () => 0.5);
-  ok("tactical grabs the hanging queen (exd5)", Boolean(mv && mv.from === "e4" && mv.to === "d5"));
+  const HANGING = [
+    "4k3/pp6/8/3q4/8/4N3/PP6/4K3 w - - 0 1", // Nxd5
+    "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", // exd5
+    "r3k3/8/8/8/8/8/6PP/R3K2B w - - 0 1", // Rxa8+ or Bxa8
+    "4k3/4r3/8/6B1/8/8/PP6/4K3 w - - 0 1", // Bxe7
+  ];
+  const takes = OPPONENTS.map((opp) => {
+    const rng = dice(7);
+    let n = 0;
+    for (let i = 0; i < 80; i++) {
+      const fen = HANGING[i % HANGING.length];
+      const mv = chooseOpponentMove(fen, { depth: Math.min(opp.depth, 2), skill: opp.skill }, rng)!;
+      if (new Chess(fen).move(mv).captured) n++;
+    }
+    return n;
+  });
+  console.log(`hanging piece taken, out of 80: ${OPPONENTS.map((o, i) => `${o.id} ${takes[i]}`).join(", ")}`);
+  ok("each opponent takes a hanging piece at least as often as the one below", takes.every((n, i) => i === 0 || n >= takes[i - 1]));
+  ok("the weakest often misses it, the strongest never does", takes[0] < 60 && takes.at(-1) === 80);
 }
 
-// ---- Engine-backed opponents (real strength) ----
+// The same dice give the same game.
 {
-  const g = new Chess();
-  g.move("e4"); g.move("e5");
-  const moves = g.moves({ verbose: true });
-  for (const opp of OPPONENTS) {
-    const mv = chooseOpponentMove(g.fen(), { depth: opp.depth, skill: opp.skill }, () => 0.5);
-    ok(`${opp.id}: returns a legal engine move`, mv !== null && moves.some((m) => m.from === mv.from && m.to === mv.to));
-  }
+  const play = () => { const rng = dice(42); const g = new Chess(); for (let i = 0; i < 24; i++) g.move(chooseOpponentMove(g.fen(), OPPONENTS[i % 3], rng)!); return g.pgn(); };
+  ok("the same dice give the same game", play() === play());
+}
+
+{
   // The strongest bot (skill 1) plays the engine's best — grabs a free queen.
   const grab = chooseOpponentMove("4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", { depth: 2, skill: 1 });
   ok("a max-skill bot grabs the hanging queen (exd5)", Boolean(grab && grab.from === "e4" && grab.to === "d5"));
   // No move once the game is over.
   const over = new Chess("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
   over.move({ from: "a1", to: "a8" });
-  ok("engine opponent → no move when game over", chooseOpponentMove(over.fen(), { depth: 2, skill: 1 }) === null);
-  // Strength scaling: a max-skill bot defends a free piece a weak bot would drop.
-  // From a position where only one move saves a hanging knight, skill 1 must find it.
-  const saveFen = "4k3/8/8/8/4n3/8/3R4/4K3 b - - 0 1"; // Black knight e4 attacked by Rd2->? ensure deterministic legal move
-  const saved = chooseOpponentMove(saveFen, { depth: 2, skill: 1 });
-  ok("a max-skill bot returns a legal move in a tactical spot", saved !== null);
+  for (const opp of OPPONENTS) ok(`${opp.id}: no move when the game is over`, chooseOpponentMove(over.fen(), opp) === null);
+  const attacked = new Chess("6k1/5ppp/8/3q4/8/2N5/1P3PPP/6K1 b - - 0 1"); // the knight attacks the queen
+  attacked.move(chooseOpponentMove(attacked.fen(), { depth: 2, skill: 1 })!);
+  ok("a max-skill bot saves its attacked queen", !attacked.moves({ verbose: true }).some((m) => m.captured === "q"));
 }
 
 // Side selection (color choice).
@@ -112,17 +105,6 @@ ok("resolveSide white", resolveSide("w") === "w");
 ok("resolveSide black", resolveSide("b") === "b");
 ok("resolveSide random → white (rng<0.5)", resolveSide("random", () => 0.2) === "w");
 ok("resolveSide random → black (rng>=0.5)", resolveSide("random", () => 0.8) === "b");
-
-// When the user is Black, the bot opens as White: a legal first move exists.
-{
-  const start = new Chess().fen();
-  const opening = chooseBotMove(start, "random");
-  const legalOpenings = new Chess().moves({ verbose: true });
-  ok(
-    "bot makes a legal first move as White",
-    Boolean(opening && legalOpenings.some((m) => m.from === opening.from && m.to === opening.to)),
-  );
-}
 
 // ---- Match replay reconstruction ----
 {
