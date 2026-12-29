@@ -139,7 +139,7 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
     await play(page, "e2e4");
     await page.getByText("Your move").waitFor();
     await page.getByRole("button", { name: /Resign/ }).click();
-    await page.getByText(/resign/i).first().waitFor();
+    await page.locator('a[href^="/play/review"]').waitFor(); // only shown once the match is saved
   });
   await step("the review of that match", async () => {
     await page.goto("/profile");
