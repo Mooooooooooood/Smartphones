@@ -10,26 +10,20 @@ A mobile-first chess learning PWA. Original branding and UI. Built in controlled
 
 ## Status
 
-**Sprint 29 is on the default branch. Sprint 30, a faster chess engine and a Hint
-button, is finished and passes all 13 test suites, but it has not been merged.**
-It has been waiting on the `claude/zealous-brahmagupta-3x7jsi` branch since 7 July 2026.
-The app is not ready to release until the known issues below are fixed. Last
-checked on 26 December 2026.
+**Not ready to release yet.** Work towards the App Store runs on the
+`claude/council-loop` branch ([pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2)),
+one theme per sprint, judged against a fixed rubric.
+[`docs/council/PROGRESS.md`](docs/council/PROGRESS.md) says where it stands and what comes next.
+The branch includes Sprint 30 (faster engine, Hint button), which was finished in July but never merged.
 
-| Check | Default branch (Sprint 29) | Sprint 30 branch |
+| Measured on 29 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
-| Typecheck and lint | Pass | Pass |
-| Production build and static export | Pass, 52 pages | Pass, 52 pages |
-| Automated checks, 13 suites | All 718 pass | All 727 pass |
-| Main screens at 390 and 430 px wide | No console errors, no sideways scrolling | Same |
-| Longest freeze while Onyx, the strongest bot, moves | 16.4 seconds | 1.6 seconds |
-| Game Review of a 30-move game | About 200 seconds | 20–26 seconds |
-
-- Timings were measured on a server, not on a phone. The slower Sprint 30 figures
-  are with the processor slowed to a quarter of its speed.
-- One check in `test:bot` uses unseeded random games and fails about 1 run in 250.
-- Capacitor is configured for iOS and Android, but the native projects have not
-  been generated yet.
+| Types, lint, both builds, 14 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
+| Longest freeze while the strongest bot moves | 0.2 s with the processor slowed to a quarter | 16.4 s at full speed |
+| Game Review of a 30-move game | 13 s, slowed to a quarter | About 200 s at full speed |
+| Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
+| Export, reset, import | Restores everything | Lost openings progress, name and avatar |
+| On an iPhone | Not tried yet | Not tried |
 
 ### What's in it
 
@@ -43,42 +37,23 @@ checked on 26 December 2026.
 
 ### Known issues
 
-These are on the default branch. Sprint 30 improves only the first one.
+1. **There are too few puzzles for the features built on them.** Puzzle of the
+   Day usually repeats within three weeks, and even a perfect player's rating
+   stops near 1,350, so the Master (1500) and Grandmaster (1800) tiers cannot be
+   reached.
+2. **Some texts promise too much.** The daily chest shows 5 gems that are never
+   given, and the Journey Map stops at the end of Tier 0.
+3. **Much of the text is too small, and the board can't be used with VoiceOver.**
+   `npm run check:ui` counts 8,281 such problems over 41 screens at five sizes and
+   fails when the number grows.
+4. **There is no privacy policy, and no iOS project yet.**
+5. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
+   a 404 error (`DEPLOYMENT_NOT_FOUND`) on 26 December.
 
-1. **The screen freezes while the engine thinks.** The two strongest bots, Sable
-   and Onyx, block the app for 3–16 seconds a move in the opening, and one
-   ordinary middlegame position took 43 seconds. Sprint 30 rewrites the search in
-   `src/domain/chess/search.ts` to fix the long freezes. The engine still shares a
-   thread with the screen, so freezes of up to 2 seconds remain in matches and
-   Game Review.
-2. **Offline covers only the screens already opened online.** After a single
-   visit to Home, lessons, puzzles, matches and openings do not load without a
-   connection.
-3. **There are too few puzzles for the features built on them.** Puzzle of the
-   Day uses only 37 of the 60 puzzles in a year and usually repeats within three
-   weeks. Even a perfect player's rating stops near 1,350, so the Master (1500)
-   and Grandmaster (1800) tiers cannot be reached.
-4. **Home shows things that do not exist.** The Play card says "Challenge real
-   players", and the daily chest shows 5 gems that are never given. The Journey
-   Map also stops at the end of Tier 0.
-5. **Backups are incomplete.** Openings progress, player name and avatar choices
-   are not exported, and "Reset all progress" does not clear them.
-6. **Maintenance is behind.** Next.js and Capacitor need security updates, and no
-   checks run automatically on GitHub.
-7. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returns
-   a 404 error (`DEPLOYMENT_NOT_FOUND`).
-
-### Proposed next
-
-| Step | Goal | Done when |
-|---|---|---|
-| Merge Sprint 30 | Ship the faster engine that is already built | It is on the default branch and all 13 suites pass there |
-| Sprint 31: Make it trustworthy | Move the engine to its own thread, then fix issues 2, 4, 5, 6 and 7 | On a mid-range phone, matches and Game Review never freeze the screen. Every screen opens offline after one visit. All checks run on each pull request. The listed address opens the app |
-| Sprint 32: Test with players | 50 beginners for two weeks, with no new features until the results are in. The app promises no tracking, so results come from asking the testers | It is known how many still play on day 7. At least 8 of 50 means Sprint 33 goes ahead |
-| Sprint 33: Deepen the puzzles | Import about 5,000 rated puzzles from the Lichess open database, covering 400–2000. The "original puzzles" copy would need to change | Puzzle of the Day does not repeat within a year, and every rating tier can be reached |
+[`docs/council/BACKLOG.md`](docs/council/BACKLOG.md) has the full, ranked list.
 
 ## Requirements
-- Node.js 20.9+ and npm
+- Node.js 24 and npm (the website alone builds from 20.9; Capacitor's tool needs 24)
 - Network access during `npm run dev` / `npm run build` (fonts are fetched once via `next/font/google`)
 
 ## Install & run
@@ -94,13 +69,17 @@ To package the app for iOS or Android, follow [`docs/PACKAGING.md`](docs/PACKAGI
 
 ## Checks
 ```bash
-npx tsc --noEmit
-npm run lint
-npm run build
-npm run test:rules   # also: a11y bot pwa lessons polish content identity economy review engine ladder openings
+node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
+npm run build:static && npm run build     # the browser checks below need both builds, in this order
+npm run check:ui                          # 41 screens at five sizes: text, tap targets, contrast, overlaps
+npm run check:data                        # saved progress, backups, old databases
+npm run check:offline                     # the whole app without a network after one visit
+npm run check:board                       # touches on the board
+npm run check:perf                        # timings with the processor slowed to a quarter; run it alone
 ```
-Most suites finish in seconds; `test:bot` and `test:openings` take a minute or
-more. For a manual pass on a phone, use [`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md).
+Each takes about a minute or less, and GitHub runs all of them on every pull request. The browser
+checks need Chromium once: `npx playwright install chromium`. For a manual pass on a phone, use
+[`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md).
 
 ## Architecture
 ```
@@ -117,8 +96,8 @@ src/
   features/        screens: home, academy, puzzles, play, openings, profile
   components/      boards and shared UI; pixel/ holds the pixel-art kit
   lib/             device settings in localStorage: sound, theme, identity, openings progress
-  app/             routes + layout + globals.css
-public/            manifest, service worker (sw.js), icons, audio, screenshots
+  app/             routes + layout + globals.css; sw.js/ builds the service worker
+public/            manifest, icons, audio, screenshots
 scripts/           test suites and asset generators
 ```
 

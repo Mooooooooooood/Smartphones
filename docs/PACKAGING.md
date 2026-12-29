@@ -13,13 +13,18 @@ provides the native wrapper, splash, and store presence.
 
 ## Prerequisites
 
-- **Both:** Node 20.9+, the repo installed (`npm install` — Capacitor packages
-  are already in `devDependencies`).
-- **iOS:** macOS + Xcode 15+ + CocoaPods (`sudo gem install cocoapods`).
-- **Android:** Android Studio + a JDK (17+) and the Android SDK.
+The repo uses Capacitor 9 (current since 30 November 2026). Checked on 29 December 2026
+in the [Capacitor docs](https://capacitorjs.com/docs/getting-started/environment-setup):
 
-These native toolchains cannot run in CI/cloud sandboxes — run the platform
-steps on a developer machine.
+- **Both:** Node 24+, the repo installed (`npm install` — Capacitor packages
+  are already in `devDependencies`).
+- **iOS:** macOS + Xcode 27+. The app needs iOS 16 or later. Packages come through
+  Swift Package Manager, so CocoaPods is not needed.
+- **Android:** Android Studio with the Android SDK. The app needs Android 8 (API 26) or later.
+
+If the Mac can't run Xcode 27, Capacitor 8 (`npm install -D @capacitor/cli@latest-8
+@capacitor/core@latest-8 @capacitor/ios@latest-8 @capacitor/android@latest-8`) works with
+Node 22+, Xcode 26+ and iOS 15, and is maintained until 30 May 2027.
 
 ## 1. Build the web assets
 
@@ -29,8 +34,8 @@ Capacitor serves a **static export**, not a Node server. Produce it with:
 npm run build:static      # → BUILD_STATIC=1 next build, emits ./out
 ```
 
-`out/` is a complete static site (48 pre-rendered pages, the service worker,
-the manifest, and all icons). `next.config.ts` switches to `output: "export"`
+`out/` is a complete static site (every page, the service worker for the
+website, the manifest, and all icons). `next.config.ts` switches to `output: "export"`
 only when `BUILD_STATIC=1`, so the normal `npm run build` / `npm start` PWA
 flow is unchanged.
 
@@ -69,8 +74,9 @@ npx cap open android      # Android Studio → run / generate signed bundle
 
 ## Notes
 
-- **Offline:** the bundled service worker (`public/sw.js`) still precaches the
-  shell, so the app works offline inside the native wrapper too.
+- **Offline:** inside the native app every file comes from the bundle, so it needs no
+  service worker, and `src/components/PwaRegister.tsx` leaves it out there. Playing
+  with the network off still has to be confirmed in the Simulator.
 - **Storage:** all progress lives in IndexedDB (Dexie) on-device — no accounts,
   no network calls, nothing to migrate.
 - **Deep links / routing:** `trailingSlash: true` is set for the static target
