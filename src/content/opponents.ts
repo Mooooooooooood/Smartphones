@@ -1,4 +1,3 @@
-import type { BotPersonality } from "@/domain/chess/bot";
 import type { BuddyPiece } from "@/components/characters/ChessBuddy";
 
 export interface Opponent {
@@ -8,7 +7,6 @@ export interface Opponent {
   level: string;
   rating: number;
   xpReward: number;
-  personality: BotPersonality;
   /** Engine search depth (1–4). */
   depth: number;
   /** Engine weakening, 0 (near-random) → 1 (always best). */
@@ -23,7 +21,7 @@ export interface Opponent {
   rival?: boolean;
 }
 
-/** Three friendly cartoon bot opponents. All play legal chess.js moves only. */
+/** Six cartoon bot opponents, weakest first. All play legal chess.js moves only. */
 export const OPPONENTS: Opponent[] = [
   {
     id: "pip",
@@ -32,7 +30,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Newcomer",
     rating: 300,
     xpReward: 18,
-    personality: "random",
     depth: 1,
     skill: 0.05,
     line: "Yay, my first match! Let's just have fun.",
@@ -51,7 +48,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Beginner",
     rating: 400,
     xpReward: 24,
-    personality: "cautious",
     depth: 1,
     skill: 0.25,
     line: "Slow and steady. I like a tidy board.",
@@ -69,7 +65,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Tactics Learner",
     rating: 600,
     xpReward: 32,
-    personality: "tactical",
     depth: 2,
     skill: 0.5,
     line: "I love a cheeky fork — watch out!",
@@ -87,7 +82,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Elite Challenger",
     rating: 900,
     xpReward: 50,
-    personality: "tactical",
     depth: 2,
     skill: 0.8,
     line: "You've climbed far. Now face me — no mercy.",
@@ -106,7 +100,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Club Player",
     rating: 1200,
     xpReward: 70,
-    personality: "tactical",
     depth: 3,
     skill: 0.92,
     line: "Diagonals are my domain. Show me your plan.",
@@ -124,7 +117,6 @@ export const OPPONENTS: Opponent[] = [
     level: "Master",
     rating: 1600,
     xpReward: 100,
-    personality: "tactical",
     depth: 4,
     skill: 1,
     line: "Few reach my board. Fewer leave with a win.",
