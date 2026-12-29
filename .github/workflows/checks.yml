@@ -26,7 +26,7 @@ jobs:
 
   browser:
     name: Screens and timings in a real browser
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium for 26.04, which ubuntu-latest now is
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -37,6 +37,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:static
+        id: build
       - run: npm run check:ui
       - run: npm run check:perf
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
