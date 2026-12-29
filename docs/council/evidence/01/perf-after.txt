@@ -1,16 +1,16 @@
-CPU slowdown: page 4.3x, worker 3.8x
+CPU slowdown: page 4.0x, worker 3.7x
 
 Onyx the King, reply and longest block of the screen per move
-   1. Nc3 Nc6      reply  1460 ms   screen blocked  130 ms
-   2. Nf3 Nf6      reply  1760 ms   screen blocked   83 ms
-   3. d4 d5        reply  1726 ms   screen blocked   76 ms
-   4. e3 Be6       reply  1698 ms   screen blocked   85 ms
-   5. Bd3 Nb4      reply  1820 ms   screen blocked   74 ms
-   6. Bb5+ c6      reply  1737 ms   screen blocked   98 ms
-   7. Be2 Bf5      reply  1684 ms   screen blocked   99 ms
-   8. Bd3 Nxd3+    reply  1774 ms   screen blocked   96 ms
-  worst: reply 1820 ms, blocked 130 ms
+   1. Nc3 Nc6      reply   739 ms   screen blocked  181 ms
+   2. Nf3 Nf6      reply   883 ms   screen blocked  107 ms
+   3. d4 d5        reply   757 ms   screen blocked  128 ms
+   4. e3 Ne4       reply  1250 ms   screen blocked  118 ms
+   5. Nxe4 dxe4    reply   923 ms   screen blocked  159 ms
+   6. Ne5 Nxe5     reply   694 ms   screen blocked  108 ms
+   7. dxe5 Qxd1+   reply   588 ms   screen blocked  107 ms
+   8. Kxd1 Bg4+    reply   668 ms   screen blocked   96 ms
+  worst: reply 1250 ms, blocked 181 ms
 
-Game Review, 30 moves: finished after 20.1 s, screen blocked 94 ms (82 ms while its screen opened), 58 progress steps shown
+Game Review, 30 moves: finished after 12.7 s, screen blocked 45 ms (116 ms while its screen opened), 50 progress steps shown
 
 PASS  every limit held
