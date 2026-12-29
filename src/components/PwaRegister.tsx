@@ -11,7 +11,10 @@ export default function PwaRegister() {
     void useProfileStore.getState().hydrate();
     primeOnFirstGesture();
     applyBoardSkin(getBoardSkinId());
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out
+    // The native app brings its files along, and the development server's change by the minute.
+    const native = (window as { Capacitor?: { isNativePlatform(): boolean } }).Capacitor?.isNativePlatform();
+    if (native || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     const register = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
     if (document.readyState === "complete") register();
     else window.addEventListener("load", register, { once: true });

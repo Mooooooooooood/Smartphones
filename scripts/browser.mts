@@ -24,7 +24,12 @@ export async function serveOut(root = "out") {
     res.end(readFileSync(file));
   });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() };
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close: () => { server.close(); server.closeAllConnections(); },
+    /** From now on take every request and never answer, like a phone with bars but no internet. */
+    goSilent: () => { server.removeAllListeners("request").on("request", () => {}); },
+  };
 }
 
 // The cloud container ships its own Chromium; elsewhere Playwright's own download is used.
@@ -39,6 +44,7 @@ export const launch = (options: LaunchOptions = {}) =>
 /** Skip the first-run dialog and keep the page silent. */
 export const returningPlayer = (context: BrowserContext) =>
   context.addInitScript(() => {
+    if (origin === "null") return; // a new tab's blank page has no storage
     localStorage.setItem("rang-onboarded", "1");
     localStorage.setItem("rang-sound", "off");
     localStorage.setItem("rang-sound-mig", "1");
