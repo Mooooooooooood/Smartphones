@@ -1,13 +1,7 @@
-import { getDb, type PuzzleAttemptRow } from "./db";
+import { getDb, save, type PuzzleAttemptRow } from "./db";
 
-/** Append a puzzle attempt to the history. Silently no-ops if storage is unavailable. */
-export async function savePuzzleAttempt(row: PuzzleAttemptRow): Promise<void> {
-  try {
-    await getDb().puzzleAttempts.add(row);
-  } catch {
-    /* storage unavailable — attempt simply won't persist this session */
-  }
-}
+/** Append a puzzle attempt to the history. */
+export const savePuzzleAttempt = (row: PuzzleAttemptRow) => save(() => getDb().puzzleAttempts.add(row));
 
 /** All puzzle attempts, newest first. */
 export async function loadPuzzleAttempts(): Promise<PuzzleAttemptRow[]> {

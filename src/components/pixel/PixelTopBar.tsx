@@ -18,7 +18,7 @@ export default function PixelTopBar({ star = false }: { star?: boolean }) {
   const xp = useProfileStore((s) => s.xp);
   const coins = useProfileStore((s) => s.coins);
   const solvedIds = useProfileStore((s) => s.solvedPuzzleIds);
-  const unsaved = useProfileStore((s) => s.unsaved);
+  const trouble = useProfileStore((s) => s.trouble);
   const piece = usePlayerPiece();
   const lvl = selectLevel(xp);
   const gems = puzzlesSolvedCount(solvedIds);
@@ -61,7 +61,13 @@ export default function PixelTopBar({ star = false }: { star?: boolean }) {
       <PixelSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <PixelShopModal open={shopOpen} onClose={() => setShopOpen(false)} />
     </div>
-    {unsaved ? <p role="alert" className="px-inset px-2.5 py-2 text-[0.8rem] text-cream">Your progress can&apos;t be saved on this device right now.</p> : null}
+    {trouble ? (
+      <p role="alert" className="px-inset px-2.5 py-2 text-[0.8rem] text-cream">
+        {trouble === "read"
+          ? "Your saved progress can't be read right now. It is still on this device. Close Pawnquest and open it again; what you do until then isn't saved."
+          : "Your progress can't be saved on this device right now."}
+      </p>
+    ) : null}
     </>
   );
 }

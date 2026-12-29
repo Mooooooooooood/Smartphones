@@ -112,10 +112,10 @@ interface ProfileState {
   consumables: Record<string, number>;
 
   hydrated: boolean;
-  /** Progress can't be read from or written to this device right now. */
-  unsaved: boolean;
+  /** What this device refuses right now: to hand out the stored progress, or to store more. */
+  trouble: "read" | "save" | null;
 
-  /** Load the stored progress once. Safe to call from anywhere, any number of times. */
+  /** Bring in what is stored, unless this tab already knows it. Safe to call from anywhere, any number of times. */
   hydrate: () => Promise<void>;
   /** Record a finished bot match: awards XP, updates play rating, marks daily play. */
   recordMatch: (args: RecordMatchArgs) => Promise<MatchReward>;
@@ -142,20 +142,23 @@ interface ProfileState {
 export const FREEZE_ID = "consumable-freeze";
 
 export const useProfileStore = create<ProfileState>((set, get) => {
-  // True once the stored profile was read. Saving before that would replace it with an empty one.
-  let loaded = false;
-  let loading: Promise<void> | null = null;
+  /** When the profile this tab knows was stored: undefined before the first read, null for a new player. */
+  let known: number | null | undefined;
+  let queue: Promise<unknown> = Promise.resolve();
 
-  /** Every action starts from the stored progress, however early it is called. */
-  const afterLoad = <A extends unknown[], R>(action: (...args: A) => Promise<R>) => async (...args: A) => {
-    await get().hydrate();
-    return action(...args);
+  /** Actions run one at a time, each from what is stored now: another tab may have played or imported a backup. */
+  const inTurn = <A extends unknown[], R>(action: (...args: A) => Promise<R>) => (...args: A) => {
+    const run = queue.then(readStored).then(() => action(...args));
+    queue = run.catch(() => {});
+    return run;
   };
 
-  async function persistProfile() {
-    if (!loaded) return;
+  /** Stores the profile and what else has changed, and tells the player when that fails. */
+  async function keep(...writes: (() => Promise<boolean>)[]) {
+    if (known === undefined) return; // it would replace a profile that couldn't be read
     const s = get();
-    const saved = await saveProfile({
+    const updatedAt = Date.now();
+    const saves = [() => saveProfile({
       id: "me",
       xp: s.xp,
       streak: s.streak,
@@ -166,15 +169,25 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       coins: s.coins,
       owned: s.owned,
       consumables: s.consumables,
-      updatedAt: Date.now(),
-    });
-    if (saved === get().unsaved) set({ unsaved: !saved });
+      updatedAt,
+    }), ...writes];
+    known = updatedAt;
+    const trouble = (await Promise.all(saves.map((write) => write()))).every(Boolean) ? null : "save";
+    if (trouble !== get().trouble) set({ trouble });
   }
 
-  async function load() {
+  async function readStored() {
+    if (get().trouble === "save") return; // memory is ahead of what is stored
+    const profile = await loadProfile().catch(() => undefined);
+    if (profile === undefined) {
+      if (known === undefined) set({ hydrated: true, trouble: "read" }); // play on from memory
+      return;
+    }
+    if (known !== undefined && known === (profile?.updatedAt ?? null)) return;
+    known = profile?.updatedAt ?? null;
+
     const today = todayKey();
-    const [profile, progress, attempts, bosses, daily, rewards, matches] = await Promise.all([
-      loadProfile().then((p) => { loaded = true; return p; }, () => null),
+    const [progress, attempts, bosses, daily, rewards, matches] = await Promise.all([
       loadLessonProgress(),
       loadPuzzleAttempts(),
       loadBossResults(),
@@ -182,7 +195,6 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       loadRewardClaims(),
       loadMatches(),
     ]);
-    if (!loaded && get().hydrated) return; // still unreadable: play on from memory
 
     const completed: CompletedMap = {};
     for (const row of progress) completed[row.lessonId] = { stars: row.stars, score: row.score };
@@ -225,7 +237,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       // Only keep the row if it belongs to today, otherwise start fresh on demand.
       daily: daily && daily.date === today ? daily : null,
       hydrated: true,
-      unsaved: !loaded,
+      trouble: null,
     });
   }
 
@@ -257,7 +269,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       lastActiveDate: today,
       coins: s.coins + (newlyDone ? DAILY_TASK_COINS[task] : 0),
     });
-    await Promise.all([persistProfile(), saveDailyTraining(updated)]);
+    await keep(() => saveDailyTraining(updated));
   }
 
   return {
@@ -279,12 +291,11 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     owned: {},
     consumables: {},
     hydrated: false,
-    unsaved: false,
+    trouble: null,
 
-    // A failed read is tried again on the next call.
-    hydrate: () => (loading ??= load().finally(() => { if (!loaded) loading = null; })),
+    hydrate: inTurn(async () => {}),
 
-    recordMatch: afterLoad(async (m) => {
+    recordMatch: inTurn(async (m) => {
       const s = get();
       const score = m.outcome === "win" ? 1 : m.outcome === "draw" ? 0.5 : 0;
       const xpAwarded =
@@ -321,14 +332,14 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         playRating: ratingAfter,
       });
 
-      await Promise.all([persistProfile(), saveMatch(row)]);
+      await keep(() => saveMatch(row));
       const matches = await loadMatches();
       set({ matches });
       await touchDaily("play");
       return { xpAwarded, ratingBefore, ratingAfter };
     }),
 
-    completeLesson: afterLoad(async (lessonId, xpReward, stars) => {
+    completeLesson: inTurn(async (lessonId, xpReward, stars) => {
       const { completed, xp, streak, lastActiveDate, coins } = get();
       if (completed[lessonId]) return false; // already done — never award twice
 
@@ -339,15 +350,12 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
       set({ xp: newXp, coins: coins + 10, streak: newStreak, lastActiveDate: today, completed: newCompleted });
 
-      await Promise.all([
-        persistProfile(),
-        saveLessonProgress({ lessonId, status: "completed", stars, score: stars, completedAt: Date.now() }),
-      ]);
+      await keep(() => saveLessonProgress({ lessonId, status: "completed", stars, score: stars, completedAt: Date.now() }));
       await touchDaily("academy");
       return true;
     }),
 
-    recordPuzzleResult: afterLoad(async (args) => {
+    recordPuzzleResult: inTurn(async (args) => {
       const state = get();
       const ratingBefore = state.puzzleRating;
       const firstAttempt = !state.attemptedPuzzleIds[args.puzzleId];
@@ -376,20 +384,17 @@ export const useProfileStore = create<ProfileState>((set, get) => {
           : state.solvedPuzzleIds,
       });
 
-      await Promise.all([
-        persistProfile(),
-        savePuzzleAttempt({
-          puzzleId: args.puzzleId,
-          theme: args.theme,
-          correct: args.correct,
-          attemptedMove: args.attemptedMove,
-          correctMove: args.correctMove,
-          ratingBefore,
-          ratingAfter,
-          xpAwarded,
-          attemptedAt: Date.now(),
-        }),
-      ]);
+      await keep(() => savePuzzleAttempt({
+        puzzleId: args.puzzleId,
+        theme: args.theme,
+        correct: args.correct,
+        attemptedMove: args.attemptedMove,
+        correctMove: args.correctMove,
+        ratingBefore,
+        ratingAfter,
+        xpAwarded,
+        attemptedAt: Date.now(),
+      }));
 
       // Solving a puzzle correctly satisfies the daily puzzle task.
       if (args.correct) await touchDaily("puzzle");
@@ -397,7 +402,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       return { ratingBefore, ratingAfter, xpAwarded, firstSolve, firstAttempt };
     }),
 
-    completeBoss: afterLoad(async (bossId, passed, score, total) => {
+    completeBoss: inTurn(async (bossId, passed, score, total) => {
       const boss = bossById(bossId);
       const state = get();
       const already = Boolean(state.bossCleared[bossId]);
@@ -429,14 +434,14 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         set({ bossResults: { ...state.bossResults, [bossId]: row } });
       }
 
-      await Promise.all([persistProfile(), saveBossResult(row)]);
+      await keep(() => saveBossResult(row));
       // Passing the trial satisfies the daily academy task.
       if (passed) await touchDaily("academy");
 
       return { passed, xpAwarded, firstClear };
     }),
 
-    claimDailyBonus: afterLoad(async () => {
+    claimDailyBonus: inTurn(async () => {
       const s = get();
       const today = todayKey();
       const d = dailyForToday(s.daily, today);
@@ -449,11 +454,11 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         streak: bumpStreak(s.lastActiveDate, s.streak, today),
         lastActiveDate: today,
       });
-      await Promise.all([persistProfile(), saveDailyTraining(updated)]);
+      await keep(() => saveDailyTraining(updated));
       return DAILY_BONUS_XP;
     }),
 
-    claimReward: afterLoad(async (rewardId, xp) => {
+    claimReward: inTurn(async (rewardId, xp) => {
       const s = get();
       if (s.claimedRewards[rewardId]) return 0; // already claimed — never again
       const today = todayKey();
@@ -463,50 +468,47 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         streak: bumpStreak(s.lastActiveDate, s.streak, today),
         lastActiveDate: today,
       });
-      await Promise.all([
-        persistProfile(),
-        saveRewardClaim({ id: rewardId, xpAwarded: xp, claimedAt: Date.now() }),
-      ]);
+      await keep(() => saveRewardClaim({ id: rewardId, xpAwarded: xp, claimedAt: Date.now() }));
       return xp;
     }),
 
-    addCoins: afterLoad(async (n) => {
+    addCoins: inTurn(async (n) => {
       if (!n) return;
       set({ coins: Math.max(0, get().coins + n) });
-      await persistProfile();
+      await keep();
     }),
 
-    buyItem: afterLoad(async (id, price) => {
+    buyItem: inTurn(async (id, price) => {
       const s = get();
       if (s.owned[id] || s.coins < price) return false;
       set({ coins: s.coins - price, owned: { ...s.owned, [id]: true } });
-      await persistProfile();
+      await keep();
       return true;
     }),
 
-    addConsumable: afterLoad(async (id, n) => {
+    addConsumable: inTurn(async (id, n) => {
       if (!n) return;
       const c = get().consumables;
       set({ consumables: { ...c, [id]: Math.max(0, (c[id] ?? 0) + n) } });
-      await persistProfile();
+      await keep();
     }),
 
-    consumeItem: afterLoad(async (id) => {
+    consumeItem: inTurn(async (id) => {
       const c = get().consumables;
       if ((c[id] ?? 0) <= 0) return false;
       set({ consumables: { ...c, [id]: c[id] - 1 } });
-      await persistProfile();
+      await keep();
       return true;
     }),
 
-    buyConsumable: afterLoad(async (id, price, grant = 1) => {
+    buyConsumable: inTurn(async (id, price, grant = 1) => {
       const s = get();
       if (s.coins < price) return false;
       set({
         coins: s.coins - price,
         consumables: { ...s.consumables, [id]: (s.consumables[id] ?? 0) + grant },
       });
-      await persistProfile();
+      await keep();
       return true;
     }),
   };

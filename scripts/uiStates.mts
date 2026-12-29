@@ -144,7 +144,7 @@ export const STATES: State[] = [
   { name: "unsaved", path: "/", expect: /blocked/, go: async (p) => {
     await p.addInitScript(() => { indexedDB.open = () => { throw new Error("blocked"); }; });
     await p.reload();
-    await p.getByRole("alert").filter({ hasText: /can't be saved/ }).waitFor();
+    await p.getByRole("alert").filter({ hasText: /can't be read/ }).waitFor();
   } },
   // The board's file fails to load.
   { name: "error", path: "/play/", expect: /ERR_FAILED|chunk/i, go: async (p) => {

@@ -4,7 +4,8 @@
  *   npm run build:static && npm run check:data
  *
  * 1. Every kind of screen, opened directly, keeps the stored progress when something is finished there.
- * 2. A stored profile that is slow to read, or can't be read, is never overwritten.
+ * 2. A stored profile that is slow to read, or can't be read, is never overwritten; a save that fails is
+ *    reported and made up for; two open tabs don't undo each other.
  * 3. Export, reset, import gives back every table and every setting; a bad file changes nothing.
  * 4. Databases of all shipped versions, 1 to 6, open in today's app with every row kept.
  */
@@ -170,16 +171,76 @@ const failingRead = () =>
         return get.call(this, key);
       };
     });
+    const warning = page.getByRole("alert").filter({ hasText: /can't be read/ });
     await page.goto(`/openings/${opening.id}/`);
     await finishOpening(page);
     await page.waitForTimeout(800);
-    check("the player is told that nothing is being saved", await page.getByRole("alert").filter({ hasText: /can't be saved/ }).isVisible());
+    check("the player is told that nothing is being saved and the old progress still exists", await warning.filter({ hasText: /still on this device/ }).isVisible());
     check("the profile can't be read: it is not overwritten", isDeepStrictEqual(profileOf(await stored(page)), before), profileOf(await stored(page)));
     await page.evaluate(() => { (window as { healed?: boolean }).healed = true; });
     await buyHints(page);
     const after = await settled(page, (p) => p.updatedAt > 1);
     check("the profile can be read again: progress kept", !!kept(after), after);
-    check("the warning goes away", !(await page.getByRole("alert").filter({ hasText: /can't be saved/ }).count()));
+    check("the warning goes away", !(await warning.count()));
+  });
+
+/** A lesson finished while the profile can't be read must not be ticked off without its reward. */
+const lessonWhileUnread = () =>
+  player("lesson while unreadable", async (page) => {
+    await page.addInitScript(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === "profile") throw new DOMException("Connection lost", "UnknownError");
+        return get.call(this, key);
+      };
+    });
+    await page.goto("/academy/coordinates/"); // the one lesson an unread profile leaves open
+    await page.evaluate(() => new Promise((done) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => { const tx = open.result.transaction("lessonProgress", "readwrite"); tx.objectStore("lessonProgress").delete("coordinates"); tx.oncomplete = () => { open.result.close(); done(0); }; }; }));
+    await page.reload();
+    await playLesson(page, "coordinates");
+    await page.waitForTimeout(500);
+    check("a lesson finished while the profile can't be read can be done again for its XP", !(await stored(page)).tables.lessonProgress.some((l) => l.lessonId === "coordinates"));
+  });
+
+/** Storage refuses the lesson but takes the profile. */
+const lostLesson = () =>
+  player("lesson that can't be saved", async (page) => {
+    await page.addInitScript(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === "lessonProgress" && !(window as { healed?: boolean }).healed) throw new DOMException("No space left", "QuotaExceededError");
+        return put.apply(this, args);
+      };
+    });
+    await page.goto(`/academy/${lesson}/`);
+    await playLesson(page, lesson);
+    await page.getByRole("link", { name: "Path" }).click();
+    const warning = page.getByRole("alert").filter({ hasText: /can't be saved/ });
+    await warning.waitFor({ timeout: 2_000 }).catch(() => {});
+    check("a lesson that couldn't be saved is reported", await warning.isVisible());
+    await page.evaluate(() => { (window as { healed?: boolean }).healed = true; });
+    await buyHints(page);
+    await page.waitForTimeout(300);
+    check("the lesson is saved as soon as storage works again", (await stored(page)).tables.lessonProgress.some((l) => l.lessonId === lesson));
+    check("only then does the warning go away", !(await warning.count()));
+  });
+
+/* ---------- the game open twice ---------- */
+
+const twoTabs = () =>
+  player("two tabs", async (page, context) => {
+    const second = await context.newPage();
+    await Promise.all([page.goto("/profile/"), second.goto("/profile/")]);
+    await Promise.all([page, second].map((p) => p.getByText("Recent Activity").first().waitFor()));
+    await buyHints(second);
+    await settled(second, (p) => p.coins < before.coins);
+    await buyHints(page);
+    const after = await settled(page, (p) => p.coins < before.coins - 25);
+    check("two tabs: what one earns or spends, the other doesn't undo", after.coins === before.coins - 50, after);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await second.waitForTimeout(300);
+    check("two tabs: coming back to a tab shows the current coins", (await second.getByRole("button", { name: "Open shop" }).innerText()).includes("1,190"), await second.getByRole("button", { name: "Open shop" }).innerText());
   });
 
 /* ---------- 3. export, reset, import ---------- */
@@ -262,6 +323,7 @@ const roundTrip = () =>
     // A file from before settings were part of the backup.
     const { settings: _, ...v1 } = { ...backup, version: 1, tables: { ...backup.tables, profile: [{ ...backup.tables.profile[0], xp: 77 }] } };
     void _;
+    delete v1.tables.reviewState; // the first backups (June 2026) had eight tables
     await settings(page);
     await Promise.all([reloaded(page), importFile(page, v1)]);
     await page.getByRole("button", { name: "Settings", exact: true }).first().waitFor();
@@ -291,6 +353,19 @@ const sharedBackup = () =>
     const shared = JSON.parse(await page.evaluate(() => (window as { shared?: string }).shared ?? "null"));
     check("phone: the share sheet gets the backup file", shared?.tables?.profile?.[0]?.xp === before.xp, shared);
   }, { options: { hasTouch: true, isMobile: true } });
+
+const noShareSheet = () =>
+  player("backup in the app without a share sheet", async (page) => {
+    await page.addInitScript(() => {
+      (window as { Capacitor?: object }).Capacitor = { isNativePlatform: () => true };
+      (navigator as { canShare?: unknown }).canShare = undefined;
+    });
+    await page.goto("/profile/");
+    await settings(page);
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("status").waitFor();
+    check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(await page.getByRole("status").innerText()), await page.getByRole("status").innerText());
+  });
 
 /* ---------- 4. databases as earlier versions left them ---------- */
 
@@ -348,7 +423,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
 
 /* ---------- run, six players at a time ---------- */
 
-const queue = [...visits, slowRead, failingRead, roundTrip, sharedBackup, ...upgrades];
+const queue = [...visits, slowRead, failingRead, lessonWhileUnread, lostLesson, twoTabs, roundTrip, sharedBackup, noShareSheet, ...upgrades];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await queue.shift()!(); }));
 await browser.close();
 server.close();

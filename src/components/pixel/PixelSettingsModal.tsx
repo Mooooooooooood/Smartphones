@@ -8,6 +8,7 @@ import { GearGlyph } from "@/components/pixel/PixelIcon";
 import { exportAll, importAll, resetAll } from "@/data/backup";
 import { todayKey } from "@/domain/progression/leveling";
 import { APP_VERSION } from "@/lib/version";
+import { isNative } from "@/lib/native";
 import { PLAYER_COLORS, getPlayerColor, setPlayerColor, isColorOwned, type PlayerColorId } from "@/lib/playerColor";
 import { useProfileStore } from "@/state/profileStore";
 import { useSoundOn, setSoundOn, playSfx, useVolume, setVolume, prime } from "@/lib/sound";
@@ -53,6 +54,8 @@ export default function PixelSettingsModal({ open, onClose }: { open: boolean; o
       // Phones get the share sheet: the iOS app drops downloads without a word.
       if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
+      } else if (isNative()) {
+        throw new Error("no share sheet");
       } else {
         const url = URL.createObjectURL(file);
         const a = document.createElement("a");

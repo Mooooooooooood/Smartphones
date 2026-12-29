@@ -26,7 +26,7 @@ export async function importAll(data: unknown): Promise<void> {
     await db.transaction("rw", [...BACKUP_TABLES], async () => {
       for (const name of BACKUP_TABLES) {
         await db.table(name).clear();
-        await db.table(name).bulkPut(data.tables[name]);
+        await db.table(name).bulkPut(data.tables[name] ?? []);
       }
     });
   } catch {

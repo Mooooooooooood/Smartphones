@@ -1,4 +1,4 @@
-import { getDb, type BossResultRow } from "./db";
+import { getDb, save, type BossResultRow } from "./db";
 
 export async function loadBossResults(): Promise<BossResultRow[]> {
   try {
@@ -8,10 +8,4 @@ export async function loadBossResults(): Promise<BossResultRow[]> {
   }
 }
 
-export async function saveBossResult(row: BossResultRow): Promise<void> {
-  try {
-    await getDb().bossResults.put(row);
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const saveBossResult = (row: BossResultRow) => save(() => getDb().bossResults.put(row));

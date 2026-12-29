@@ -179,3 +179,17 @@ export function getDb(): TabiyaDB {
   if (!_db) _db = new TabiyaDB();
   return _db;
 }
+
+const failed: (() => PromiseLike<unknown>)[] = [];
+
+/** Stores something, after another try at whatever failed before. False while anything is still not stored. */
+export async function save(write: () => PromiseLike<unknown>): Promise<boolean> {
+  for (const w of [...failed.splice(0), write]) {
+    try {
+      await w();
+    } catch {
+      failed.push(w);
+    }
+  }
+  return !failed.length;
+}

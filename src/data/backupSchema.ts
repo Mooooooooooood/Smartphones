@@ -27,7 +27,7 @@ export interface BackupData {
   app: string;
   version: number;
   exportedAt: number;
-  tables: Record<BackupTable, unknown[]>;
+  tables: Record<BackupTable, unknown[]>; // the first backups have no reviewState
   /** Local storage, key by key. Missing in version 1. */
   settings?: Record<string, string>;
 }
@@ -40,7 +40,7 @@ export function validateBackup(obj: unknown): obj is BackupData {
   if (!isObject(obj) || obj.app !== BACKUP_APP || !isObject(obj.tables)) return false;
   if (typeof obj.version !== "number" || obj.version > BACKUP_VERSION) return false;
   if (obj.settings !== undefined && !(isObject(obj.settings) && Object.values(obj.settings).every((v) => typeof v === "string"))) return false;
-  const tables = obj.tables;
+  const tables: Record<string, unknown> = { reviewState: [], ...obj.tables };
   if (!BACKUP_TABLES.every((name) => Array.isArray(tables[name]) && (tables[name] as unknown[]).every(isObject))) return false;
   return (tables.profile as Record<string, unknown>[]).every((p) => PROFILE_NUMBERS.every((n) => p[n] === undefined || Number.isFinite(p[n])));
 }
