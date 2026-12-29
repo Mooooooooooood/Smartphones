@@ -56,7 +56,7 @@ export default function ProfileScreen() {
   const [openAch, setOpenAch] = useState<AchievementView | null>(null);
   const { message: toast, show: showToast } = useToast();
 
-  usePlayerName(); // re-render on name change
+  const name = usePlayerName();
   const myPiece = usePlayerPiece();
   const equippedTitle = usePlayerTitle();
 
@@ -102,7 +102,7 @@ export default function ProfileScreen() {
         </div>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => { fx.tap(); setNameOpen(true); }} className="flex items-center gap-1.5 active:translate-y-0.5">
-            <span className="px-label text-[0.9rem] text-cream">{displayName()}</span>
+            <span className="px-label text-[0.9rem] text-cream">{displayName(name)}</span>
             <span className="text-[0.72rem] text-brass" aria-hidden>✎</span>
           </button>
           <div className="mt-1 flex items-center gap-1.5">

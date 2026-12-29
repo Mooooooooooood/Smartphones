@@ -33,8 +33,8 @@ export function getPlayerName(): string {
   return localStorage.getItem(NAME_KEY) ?? "";
 }
 /** Name for display — falls back to "Player" when unset. */
-export function displayName(): string {
-  const n = getPlayerName().trim();
+export function displayName(name = getPlayerName()): string {
+  const n = name.trim();
   return n.length ? n : "Player";
 }
 export function setPlayerName(name: string): void {

@@ -78,7 +78,7 @@ function MapDot({ n, state }: { n: number; state: "done" | "current" | "locked" 
 }
 
 export default function Dashboard() {
-  usePlayerName();
+  const name = usePlayerName();
   const dailyPuzzleDone = useDailyPuzzleDone();
   const xp = useProfileStore((s) => s.xp);
   const attemptedIds = useProfileStore((s) => s.attemptedPuzzleIds);
@@ -166,7 +166,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <span className="px-label text-[0.74rem] text-cream">{displayName()}</span>
+            <span className="px-label text-[0.74rem] text-cream">{displayName(name)}</span>
             <div className="mt-0.5 flex items-center gap-1">
               <ChessBuddy piece={myPiece} size={14} />
               <span className="px-label text-[0.5rem] text-good">{pieceTitle(myPiece)}</span>
