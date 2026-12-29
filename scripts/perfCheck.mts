@@ -87,6 +87,9 @@ try {
   await page.getByText(strongest.name).last().click();
   await page.getByRole("button", { name: /START MATCH/ }).click();
   await page.locator('[data-square="e2"]').first().waitFor();
+  // Taps by position, like a finger: Playwright's click() also runs scripts in the page, and those would be timed too.
+  const a1 = (await page.locator('[data-square="a1"]').first().boundingBox())!;
+  const tap = (square: string) => page.touchscreen.tap(a1.x + a1.width * (square.charCodeAt(0) - 96.5), a1.y - a1.height * (Number(square[1]) - 1.5));
   release = await slowDown(browser);
   await page.waitForTimeout(500);
   const saved = () => page.evaluate(async () => {
@@ -102,9 +105,10 @@ try {
     const mine = searchBestMove(match.fen(), { maxDepth: 2, nodeBudget: 20_000 })!.uci;
     await longestBlock(page);
     const from = mine.slice(0, 2), to = mine.slice(2, 4);
-    await page.locator(`[data-square="${from}"]`).first().click();
+    await tap(from);
+    await page.waitForTimeout(150); // no finger gets from one square to the next any faster
     const sent = Date.now();
-    await page.locator(`[data-square="${to}"]`).first().click();
+    await tap(to);
     match.move({ from, to, promotion: "q" });
     let pgn = "";
     while (Date.now() - sent < 20_000) {
