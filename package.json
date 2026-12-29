@@ -35,7 +35,8 @@
     "genicon": "npx --yes tsx scripts/genIconArt.mts",
     "genicons": "npx --yes tsx scripts/genIcons.mts",
     "genfavicon": "npx --yes tsx scripts/genFavicon.mts",
-    "genpuzzles": "npx --yes tsx scripts/genPuzzles.mts"
+    "genpuzzles": "npx --yes tsx scripts/genPuzzles.mts",
+    "art": "node scripts/art/build.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
