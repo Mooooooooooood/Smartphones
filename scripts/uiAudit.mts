@@ -230,6 +230,7 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
   const results: Result[] = [];
   try {
     if (state.seed) { await page.goto(url); await seed(page, state.seed); }
+    if (state.local) await page.evaluate((local) => Object.assign(localStorage, local), state.local);
     await page.goto(url + state.path, { waitUntil: "load" });
     await page.waitForTimeout(350);
     await state.go?.(page);

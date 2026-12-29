@@ -13,8 +13,9 @@ export interface State {
   path: string;
   /** Start without the "already onboarded" mark. */
   firstLaunch?: boolean;
-  /** Database rows to write before the screen is judged. */
+  /** Database rows and local storage to write before the screen is judged. */
   seed?: Record<string, object[]>;
+  local?: Record<string, string>;
   /** Console errors that belong to this state. */
   expect?: RegExp;
   go?: (page: Page) => Promise<void>;
@@ -89,15 +90,18 @@ const startMatch = async (page: Page) => {
   await page.locator('[data-square="e2"]').first().waitFor();
 };
 
+/** A player with some history, whose name is as long as the app allows. */
+const player = { seed: PLAYER, local: { "rang-player-name": "Maximilian Fox" } };
+
 export const STATES: State[] = [
   { name: "welcome", path: "/", firstLaunch: true },
   { name: "welcome-hero", path: "/", firstLaunch: true, go: (p) => button(p, /NEXT/) },
   { name: "home-new", path: "/" },
-  { name: "home", path: "/", seed: PLAYER },
+  { name: "home", path: "/", ...player },
   { name: "settings", path: "/", go: (p) => button(p, "Settings") },
-  { name: "shop", path: "/", seed: PLAYER, go: (p) => button(p, "Open shop") },
+  { name: "shop", path: "/", ...player, go: (p) => button(p, "Open shop") },
   { name: "academy-new", path: "/academy/" },
-  { name: "academy", path: "/academy/", seed: PLAYER },
+  { name: "academy", path: "/academy/", ...player },
   { ...lessonAt("coordinates", 0) },
   { ...lessonAt("coordinates", 1) },
   { ...lessonAt("coordinates", 2) },
@@ -117,26 +121,37 @@ export const STATES: State[] = [
       await button(p, /Next question|Finish trial/);
     }
   } },
-  { name: "puzzle", path: "/puzzles/?daily=1", seed: PLAYER },
-  { name: "puzzle-wrong", path: "/puzzles/?daily=1", seed: PLAYER, go: (p) => play(p, wrongMove(daily.fen, daily.correctUci)) },
-  { name: "puzzle-solved", path: "/puzzles/?daily=1", seed: PLAYER, go: (p) => play(p, daily.correctUci) },
-  { name: "puzzle-climb", path: "/puzzles/?climb=1", seed: PLAYER },
-  { name: "play", path: "/play/", seed: PLAYER },
+  { name: "puzzle", path: "/puzzles/?daily=1", ...player },
+  { name: "puzzle-wrong", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, wrongMove(daily.fen, daily.correctUci)) },
+  { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, daily.correctUci) },
+  { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
+  { name: "play", path: "/play/", ...player },
   { name: "play-setup", path: "/play/", go: async (p) => { await p.getByText("Pip the Pawn").first().click(); } },
   { name: "match", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2500); } },
   { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, /Hint/); await p.waitForTimeout(1500); } },
   { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await button(p, /Resign/); await p.waitForTimeout(400); } },
-  { name: "review", path: "/play/review/?id=1", seed: PLAYER, go: (p) => p.getByText("All moves checked").waitFor() },
+  { name: "review", path: "/play/review/?id=1", ...player, go: (p) => p.getByText("All moves checked").waitFor() },
   // The engine's file never arrives, so the review stays in its working state.
-  { name: "review-working", path: "/play/review/?id=1", seed: PLAYER, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
-  { name: "openings", path: "/openings/", seed: PLAYER },
+  { name: "review-working", path: "/play/review/?id=1", ...player, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
+  { name: "openings", path: "/openings/", ...player },
   { name: "opening", path: `/openings/${OPENINGS[0].id}/` },
   { name: "opening-wrong", path: `/openings/${OPENINGS[0].id}/`, go: (p) => play(p, "a2a3") },
   { name: "profile-new", path: "/profile/" },
-  { name: "profile", path: "/profile/", seed: PLAYER },
-  { name: "profile-badge", path: "/profile/", seed: PLAYER, go: async (p) => { await p.getByText("Achievements").first().scrollIntoViewIfNeeded(); await p.locator("button:has-text('!')").first().click(); } },
+  { name: "profile", path: "/profile/", ...player },
+  { name: "profile-badge", path: "/profile/", ...player, go: async (p) => { await p.getByText("Achievements").first().scrollIntoViewIfNeeded(); await p.locator("button:has-text('!')").first().click(); } },
   { name: "about", path: "/about/" },
   { name: "offline", path: "/offline/" },
+  { name: "unsaved", path: "/", expect: /blocked/, go: async (p) => {
+    await p.addInitScript(() => { indexedDB.open = () => { throw new Error("blocked"); }; });
+    await p.reload();
+    await p.getByRole("alert").filter({ hasText: /can't be saved/ }).waitFor();
+  } },
+  // The board's file fails to load.
+  { name: "error", path: "/play/", expect: /ERR_FAILED|chunk/i, go: async (p) => {
+    await p.route(/chunks/, (r) => r.abort());
+    await p.getByText("Practice Board").click();
+    await p.getByText("This screen broke").waitFor();
+  } },
   { name: "not-found", path: "/nowhere/", expect: /404/ },
 ];
 
