@@ -1,6 +1,6 @@
 /**
- * The full gate in one command: types, lint, both builds and every `test:*`
- * suite listed in package.json, so a new suite can't be forgotten here or in CI.
+ * The full gate in one command: types, lint, both builds, known security holes and every
+ * `test:*` suite listed in package.json, so a new suite can't be forgotten here or in CI.
  *
  *   node scripts/gate.mjs [folder for gate.txt]
  */
@@ -14,7 +14,7 @@ const suites = Object.keys(scripts).filter((s) => s.startsWith("test:"));
 
 // The builds share .next, and tsc reads the types they write there: one lane.
 const builds = ["npx tsc --noEmit", "npm run build", "npm run build:static"];
-const others = ["npm run lint", ...suites.map((s) => `npm run ${s}`)];
+const others = ["npm run lint", "npm audit --audit-level=high", ...suites.map((s) => `npm run ${s}`)];
 
 const results = [];
 function run(command) {
@@ -38,7 +38,7 @@ async function lane(queue) {
 
 // Slowest suites first, so the lanes finish together.
 const slow = ["npm run test:bot", "npm run test:openings"];
-const queue = others.sort((a, b) => slow.includes(b) - slow.includes(a));
+const queue = [...others].sort((a, b) => slow.includes(b) - slow.includes(a));
 await Promise.all([lane([...builds]), lane(queue), lane(queue), lane(queue)]);
 
 const failed = results.filter((r) => r.code !== 0);
@@ -50,7 +50,7 @@ console.log(verdict);
 const folder = process.argv[2];
 if (folder) {
   mkdirSync(folder, { recursive: true });
-  const order = [...builds, "npm run lint", ...suites.map((s) => `npm run ${s}`)];
+  const order = [...builds, ...others];
   const sorted = order.map((c) => results.find((r) => r.command === c));
   writeFileSync(
     join(folder, "gate.txt"),
