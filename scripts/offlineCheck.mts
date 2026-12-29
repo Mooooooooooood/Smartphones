@@ -8,7 +8,7 @@
  * Then a new release is published, and the player must get it, whole, without losing the old one first.
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright";
@@ -50,14 +50,6 @@ async function text(page: Page) {
     await page.waitForTimeout(60);
   }
   return last;
-}
-/** Playwright's own waitForFunction takes the promise of an async test for a yes. */
-async function until(page: Page, test: () => Promise<boolean>) {
-  for (let i = 0; i < 160; i++) {
-    if (await page.evaluate(test)) return;
-    await page.waitForTimeout(50);
-  }
-  throw new Error(`never happened: ${test}`);
 }
 async function each<T>(items: T[], tabs: number, run: (item: T) => Promise<void>) {
   const queue = [...items];
@@ -198,52 +190,84 @@ async function deadNetwork(browser: Browser) {
   server.close();
 }
 
-/** Publish a second release while a player has the first one open. */
+/** Turns the published release into a later one: every built file has a new name, and the old names are gone. */
+function publish(folder: string, name: string) {
+  const built = join(folder, "_next/static");
+  const id = readdirSync(built).find((f) => existsSync(join(built, f, "_buildManifest.js")))!;
+  const chunks = readdirSync(built).find((f) => f.startsWith("chunks"))!;
+  renameSync(join(built, id), join(built, name));
+  renameSync(join(built, chunks), join(built, `chunks-${name}`));
+  for (const file of readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => /\.(html|js|txt)$/.test(f))) {
+    const text = readFileSync(join(folder, file), "utf8").replaceAll(id, name).replaceAll(`static/${chunks}/`, `static/chunks-${name}/`);
+    writeFileSync(join(folder, file), file === "sw.js" ? text.replace(/VERSION = "[^"]*"/, `VERSION = "${name}"`) : text);
+  }
+}
+
+/** Publish later releases while a player has the game open. */
 async function newRelease(browser: Browser) {
   const folder = mkdtempSync(join(tmpdir(), "release-"));
   cpSync("out", folder, { recursive: true });
   const server = await serveOut(folder);
   const context = await player(browser, server.url);
+  const release = async (page: Page) => /static\/chunks-(\w+)/.exec(await page.content())?.[1] ?? "one";
+  const looksForUpdate = async (page: Page) => {
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update().catch(() => {});
+      while (registration.installing) await new Promise((r) => setTimeout(r, 50));
+    });
+    // Browsers stop a worker with nothing to do after half a minute, and only then does the next one take its place.
+    const browserTools = await context.newCDPSession(page);
+    await browserTools.send("ServiceWorker.enable");
+    await browserTools.send("ServiceWorker.stopAllWorkers");
+  };
+
   const first = (await visitHome(context)).page;
-  const release = async (page: Page, path = "/about/") => (await (await page.goto(path))!.text()).includes("<!-- release 2 -->") ? 2 : 1;
-  appendFileSync(join(folder, "about/index.html"), "<!-- release 2 -->");
-  writeFileSync(join(folder, "sw.js"), readFileSync(join(folder, "sw.js"), "utf8").replace(/VERSION = "[^"]*"/, 'VERSION = "release-2"'));
-  check("new release: a player in the middle of the old one stays on it", (await release(first)) === 1);
-  await until(first, async () => Boolean((await navigator.serviceWorker.ready).waiting));
-  await first.close();
+  await first.goto("/play/");
+  await first.evaluate(() => { (window as { untouched?: boolean }).untouched = true; });
+  publish(folder, "two");
+  await looksForUpdate(first);
   const second = await context.newPage();
-  await second.goto("/");
-  await until(second, async () => (await caches.keys()).length === 1);
-  check("new release: the next launch gets it", (await release(second)) === 2);
+  for (let i = 0; i < 20 && (await second.goto("/").then(() => release(second))) !== "two"; i++) await second.waitForTimeout(100);
+  check("new release: the next launch gets it, even with the old one still open in another tab", (await release(second)) === "two");
+  const match = (async () => {
+    await first.getByText("Pip the Pawn").first().click({ timeout: 2_000 });
+    await first.getByRole("button", { name: /START MATCH/ }).click();
+    await play(first, "e2e4");
+    await first.getByText("Your move").waitFor();
+    return first.evaluate(() => (window as { untouched?: boolean }).untouched ? "played" : "the page was loaded again");
+  })();
+  const outcome = await match.catch((e) => String(e).split("\n").slice(0, 4).join(" "));
+  check("new release: the tab with the old one still finds its board and engine, and a match can be played", outcome === "played", outcome);
+  await first.goto("/play/");
+  await first.getByRole("navigation").getByRole("link", { name: "Academy" }).click();
+  await first.locator('a[href^="/academy/"]').first().waitFor();
+  check("new release: that tab moves on to it with the next page", (await release(first)) === "two");
 
   // A release that can't be fetched whole must not replace one that works.
-  writeFileSync(join(folder, "sw.js"), readFileSync(join(folder, "sw.js"), "utf8").replace(/VERSION = "[^"]*"/, 'VERSION = "release-3"'));
+  publish(folder, "three");
   rmSync(join(folder, "puzzles/index.html"));
-  await second.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    registration.addEventListener("updatefound", () => {
-      const worker = registration.installing!;
-      worker.addEventListener("statechange", () => { if (worker.state === "redundant") (window as { refused?: boolean }).refused = true; });
-    });
-    await registration.update().catch(() => {});
-  });
-  await until(second, async () => Boolean((window as { refused?: boolean }).refused));
-  server.close();
-  await context.setOffline(true);
-  await second.close();
+  await looksForUpdate(second);
+  server.close(); // from here on nothing answers, which is as good as offline
+  await Promise.all([first.close(), second.close()]);
   const third = await context.newPage();
-  check("new release: a broken one is refused and the working one still plays offline", (await release(third)) === 2 && (await third.goto("/puzzles/"))!.ok());
+  await third.goto("/puzzles/");
+  await third.locator('[data-square="e4"]').first().waitFor();
+  check("new release: a broken one is refused and the working one still plays offline", (await release(third)) === "two");
   await context.close();
   rmSync(folder, { recursive: true });
 }
 
 const browser = await launch();
-const failing = (name: string) => (e: unknown) => check(name, false, String(e).split("\n").slice(0, 3));
+/** Reports a part that breaks off, or that has not come to an end after a minute and a half. */
+const whole = (name: string, part: Promise<void>) =>
+  Promise.race([part, new Promise<never>((_, late) => setTimeout(late, 90_000, "still not finished after 90 seconds").unref())])
+    .catch((e) => check(name, false, String(e).split("\n").slice(0, 3)));
 await Promise.all([
-  serveNext().then((server) => journey(browser, "website", server)).catch(failing("website")),
-  serveOut().then((server) => journey(browser, "export", server)).catch(failing("export")),
-  newRelease(browser).catch(failing("new release")),
-  deadNetwork(browser).catch(failing("dead network: an opening still opens within 6 seconds")),
+  whole("website", serveNext().then((server) => journey(browser, "website", server))),
+  whole("export", serveOut().then((server) => journey(browser, "export", server))),
+  whole("new release", newRelease(browser)),
+  whole("dead network: an opening still opens within 6 seconds", deadNetwork(browser)),
 ]);
 await browser.close();
 const part = (line: string) => /^\w+ +([\w ]+)/.exec(line)![1];
