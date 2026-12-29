@@ -6,6 +6,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import PixelButton from "@/components/pixel/PixelButton";
 import { GearGlyph } from "@/components/pixel/PixelIcon";
 import { exportAll, importAll, resetAll } from "@/data/backup";
+import { todayKey } from "@/domain/progression/leveling";
 import { APP_VERSION } from "@/lib/version";
 import { PLAYER_COLORS, getPlayerColor, setPlayerColor, isColorOwned, type PlayerColorId } from "@/lib/playerColor";
 import { useProfileStore } from "@/state/profileStore";
@@ -28,7 +29,6 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
     </button>
   );
 }
-const stamp = () => new Date().toISOString().slice(0, 10);
 
 /** Game-native settings panel opened from the top-right gear. */
 export default function PixelSettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -49,14 +49,20 @@ export default function PixelSettingsModal({ open, onClose }: { open: boolean; o
   async function handleExport() {
     setStatus(null); setBusy(true);
     try {
-      const data = await exportAll();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = `the-rang-backup-${stamp()}.json`;
-      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-      setStatus({ kind: "ok", msg: "Backup saved to your device." });
-    } catch { setStatus({ kind: "err", msg: "Couldn't create a backup." }); }
+      const file = new File([JSON.stringify(await exportAll())], `pawnquest-backup-${todayKey()}.json`, { type: "application/json" });
+      // Phones get the share sheet: the iOS app drops downloads without a word.
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url; a.download = file.name;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      }
+      setStatus({ kind: "ok", msg: "Backup saved." });
+    } catch (e) {
+      setStatus({ kind: "err", msg: (e as Error).name === "AbortError" ? "No backup made." : "Couldn't create a backup." });
+    }
     finally { setBusy(false); }
   }
 
