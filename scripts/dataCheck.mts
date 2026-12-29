@@ -1,0 +1,356 @@
+/**
+ * Progress is never lost: the exported app in a real browser, with its real database.
+ *
+ *   npm run build:static && npm run check:data
+ *
+ * 1. Every kind of screen, opened directly, keeps the stored progress when something is finished there.
+ * 2. A stored profile that is slow to read, or can't be read, is never overwritten.
+ * 3. Export, reset, import gives back every table and every setting; a bad file changes nothing.
+ * 4. Databases of all shipped versions, 1 to 6, open in today's app with every row kept.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { Chess } from "chess.js";
+import type { BrowserContext, Page } from "playwright";
+import { lessonsForTier } from "@/content/academy";
+import { OPENINGS } from "@/content/openings";
+import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
+import { todayKey } from "@/domain/progression/leveling";
+import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
+import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
+import { play, playLesson, PLAYER } from "./uiStates.mts";
+
+let passed = 0;
+let failed = 0;
+function check(what: string, ok: boolean, detail: unknown = "") {
+  if (ok) passed++;
+  else failed++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${what}${ok || detail === "" ? "" : `\n      ${JSON.stringify(detail).slice(0, 900)}`}`);
+}
+
+/* ---------- what the browser has stored ---------- */
+
+type Row = Record<string, unknown>;
+interface Stored { version: number; tables: Record<string, Row[]>; local: Record<string, string> }
+
+const stored = (page: Page): Promise<Stored> =>
+  page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("tabiya");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tables: Record<string, Record<string, unknown>[]> = {};
+    for (const name of db.objectStoreNames)
+      tables[name] = await new Promise((resolve) => {
+        const all = db.transaction(name).objectStore(name).getAll();
+        all.onsuccess = () => resolve(all.result);
+      });
+    const version = db.version;
+    db.close();
+    return { version, tables, local: { ...localStorage } };
+  });
+/** Same rows, in any order. */
+const sorted = (rows: object[]) => rows.map((r) => JSON.stringify(Object.entries(r).sort())).sort();
+const same = (a: object[], b: object[]) => isDeepStrictEqual(sorted(a), sorted(b));
+type Profile = typeof RICH.profile[0];
+const profileOf = (s: Stored) => s.tables.profile[0] as unknown as Profile;
+
+/** The stored profile once it meets a condition, or as it is after three seconds. */
+async function settled(page: Page, ready: (p: Profile) => boolean) {
+  for (let i = 0; i < 30; i++) {
+    const p = profileOf(await stored(page));
+    if (p && ready(p)) break;
+    await page.waitForTimeout(100);
+  }
+  return profileOf(await stored(page));
+}
+
+const RICH = {
+  ...PLAYER,
+  profile: [{
+    ...PLAYER.profile[0], xp: 4200, coins: 1240, streak: 12, lastActiveDate: todayKey(),
+    owned: { "board-gold": true }, consumables: { "consumable-hint": 2, "consumable-skip": 1, "consumable-freeze": 1 },
+  }],
+};
+const before = RICH.profile[0];
+/** Nothing that was earned or bought may shrink. */
+const kept = (p?: Profile) =>
+  !!p && p.xp >= before.xp && p.streak >= before.streak && p.bestPuzzleRating >= before.bestPuzzleRating && p.owned["board-gold"] &&
+  Object.entries(before.consumables).every(([id, n]) => p.consumables[id as keyof typeof before.consumables] >= n);
+
+/* ---------- a player in a browser of their own ---------- */
+
+const server = await serveOut();
+const browser = await launch();
+async function player(name: string, run: (page: Page, context: BrowserContext) => Promise<void>, { rows = RICH as Record<string, object[]> | null, returning = true, options = {} } = {}) {
+  const context = await browser.newContext({ baseURL: server.url, viewport: { width: 390, height: 844 }, reducedMotion: "reduce", ...options });
+  context.setDefaultTimeout(8_000);
+  await context.addInitScript("globalThis.__name = (f) => f"); // tsx names functions with a helper that pages don't have
+  if (returning) await returningPlayer(context);
+  const page = await context.newPage();
+  page.on("dialog", (d) => void d.accept());
+  try {
+    if (rows) { await page.goto("/"); await seed(page, rows); }
+    await run(page, context);
+  } catch (e) {
+    check(`${name}: steps ran`, false, String(e).split("\n").slice(0, 3));
+  }
+  await context.close();
+}
+
+/* ---------- 1. every kind of screen, opened directly ---------- */
+
+const opening = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
+async function finishOpening(page: Page) {
+  const game = new Chess();
+  const line = opening.lines[0];
+  for (const [i, { san }] of line.entries()) {
+    const move = game.move(san);
+    if ((move.color === "w") === (opening.side === "white")) await play(page, move.from + move.to);
+    await page.getByText(i + 1 < line.length ? `Move ${i + 1}` : /Line complete/, { exact: i + 1 < line.length }).waitFor();
+  }
+}
+async function buyHints(page: Page) {
+  await page.getByRole("button", { name: "Open shop" }).click();
+  await page.getByRole("button", { name: "Items", exact: true }).click();
+  await page.getByRole("listitem").filter({ hasText: "Hint Tokens" }).getByRole("button").click();
+}
+async function resign(page: Page) {
+  await page.getByText("Pip the Pawn").first().click();
+  await page.getByRole("button", { name: /START MATCH/ }).click();
+  await play(page, "e2e4");
+  await page.getByRole("button", { name: /Resign/ }).click();
+}
+const lesson = lessonsForTier(1)[3].id; // the first one this player hasn't finished
+const today = BEGINNER_PUZZLES.find((p) => p.id === dailyPuzzleId())!;
+
+const VISITS: { path: string; act: (page: Page) => Promise<unknown>; coins: number }[] = [
+  { path: `/openings/${opening.id}/`, act: finishOpening, coins: 40 },
+  { path: `/academy/${lesson}/`, act: (p) => playLesson(p, lesson), coins: 10 },
+  { path: "/puzzles/?daily=1", act: (p) => play(p, today.correctUci), coins: 20 },
+  { path: "/play/", act: resign, coins: 0 },
+  ...["/openings/", "/play/review/?id=1", "/academy/", "/profile/"].map((path) => ({ path, act: buyHints, coins: -25 })),
+];
+const visits = VISITS.map(({ path, act, coins }) => () =>
+  player(path, async (page) => {
+    await page.goto(path);
+    await act(page);
+    const after = await settled(page, (p) => p.updatedAt > 1);
+    check(`${path} opened directly: progress kept, coins ${coins < 0 ? "" : "+"}${coins}`, !!kept(after) && (coins < 0 ? after.coins === before.coins + coins : after.coins >= before.coins + coins), after);
+  }));
+
+/* ---------- 2. a profile that is slow to read, or can't be read ---------- */
+
+const slowRead = () =>
+  player("slow database", async (page, context) => {
+    // A second tab holds the table, so the app's read has to wait while the player already plays.
+    const other = await context.newPage();
+    await other.goto("/icon.svg");
+    await other.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => resolve(open.result); });
+      const store = db.transaction("profile", "readwrite").objectStore("profile");
+      const hold = () => { if (!(window as { release?: boolean }).release) store.get("nobody").onsuccess = hold; };
+      hold();
+    });
+    await page.goto(`/openings/${opening.id}/`);
+    await finishOpening(page);
+    await other.evaluate(() => { (window as { release?: boolean }).release = true; });
+    const after = await settled(page, (p) => p.updatedAt > 1);
+    check("finished before the database answered: progress kept and the reward added", !!kept(after) && after.coins === before.coins + 40, after);
+  });
+
+const failingRead = () =>
+  player("unreadable profile", async (page) => {
+    await page.addInitScript(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === "profile" && !(window as { healed?: boolean }).healed) throw new DOMException("Connection lost", "UnknownError");
+        return get.call(this, key);
+      };
+    });
+    await page.goto(`/openings/${opening.id}/`);
+    await finishOpening(page);
+    await page.waitForTimeout(800);
+    check("the player is told that nothing is being saved", await page.getByRole("alert").filter({ hasText: /can't be saved/ }).isVisible());
+    check("the profile can't be read: it is not overwritten", isDeepStrictEqual(profileOf(await stored(page)), before), profileOf(await stored(page)));
+    await page.evaluate(() => { (window as { healed?: boolean }).healed = true; });
+    await buyHints(page);
+    const after = await settled(page, (p) => p.updatedAt > 1);
+    check("the profile can be read again: progress kept", !!kept(after), after);
+    check("the warning goes away", !(await page.getByRole("alert").filter({ hasText: /can't be saved/ }).count()));
+  });
+
+/* ---------- 3. export, reset, import ---------- */
+
+// Every key the source code names, so a new one can't be left out of the backup.
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(dir, f.name)) : join(dir, f.name)));
+const KEYS = files("src").map((f) => readFileSync(f, "utf8")).filter((s) => s.includes("localStorage"))
+  .flatMap((s) => [...s.matchAll(/const \w*KEY = "([^"]+)"/g)].map((m) => m[1]));
+const DEVICE: Record<string, string> = {
+  "tabiya-theme": "dark", "rang-sound": "off", "rang-sound-mig": "1", "rang-volume": "0.25", "rang-music": "off", "rang-music-volume": "0.6", "rang-haptics": "off",
+};
+const PERSONAL: Record<string, string> = {
+  "rang-onboarded": "1", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-daily-puzzle": "2026-12-01",
+  "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }),
+  "rang-player-name": "Noor", "rang-player-piece": "knight", "rang-player-side": "black", "rang-player-color": "green", "rang-player-title": "strategist",
+  "rang-board-skin": "gold", "rang-openings-learned": JSON.stringify({ italian: true }), "rang-openings-srs": JSON.stringify({ italian: { id: "italian", box: 2, dueAt: 4e12 } }),
+};
+const ALL_TABLES = {
+  ...RICH,
+  kv: [{ key: "activeGamePgn", value: "1. e4 e5" }],
+  dailyTraining: [{ date: "2026-12-01", academyTaskDone: true, puzzleTaskDone: true, playTaskDone: true, bonusClaimed: true, completedAt: 5, updatedAt: 5 }],
+  rewardClaims: [{ id: "tier0-mid", xpAwarded: 60, claimedAt: 5 }],
+  reviewState: [{ id: "b03", box: 1, dueAt: 9 }],
+};
+const settings = (page: Page) => page.getByRole("button", { name: "Settings", exact: true }).first().click();
+const importFile = async (page: Page, content: unknown) => {
+  await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(typeof content === "string" ? content : JSON.stringify(content)) });
+};
+const reloaded = (page: Page) => page.waitForEvent("load");
+
+const roundTrip = () =>
+  player("backup", async (page) => {
+    check("a sample value for every key in the source code", isDeepStrictEqual([...KEYS].sort(), Object.keys({ ...DEVICE, ...PERSONAL }).sort()), KEYS);
+    await page.evaluate((local) => { localStorage.clear(); for (const [k, v] of Object.entries(local)) localStorage.setItem(k, v); }, { ...DEVICE, ...PERSONAL });
+    await page.goto("/");
+    const original = await stored(page);
+
+    await settings(page);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
+    const backup = JSON.parse(readFileSync(await download.path(), "utf8"));
+    check("the backup is called pawnquest-backup", /^pawnquest-backup-\d{4}-\d\d-\d\d\.json$/.test(download.suggestedFilename()), download.suggestedFilename());
+
+    await page.getByRole("button", { name: /Reset/ }).click();
+    await Promise.all([reloaded(page), page.getByRole("button", { name: /Tap again/ }).click()]);
+    await page.getByRole("button", { name: /Skip/ }).waitFor();
+    const empty = await stored(page);
+    check("a reset clears every table", Object.values(empty.tables).every((rows) => rows.length === 0), Object.entries(empty.tables).filter(([, rows]) => rows.length));
+    const elsewhere = await browser.newContext({ baseURL: server.url });
+    const newcomer = await elsewhere.newPage();
+    await newcomer.goto("/");
+    await newcomer.waitForFunction(() => localStorage.getItem("rang-celeb-seeded"));
+    const firstLaunch = (await stored(newcomer)).local;
+    await elsewhere.close();
+    check("after a reset the app is as on first launch, plus the device's own settings", isDeepStrictEqual(empty.local, { ...firstLaunch, ...DEVICE }), [empty.local, firstLaunch]);
+
+    await page.getByRole("button", { name: /Skip/ }).click();
+    await settings(page);
+    const atReset = await stored(page);
+    for (const [what, file] of [
+      ["not JSON", "{"],
+      ["another app's file", { ...backup, app: "other" }],
+      ["a file from a newer version", { ...backup, version: 99 }],
+      ["a file with a broken number", { ...backup, tables: { ...backup.tables, profile: [{ ...backup.tables.profile?.[0], xp: "lots" }] } }],
+      ["a file with a row that has no key", { ...backup, tables: { ...backup.tables, lessonProgress: [{ stars: 3 }] } }],
+      ["a file with settings that are not text", { ...backup, settings: { "rang-player-name": { evil: 1 } } }],
+    ] as const) {
+      await importFile(page, file);
+      await page.getByRole("status").filter({ hasText: /isn't|can't|newer|failed/i }).waitFor();
+      check(`${what} is refused and changes nothing`, isDeepStrictEqual(await stored(page), atReset));
+    }
+
+    await Promise.all([reloaded(page), importFile(page, { ...backup, settings: { ...backup.settings, "not-ours": "x" } })]);
+    await page.getByRole("button", { name: "Settings", exact: true }).first().waitFor();
+    const restored = await stored(page);
+    for (const [name, rows] of Object.entries(original.tables)) check(`import restores ${name} (${rows.length} rows)`, same(restored.tables[name], rows), restored.tables[name]);
+    const lost = KEYS.filter((k) => restored.local[k] !== original.local[k]);
+    check(`import restores all ${KEYS.length} settings`, lost.length === 0, lost);
+    check("import writes no key that isn't the app's", !("not-ours" in restored.local));
+
+    // A file from before settings were part of the backup.
+    const { settings: _, ...v1 } = { ...backup, version: 1, tables: { ...backup.tables, profile: [{ ...backup.tables.profile[0], xp: 77 }] } };
+    void _;
+    await settings(page);
+    await Promise.all([reloaded(page), importFile(page, v1)]);
+    await page.getByRole("button", { name: "Settings", exact: true }).first().waitFor();
+    const old = await stored(page);
+    check("a version 1 backup still imports and leaves name and openings alone", profileOf(old).xp === 77 && old.local["rang-player-name"] === "Noor" && old.local["rang-openings-learned"] === PERSONAL["rang-openings-learned"], [profileOf(old), old.local]);
+  }, { rows: ALL_TABLES, returning: false });
+
+const sharedBackup = () =>
+  player("backup on a phone", async (page) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { shared?: string; cancel?: boolean };
+      navigator.canShare = () => true;
+      navigator.share = async (data) => {
+        if (w.cancel) throw new DOMException("cancelled", "AbortError");
+        w.shared = await data!.files![0].text();
+      };
+    });
+    await page.goto("/profile/");
+    await settings(page);
+    await page.evaluate(() => { (window as { cancel?: boolean }).cancel = true; });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.waitForTimeout(500);
+    check("phone: closing the share sheet is not reported as saved", !(await page.getByText(/saved/i).filter({ hasText: /backup/i }).count()));
+    await page.evaluate(() => { (window as { cancel?: boolean }).cancel = false; });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("status").waitFor();
+    const shared = JSON.parse(await page.evaluate(() => (window as { shared?: string }).shared ?? "null"));
+    check("phone: the share sheet gets the backup file", shared?.tables?.profile?.[0]?.xp === before.xp, shared);
+  }, { options: { hasTouch: true, isMobile: true } });
+
+/* ---------- 4. databases as earlier versions left them ---------- */
+
+const SHIPPED: Record<string, string> = {
+  kv: "key", profile: "id", lessonProgress: "lessonId", puzzleAttempts: "++id, puzzleId, attemptedAt",
+  bossResults: "bossId, tier", dailyTraining: "date", rewardClaims: "id", matches: "++id, finishedAt",
+};
+const TABLES_IN = [0, 1, 3, 4, 6, 7, 8]; // how many of these tables version 1, 2, 3… had
+const { xp, streak, lastActiveDate, updatedAt } = before;
+const OLD_PROFILE = [
+  null, null,
+  { id: "me", xp, streak, lastActiveDate, updatedAt },
+  { id: "me", xp, streak, lastActiveDate, updatedAt, puzzleRating: 742 },
+  { id: "me", xp, streak, lastActiveDate, updatedAt, puzzleRating: 742 },
+  { id: "me", xp, streak, lastActiveDate, updatedAt, puzzleRating: 742 },
+  { id: "me", xp, streak, lastActiveDate, updatedAt, puzzleRating: 742, playRating: 560 },
+];
+const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
+  player(`version ${version}`, async (page) => {
+    const names = Object.keys(SHIPPED).slice(0, TABLES_IN[version]);
+    const rows: Record<string, object[]> = Object.fromEntries(names.map((n) => [n, n === "profile" ? [OLD_PROFILE[version]!] : ALL_TABLES[n as keyof typeof ALL_TABLES].map((r, i) => (SHIPPED[n].startsWith("++") ? { ...r, id: i + 1 } : r))]));
+    await page.goto("/icon.svg"); // same origin, no app code, so the database is made by hand
+    await page.evaluate(async ({ version, schema, rows }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open("tabiya", version * 10); // Dexie stores its version times ten
+        open.onupgradeneeded = () => {
+          for (const [name, spec] of schema) {
+            const [key, ...indexes] = spec.split(", ");
+            const store = open.result.createObjectStore(name, { keyPath: key.replace("++", ""), autoIncrement: key.startsWith("++") });
+            for (const index of indexes) store.createIndex(index, index);
+          }
+        };
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      const tx = db.transaction(Object.keys(rows), "readwrite");
+      for (const [name, list] of Object.entries(rows)) for (const row of list) tx.objectStore(name).put(row);
+      await new Promise((resolve) => { tx.oncomplete = resolve; });
+      db.close();
+    }, { version, schema: names.map((n) => [n, SHIPPED[n]]), rows });
+
+    await page.goto("/profile/");
+    await page.getByText("Recent Activity").first().waitFor();
+    await page.waitForTimeout(300);
+    const now = await stored(page);
+    check(`version ${version} opens as version 7`, now.version === 70, now.version);
+    check(`version ${version}: every row kept in ${names.join(", ")}`, names.every((n) => same(now.tables[n], rows[n])), names.filter((n) => !same(now.tables[n], rows[n])).map((n) => [n, now.tables[n], rows[n]]));
+    if (version > 1) {
+      await page.goto("/puzzles/?daily=1");
+      await play(page, today.correctUci);
+      const p = await settled(page, (q) => q.updatedAt > 1);
+      check(`version ${version}: the next reward adds to the old progress`, p.xp > xp && p.streak === streak && p.coins >= 20, p);
+    }
+  }, { rows: null }));
+
+/* ---------- run, six players at a time ---------- */
+
+const queue = [...visits, slowRead, failingRead, roundTrip, sharedBackup, ...upgrades];
+await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await queue.shift()!(); }));
+await browser.close();
+server.close();
+console.log(failed ? `\nFAILED: ${failed} of ${passed + failed}` : `\nPASSED: ${passed} of ${passed}`);
+process.exit(failed ? 1 : 0);
