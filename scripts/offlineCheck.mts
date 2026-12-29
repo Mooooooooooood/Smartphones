@@ -42,7 +42,7 @@ async function serveNext() {
 /** What a page says once it has settled: boards loaded, a trainer's own move made, the text at rest. */
 async function text(page: Page) {
   let last = "";
-  for (let same = 0; same < 3; ) {
+  for (let same = 0, looks = 0; same < 3 && looks < 100; looks++) {
     const now = await page.locator("main").innerText({ timeout: 2_000 });
     const loading = now.includes("Watch the reply") || (await page.locator("main .tab-skeleton").count()) > 0;
     same = now === last && now !== "" && !loading ? same + 1 : 0;
@@ -50,6 +50,14 @@ async function text(page: Page) {
     await page.waitForTimeout(60);
   }
   return last;
+}
+/** Playwright's own waitForFunction takes the promise of an async test for a yes. */
+async function until(page: Page, test: () => Promise<boolean>) {
+  for (let i = 0; i < 160; i++) {
+    if (await page.evaluate(test)) return;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`never happened: ${test}`);
 }
 async function each<T>(items: T[], tabs: number, run: (item: T) => Promise<void>) {
   const queue = [...items];
@@ -201,11 +209,11 @@ async function newRelease(browser: Browser) {
   appendFileSync(join(folder, "about/index.html"), "<!-- release 2 -->");
   writeFileSync(join(folder, "sw.js"), readFileSync(join(folder, "sw.js"), "utf8").replace(/VERSION = "[^"]*"/, 'VERSION = "release-2"'));
   check("new release: a player in the middle of the old one stays on it", (await release(first)) === 1);
-  await first.evaluate(async () => { while (!(await navigator.serviceWorker.ready).waiting) await new Promise((r) => setTimeout(r, 50)); });
+  await until(first, async () => Boolean((await navigator.serviceWorker.ready).waiting));
   await first.close();
   const second = await context.newPage();
   await second.goto("/");
-  await second.evaluate(async () => { while ((await caches.keys()).length > 1) await new Promise((r) => setTimeout(r, 50)); });
+  await until(second, async () => (await caches.keys()).length === 1);
   check("new release: the next launch gets it", (await release(second)) === 2);
 
   // A release that can't be fetched whole must not replace one that works.
@@ -213,13 +221,13 @@ async function newRelease(browser: Browser) {
   rmSync(join(folder, "puzzles/index.html"));
   await second.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
-    const failed = new Promise<void>((resolve) => registration.addEventListener("updatefound", () => {
+    registration.addEventListener("updatefound", () => {
       const worker = registration.installing!;
-      worker.addEventListener("statechange", () => { if (worker.state === "redundant") resolve(); });
-    }));
+      worker.addEventListener("statechange", () => { if (worker.state === "redundant") (window as { refused?: boolean }).refused = true; });
+    });
     await registration.update().catch(() => {});
-    await failed;
   });
+  await until(second, async () => Boolean((window as { refused?: boolean }).refused));
   server.close();
   await context.setOffline(true);
   await second.close();
