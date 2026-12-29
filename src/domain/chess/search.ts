@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import type { PieceSymbol } from "chess.js";
+import type { Color, PieceSymbol } from "chess.js";
 import { staticEval, PIECE_VALUE, MATE_SCORE } from "./eval";
 
 /**
@@ -58,6 +58,7 @@ interface ChessInternals {
   _moves(opts: { legal: boolean }): InternalMove[];
   _makeMove(m: InternalMove): void;
   _undoMove(): unknown;
+  _isKingAttacked(color: Color): boolean;
   _hash: bigint | number;
   _halfMoves: number;
 }
@@ -72,6 +73,7 @@ const FAST: boolean = (() => {
       typeof g._moves === "function" &&
       typeof g._makeMove === "function" &&
       typeof g._undoMove === "function" &&
+      typeof g._isKingAttacked === "function" &&
       (typeof g._hash === "bigint" || typeof g._hash === "number") &&
       typeof g._halfMoves === "number"
     );
@@ -83,9 +85,13 @@ const FAST: boolean = (() => {
 /** 0x88 square index → algebraic ("e4"). */
 const alg = (sq: number) => "abcdefgh"[sq & 0xf] + String(8 - (sq >> 4));
 
+/**
+ * Every move, on the fast path including those that leave the mover's own king in check. Only
+ * makeMove() finds those out, so moves that a cutoff skips are never tested: most of the work saved.
+ */
 function genMoves(game: Chess): SMove[] {
   if (FAST) {
-    return asInternals(game)._moves({ legal: true }).map((m) => ({
+    return asInternals(game)._moves({ legal: false }).map((m) => ({
       from: alg(m.from), to: alg(m.to), piece: m.piece, captured: m.captured, promotion: m.promotion, raw: m,
     }));
   }
@@ -94,14 +100,25 @@ function genMoves(game: Chess): SMove[] {
   }));
 }
 
-function makeMove(game: Chess, m: SMove) {
-  if (FAST) asInternals(game)._makeMove(m.raw as InternalMove);
-  else game.move({ from: m.from, to: m.to, promotion: m.promotion });
+/** Plays a move. Returns false, with nothing played, if it would leave the mover's own king in check. */
+function makeMove(game: Chess, m: SMove): boolean {
+  if (!FAST) return !!game.move({ from: m.from, to: m.to, promotion: m.promotion });
+  const mover = game.turn();
+  asInternals(game)._makeMove(m.raw as InternalMove);
+  if (!asInternals(game)._isKingAttacked(mover)) return true;
+  asInternals(game)._undoMove();
+  return false;
 }
 
 function unmakeMove(game: Chess) {
   if (FAST) asInternals(game)._undoMove();
   else game.undo();
+}
+
+function isLegal(game: Chess, m: SMove): boolean {
+  if (!makeMove(game, m)) return false;
+  unmakeMove(game);
+  return true;
 }
 
 /** Position identity for the TT and repetition checks (turn + castling + ep included). */
@@ -206,12 +223,12 @@ class Searcher {
     const standPat = stm * staticEval(game);
     if (standPat >= beta || qply <= 0 || this.out()) return standPat >= beta ? beta : standPat;
     const all = genMoves(game);
-    if (all.length === 0) return game.isCheck() ? -(MATE_SCORE - ply) : 0; // mate/stalemate at the horizon
+    if (!all.some((m) => isLegal(game, m))) return game.isCheck() ? -(MATE_SCORE - ply) : 0; // mate/stalemate at the horizon
     if (standPat > alpha) alpha = standPat;
     for (const m of this.ordered(all.filter((x) => x.captured || x.promotion), undefined, ply)) {
       // Delta pruning: even winning this piece plus a margin can't lift alpha.
       if (!m.promotion && m.captured && standPat + PIECE_VALUE[m.captured] + 200 <= alpha) continue;
-      makeMove(game, m);
+      if (!makeMove(game, m)) continue;
       const score = -this.quiesce(game, -beta, -alpha, qply - 1, ply + 1);
       unmakeMove(game);
       if (score >= beta) return beta;
@@ -242,13 +259,12 @@ class Searcher {
     }
 
     const moves = this.ordered(genMoves(game), entry?.best, ply);
-    if (moves.length === 0) return inCheck ? -(MATE_SCORE - ply) : 0; // mate or stalemate
 
     this.path.push(key);
     let best = -Infinity;
     let bestUci = "";
     for (const m of moves) {
-      makeMove(game, m);
+      if (!makeMove(game, m)) continue;
       const score = -this.negamax(game, depth - 1, -beta, -alpha, ply + 1);
       unmakeMove(game);
       if (score > best) {
@@ -262,9 +278,10 @@ class Searcher {
       }
     }
     this.path.pop();
+    if (!bestUci) return inCheck ? -(MATE_SCORE - ply) : 0; // no legal move: mate or stalemate
 
     // Never store results from an aborted subtree — they're partial garbage.
-    if (!this.aborted && bestUci) {
+    if (!this.aborted) {
       const bound = best <= alphaOrig ? Bound.Upper : best >= beta ? Bound.Lower : Bound.Exact;
       this.tt.set(key, { depth, score: toTT(best, ply), bound, best: bestUci });
     }
@@ -279,7 +296,7 @@ class Searcher {
    */
   rootMoves(game: Chess, maxDepth: number, played?: string): { moves: ScoredMove[]; depth: number } {
     const rootKey = posKey(game);
-    let order = this.ordered(genMoves(game), undefined, 0);
+    let order = this.ordered(genMoves(game).filter((m) => isLegal(game, m)), undefined, 0);
     let result: ScoredMove[] = order.map((m) => ({ uci: uciOf(m), scoreCp: 0 }));
     let completed = 0;
 

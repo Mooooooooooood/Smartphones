@@ -9,6 +9,7 @@ import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts }
 import { analyzeGame as analyze, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
 import { BEGINNER_PUZZLES } from "../src/content/puzzles/beginner.ts";
 import { findTactic } from "../src/domain/puzzles/tactics.ts";
+import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { SAMPLE_GAME } from "./sampleGame.mts";
 
@@ -100,9 +101,18 @@ ok("promoting to a knight instead of a queen is not called best", under.perMove[
     const score = (list: typeof all) => list.find((x) => x.uci === m.lan)!.scoreCp;
     return two.length === all.length && two[0].uci === all[0].uci && two[0].scoreCp === all[0].scoreCp && score(two) === score(all);
   }));
-  // 7,500 nodes are what a phone four times slower than the build machine manages in the 600 ms a review gives a move.
+  // 7,500 positions are what a phone seven times slower than the build machine manages in the 450 ms a review gives a move.
   const uci = moves.map((m) => m.lan);
-  const [full, slow] = await Promise.all([analyzeGame(uci, { depth: 3, nodeBudget: Infinity }), analyzeGame(uci, { depth: 3, nodeBudget: 7500 })]);
+  const slow = await analyzeGame(uci, { depth: 3, nodeBudget: 7500 });
+  // Playing and taking back moves is most of the work, and counting it can't flake the way timing it would.
+  const board = createRequire(import.meta.url)("chess.js").Chess.prototype; // the copy of the library that src/ loads
+  const makeMove = board._makeMove;
+  let work = 0;
+  board._makeMove = function (move: unknown) { work++; makeMove.call(this, move); };
+  const full = await analyzeGame(uci, { depth: 3, nodeBudget: Infinity });
+  board._makeMove = makeMove;
+  console.log(`moves played on the board for one review: ${work.toLocaleString("en")}`);
+  ok("a 30-move review plays at most 600,000 moves on the board", work > 0 && work <= 600_000);
   const bad = (m: { classification: string }) => ["mistake", "blunder"].includes(m.classification);
   const flips = slow.perMove.filter((m, i) => bad(m) !== bad(full.perMove[i]));
   console.log(`verdicts that flip between fine and mistake on a slow phone: ${flips.length} of ${uci.length}`);
