@@ -32,7 +32,7 @@ Two rows have no "before" file: the backup row and React error 418 were seen by 
 
 ## Screens changed
 
-`offline.jpg`, `not-found.jpg`, `error.jpg` (new, in the game's style), `unsaved.jpg` (new warning line), `settings.jpg` (backup), `home.jpg`, `profile.jpg` (stored name). Each shows 320, 390, 430 and iPad 820 px. They still have small text, a cut-off tab bar at 320 px and a narrow column on iPad (Sprint 4). `ui-audit.txt` lists 8,281 such problems: 7,819 on the 39 screens counted before (7,838 then), and 462 on the two screens added now.
+`offline.jpg`, `not-found.jpg`, `error.jpg` (new, in the game's style), `unsaved.jpg` (new warning line), `settings.jpg` (backup), `home.jpg`, `profile.jpg` (stored name). Each shows 320, 390, 430 and iPad 820 px. They still have small text, a cut-off tab bar at 320 px and a narrow column on iPad (Sprint 3). `ui-audit.txt` lists 8,281 such problems: 7,819 on the 39 screens counted before (7,838 then), and 462 on the two screens added now.
 
 ## Not proven here
 
