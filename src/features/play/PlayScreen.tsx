@@ -269,7 +269,6 @@ export default function PlayScreen() {
 
   useEffect(() => {
     void useGameStore.getState().hydrate();
-    void useProfileStore.getState().hydrate();
   }, []);
 
   const markedPlay = useRef(false);

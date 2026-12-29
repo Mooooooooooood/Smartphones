@@ -1,19 +1,17 @@
 import { getDb, type LessonProgressRow, type ProfileRow } from "./db";
 
+/** Null for a new player. Rejects when storage can't be read, because the two must not look the same. */
 export async function loadProfile(): Promise<ProfileRow | null> {
-  try {
-    return (await getDb().profile.get("me")) ?? null;
-  } catch {
-    /* storage unavailable */
-    return null;
-  }
+  return (await getDb().profile.get("me")) ?? null;
 }
 
-export async function saveProfile(p: ProfileRow): Promise<void> {
+/** False when storage is unavailable. */
+export async function saveProfile(p: ProfileRow): Promise<boolean> {
   try {
     await getDb().profile.put(p);
+    return true;
   } catch {
-    /* storage unavailable */
+    return false;
   }
 }
 

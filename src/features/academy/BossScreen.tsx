@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { bossById } from "@/content/academy";
@@ -20,10 +20,6 @@ export default function BossScreen({ bossId }: { bossId: string }) {
   const completed = useProfileStore((s) => s.completed);
   const bossClearedMap = useProfileStore((s) => s.bossCleared);
   const completeBoss = useProfileStore((s) => s.completeBoss);
-
-  useEffect(() => {
-    void useProfileStore.getState().hydrate();
-  }, []);
 
   const boss = bossById(bossId);
 

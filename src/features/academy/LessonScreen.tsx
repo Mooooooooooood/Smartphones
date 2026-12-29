@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -50,10 +50,6 @@ export default function LessonScreen({ lessonId }: { lessonId: string }) {
   const bossClearedMap = useProfileStore((s) => s.bossCleared);
   const hydrated = useProfileStore((s) => s.hydrated);
   const completeLesson = useProfileStore((s) => s.completeLesson);
-
-  useEffect(() => {
-    void useProfileStore.getState().hydrate();
-  }, []);
 
   const lesson = useMemo(() => lessonById(lessonId), [lessonId]);
   const steps = useMemo(() => (lesson ? lessonSteps(lesson) : []), [lesson]);

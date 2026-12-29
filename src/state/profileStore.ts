@@ -112,7 +112,10 @@ interface ProfileState {
   consumables: Record<string, number>;
 
   hydrated: boolean;
+  /** Progress can't be read from or written to this device right now. */
+  unsaved: boolean;
 
+  /** Load the stored progress once. Safe to call from anywhere, any number of times. */
   hydrate: () => Promise<void>;
   /** Record a finished bot match: awards XP, updates play rating, marks daily play. */
   recordMatch: (args: RecordMatchArgs) => Promise<MatchReward>;
@@ -141,9 +144,20 @@ interface ProfileState {
 export const FREEZE_ID = "consumable-freeze";
 
 export const useProfileStore = create<ProfileState>((set, get) => {
-  function persistProfile() {
+  // True once the stored profile was read. Saving before that would replace it with an empty one.
+  let loaded = false;
+  let loading: Promise<void> | null = null;
+
+  /** Every action starts from the stored progress, however early it is called. */
+  const afterLoad = <A extends unknown[], R>(action: (...args: A) => Promise<R>) => async (...args: A) => {
+    await get().hydrate();
+    return action(...args);
+  };
+
+  async function persistProfile() {
+    if (!loaded) return;
     const s = get();
-    return saveProfile({
+    const saved = await saveProfile({
       id: "me",
       xp: s.xp,
       streak: s.streak,
@@ -155,6 +169,65 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       owned: s.owned,
       consumables: s.consumables,
       updatedAt: Date.now(),
+    });
+    if (saved === get().unsaved) set({ unsaved: !saved });
+  }
+
+  async function load() {
+    const today = todayKey();
+    const [profile, progress, attempts, bosses, daily, rewards, matches] = await Promise.all([
+      loadProfile().then((p) => { loaded = true; return p; }, () => null),
+      loadLessonProgress(),
+      loadPuzzleAttempts(),
+      loadBossResults(),
+      loadDailyTraining(today),
+      loadRewardClaims(),
+      loadMatches(),
+    ]);
+    if (!loaded && get().hydrated) return; // still unreadable: play on from memory
+
+    const completed: CompletedMap = {};
+    for (const row of progress) completed[row.lessonId] = { stars: row.stars, score: row.score };
+
+    const solvedPuzzleIds: IdSet = {};
+    const attemptedPuzzleIds: IdSet = {};
+    for (const a of attempts) {
+      attemptedPuzzleIds[a.puzzleId] = true;
+      if (a.correct) solvedPuzzleIds[a.puzzleId] = true;
+    }
+
+    const bossCleared: IdSet = {};
+    const bossResults: Record<string, BossResultRow> = {};
+    for (const b of bosses) {
+      bossResults[b.bossId] = b;
+      if (b.passed) bossCleared[b.bossId] = true;
+    }
+
+    const claimedRewards: IdSet = {};
+    for (const r of rewards) claimedRewards[r.id] = true;
+
+    set({
+      xp: profile?.xp ?? 0,
+      streak: profile?.streak ?? 0,
+      lastActiveDate: profile?.lastActiveDate ?? null,
+      completed,
+      puzzleRating: profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
+      bestPuzzleRating: profile?.bestPuzzleRating ?? profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
+      solvedPuzzleIds,
+      attemptedPuzzleIds,
+      bossCleared,
+      bossResults,
+      claimedRewards,
+      playRating: profile?.playRating ?? DEFAULT_PLAY_RATING,
+      matches,
+      coins: profile?.coins ?? 0,
+      owned: profile?.owned ?? {},
+      // Seed a small starter stash of hints/skips for first-time players.
+      consumables: profile?.consumables ?? { "consumable-hint": 3, "consumable-skip": 3 },
+      // Only keep the row if it belongs to today, otherwise start fresh on demand.
+      daily: daily && daily.date === today ? daily : null,
+      hydrated: true,
+      unsaved: !loaded,
     });
   }
 
@@ -208,65 +281,12 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     owned: {},
     consumables: {},
     hydrated: false,
+    unsaved: false,
 
-    hydrate: async () => {
-      if (get().hydrated) return;
-      const today = todayKey();
-      const [profile, progress, attempts, bosses, daily, rewards, matches] = await Promise.all([
-        loadProfile(),
-        loadLessonProgress(),
-        loadPuzzleAttempts(),
-        loadBossResults(),
-        loadDailyTraining(today),
-        loadRewardClaims(),
-        loadMatches(),
-      ]);
+    // A failed read is tried again on the next call.
+    hydrate: () => (loading ??= load().finally(() => { if (!loaded) loading = null; })),
 
-      const completed: CompletedMap = {};
-      for (const row of progress) completed[row.lessonId] = { stars: row.stars, score: row.score };
-
-      const solvedPuzzleIds: IdSet = {};
-      const attemptedPuzzleIds: IdSet = {};
-      for (const a of attempts) {
-        attemptedPuzzleIds[a.puzzleId] = true;
-        if (a.correct) solvedPuzzleIds[a.puzzleId] = true;
-      }
-
-      const bossCleared: IdSet = {};
-      const bossResults: Record<string, BossResultRow> = {};
-      for (const b of bosses) {
-        bossResults[b.bossId] = b;
-        if (b.passed) bossCleared[b.bossId] = true;
-      }
-
-      const claimedRewards: IdSet = {};
-      for (const r of rewards) claimedRewards[r.id] = true;
-
-      set({
-        xp: profile?.xp ?? 0,
-        streak: profile?.streak ?? 0,
-        lastActiveDate: profile?.lastActiveDate ?? null,
-        completed,
-        puzzleRating: profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
-        bestPuzzleRating: profile?.bestPuzzleRating ?? profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
-        solvedPuzzleIds,
-        attemptedPuzzleIds,
-        bossCleared,
-        bossResults,
-        claimedRewards,
-        playRating: profile?.playRating ?? DEFAULT_PLAY_RATING,
-        matches,
-        coins: profile?.coins ?? 0,
-        owned: profile?.owned ?? {},
-        // Seed a small starter stash of hints/skips for first-time players.
-        consumables: profile?.consumables ?? { "consumable-hint": 3, "consumable-skip": 3 },
-        // Only keep the row if it belongs to today, otherwise start fresh on demand.
-        daily: daily && daily.date === today ? daily : null,
-        hydrated: true,
-      });
-    },
-
-    recordMatch: async (m) => {
+    recordMatch: afterLoad(async (m) => {
       const s = get();
       const score = m.outcome === "win" ? 1 : m.outcome === "draw" ? 0.5 : 0;
       const xpAwarded =
@@ -308,9 +328,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       set({ matches });
       await touchDaily("play");
       return { xpAwarded, ratingBefore, ratingAfter };
-    },
+    }),
 
-    completeLesson: async (lessonId, xpReward, stars) => {
+    completeLesson: afterLoad(async (lessonId, xpReward, stars) => {
       const { completed, xp, streak, lastActiveDate, coins } = get();
       if (completed[lessonId]) return false; // already done — never award twice
 
@@ -327,9 +347,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       ]);
       await touchDaily("academy");
       return true;
-    },
+    }),
 
-    recordPuzzleResult: async (args) => {
+    recordPuzzleResult: afterLoad(async (args) => {
       const state = get();
       const ratingBefore = state.puzzleRating;
       const firstAttempt = !state.attemptedPuzzleIds[args.puzzleId];
@@ -377,9 +397,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       if (args.correct) await touchDaily("puzzle");
 
       return { ratingBefore, ratingAfter, xpAwarded, firstSolve, firstAttempt };
-    },
+    }),
 
-    completeBoss: async (bossId, passed, score, total) => {
+    completeBoss: afterLoad(async (bossId, passed, score, total) => {
       const boss = bossById(bossId);
       const state = get();
       const already = Boolean(state.bossCleared[bossId]);
@@ -416,13 +436,13 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       if (passed) await touchDaily("academy");
 
       return { passed, xpAwarded, firstClear };
-    },
+    }),
 
-    markDailyTask: async (task) => {
+    markDailyTask: afterLoad(async (task) => {
       await touchDaily(task);
-    },
+    }),
 
-    claimDailyBonus: async () => {
+    claimDailyBonus: afterLoad(async () => {
       const s = get();
       const today = todayKey();
       const d = dailyForToday(s.daily, today);
@@ -437,9 +457,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       });
       await Promise.all([persistProfile(), saveDailyTraining(updated)]);
       return DAILY_BONUS_XP;
-    },
+    }),
 
-    claimReward: async (rewardId, xp) => {
+    claimReward: afterLoad(async (rewardId, xp) => {
       const s = get();
       if (s.claimedRewards[rewardId]) return 0; // already claimed — never again
       const today = todayKey();
@@ -454,38 +474,38 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         saveRewardClaim({ id: rewardId, xpAwarded: xp, claimedAt: Date.now() }),
       ]);
       return xp;
-    },
+    }),
 
-    addCoins: async (n) => {
+    addCoins: afterLoad(async (n) => {
       if (!n) return;
       set({ coins: Math.max(0, get().coins + n) });
       await persistProfile();
-    },
+    }),
 
-    buyItem: async (id, price) => {
+    buyItem: afterLoad(async (id, price) => {
       const s = get();
       if (s.owned[id] || s.coins < price) return false;
       set({ coins: s.coins - price, owned: { ...s.owned, [id]: true } });
       await persistProfile();
       return true;
-    },
+    }),
 
-    addConsumable: async (id, n) => {
+    addConsumable: afterLoad(async (id, n) => {
       if (!n) return;
       const c = get().consumables;
       set({ consumables: { ...c, [id]: Math.max(0, (c[id] ?? 0) + n) } });
       await persistProfile();
-    },
+    }),
 
-    consumeItem: async (id) => {
+    consumeItem: afterLoad(async (id) => {
       const c = get().consumables;
       if ((c[id] ?? 0) <= 0) return false;
       set({ consumables: { ...c, [id]: c[id] - 1 } });
       await persistProfile();
       return true;
-    },
+    }),
 
-    buyConsumable: async (id, price, grant = 1) => {
+    buyConsumable: afterLoad(async (id, price, grant = 1) => {
       const s = get();
       if (s.coins < price) return false;
       set({
@@ -494,7 +514,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       });
       await persistProfile();
       return true;
-    },
+    }),
   };
 });
 

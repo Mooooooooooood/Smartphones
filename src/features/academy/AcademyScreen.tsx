@@ -228,10 +228,6 @@ export default function AcademyScreen() {
   const [tierIdx, setTierIdx] = useState(0);
   const autoTiered = useRef(false);
 
-  useEffect(() => {
-    void useProfileStore.getState().hydrate();
-  }, []);
-
   const state = academyStateFrom(completed, bossClearedMap);
   const midClaimed = Boolean(claimedRewards[MID_REWARD_ID]);
 

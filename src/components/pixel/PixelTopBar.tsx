@@ -18,6 +18,7 @@ export default function PixelTopBar({ star = false }: { star?: boolean }) {
   const xp = useProfileStore((s) => s.xp);
   const coins = useProfileStore((s) => s.coins);
   const solvedIds = useProfileStore((s) => s.solvedPuzzleIds);
+  const unsaved = useProfileStore((s) => s.unsaved);
   const piece = usePlayerPiece();
   const lvl = selectLevel(xp);
   const gems = puzzlesSolvedCount(solvedIds);
@@ -28,6 +29,7 @@ export default function PixelTopBar({ star = false }: { star?: boolean }) {
   const fmt = (n: number) => (n > 9999 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString());
 
   return (
+    <>
     <div className="px-panel flex items-center gap-1.5 px-2 py-1.5">
       {/* player avatar */}
       <span className="px-inset flex h-8 w-8 shrink-0 items-center justify-center">
@@ -59,6 +61,8 @@ export default function PixelTopBar({ star = false }: { star?: boolean }) {
       <PixelSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <PixelShopModal open={shopOpen} onClose={() => setShopOpen(false)} />
     </div>
+    {unsaved ? <p role="alert" className="px-inset px-2.5 py-2 text-[0.8rem] text-cream">Your progress can&apos;t be saved on this device right now.</p> : null}
+    </>
   );
 }
 

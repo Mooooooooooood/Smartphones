@@ -3,10 +3,12 @@
 import { useEffect } from "react";
 import { primeOnFirstGesture } from "@/lib/sound";
 import { applyBoardSkin, getBoardSkinId } from "@/lib/boardSkin";
+import { useProfileStore } from "@/state/profileStore";
 
-/** Registers the offline service worker once, after the page loads. */
+/** What every screen needs at start-up: stored progress, sound, board skin, and the offline service worker. */
 export default function PwaRegister() {
   useEffect(() => {
+    void useProfileStore.getState().hydrate();
     primeOnFirstGesture();
     applyBoardSkin(getBoardSkinId());
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
