@@ -26,6 +26,7 @@
     "check:ui": "npx --yes tsx scripts/uiAudit.mts --max 7838",
     "check:data": "tsx scripts/dataCheck.mts",
     "check:offline": "tsx scripts/offlineCheck.mts",
+    "check:board": "tsx scripts/boardCheck.mts",
     "check:perf": "npx --yes tsx scripts/perfCheck.mts --moves 5",
     "baseline": "node scripts/screenshotBaseline.mjs",
     "shots": "node scripts/storeShots.mjs",

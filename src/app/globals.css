@@ -213,6 +213,8 @@ body::before {
 .px-crisp { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 .tabiya-board-wrap { width: 100%; max-width: 440px; margin: 0 auto; }
+/* A piece that is still sliding would take taps for the square it left. */
+[data-piece][style*="translate("] { pointer-events: none; }
 
 /* Content sits above the fixed starfield. */
 #tabiya-root { position: relative; z-index: 1; }
