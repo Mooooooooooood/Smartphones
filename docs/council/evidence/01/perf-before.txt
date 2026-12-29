@@ -1,0 +1,21 @@
+$ npx tsx scripts/perfCheck.mts        (commit b77d106, before Sprint 1)
+
+CPU slowdown: page 3.9x, worker 3.7x
+
+Onyx the King, reply and longest block of the screen per move
+   1. Nc3 Nc6      reply  2446 ms   screen blocked 1729 ms
+   2. Nf3 Nf6      reply  2421 ms   screen blocked 1762 ms
+   3. d4 d5        reply  2487 ms   screen blocked 1649 ms
+   4. e3 Be6       reply  2338 ms   screen blocked 1608 ms
+   5. Bd3 Nb4      reply  2533 ms   screen blocked 1722 ms
+   6. Bb5+ c6      reply  2597 ms   screen blocked 1756 ms
+   7. Be2 Bf5      reply  2283 ms   screen blocked 1591 ms
+   8. Bd3 Nxd3+    reply  2335 ms   screen blocked 1738 ms
+  worst: reply 2597 ms, blocked 1762 ms
+
+Game Review, 30 moves: finished after 29.4 s, screen blocked 1970 ms (while the page itself loaded: 3911 ms), 0 progress steps shown
+
+FAIL
+  screen blocked during a bot move: 1762 ms, limit 200 ms
+  screen blocked during a review: 1970 ms, limit 200 ms
+  the review shows no progress

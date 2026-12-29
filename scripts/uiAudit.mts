@@ -1,0 +1,293 @@
+/**
+ * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
+ * player would trip over: console errors, requests that leave the device, sideways scrolling, cut-off
+ * or overlapping text, small text, small tap targets, low contrast and controls without a name.
+ *
+ *   npx tsx scripts/uiAudit.mts                         every state, summary per state
+ *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
+ *   npx tsx scripts/uiAudit.mts --shots <folder>        also one image per state, all widths side by side
+ *   npx tsx scripts/uiAudit.mts --list                  every problem instead of examples
+ *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; only ever lower it
+ *
+ * Needs an export first (`npm run build:static`). Exits 1 when it finds a problem.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Browser, Page } from "playwright";
+import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
+import { DAY, STATES, type State } from "./uiStates.mts";
+
+const arg = (name: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i < 0 ? undefined : (process.argv[i + 1] ?? "");
+};
+const only = arg("only")?.split(",");
+const shots = arg("shots");
+const listAll = process.argv.includes("--list");
+const max = Number(arg("max") ?? 0);
+
+export const MIN_TEXT = 11; // Apple's minimum for iOS and iPadOS text, in points
+const MIN_TAP = 44;
+
+// Colours and names don't depend on the width, so those two checks run at one width in each theme.
+const VIEWS = [
+  { name: "320", width: 320, height: 568 },
+  { name: "390", width: 390, height: 844, colours: true },
+  { name: "430", width: 430, height: 932 },
+  { name: "iPad 820", width: 820, height: 1180 },
+  { name: "390 night", width: 390, height: 844, colours: true, dark: true },
+];
+const TABS = 6; // pages open at once
+
+interface Problem { kind: string; what: string; detail: string }
+
+/** Runs in the page. Everything visible is measured, the board's own squares are counted apart. */
+function inspect({ minText, minTap }: { minText: number; minTap: number }) {
+  const problems: Problem[] = [];
+  const width = document.documentElement.clientWidth;
+  const root = [...document.querySelectorAll('[role="dialog"], [role="presentation"]')].at(-1) ?? document.body;
+  const label = (el: Element) =>
+    (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.getAttribute("placeholder") || el.tagName)
+      .trim().replace(/\s+/g, " ").slice(0, 44);
+  const seen = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const add = (kind: string, el: Element, detail: string) => problems.push({ kind, what: label(el), detail });
+
+  /** The part of a box that is left after every clipping ancestor, and whether one of them scrolls. */
+  const shown = (el: Element, r: DOMRect) => {
+    let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
+    let scrolls = false;
+    for (let p: Element | null = el; p && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX !== "visible" || s.overflowY !== "visible") {
+        const b = p.getBoundingClientRect();
+        if (/auto|scroll/.test(s.overflowX + s.overflowY)) scrolls = true;
+        left = Math.max(left, b.left); right = Math.min(right, b.right);
+        top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+      }
+      if (s.position === "fixed") break;
+    }
+    return { left, top, right, bottom, empty: right - left < 1 || bottom - top < 1, scrolls };
+  };
+
+  if (document.documentElement.scrollWidth > width + 1)
+    problems.push({ kind: "sideways scroll", what: location.pathname, detail: `${document.documentElement.scrollWidth} > ${width}` });
+
+  // Text
+  const texts: { el: Element; r: DOMRect; text: string }[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const el = node.parentElement!;
+    if (!node.data.trim() || !seen(el) || el.closest("script,style,noscript,.sr-only,.skip-link")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const r = range.getBoundingClientRect();
+    const box = shown(el, r);
+    if (r.width < 1 || box.empty) continue;
+    const decorative = el.closest('[aria-hidden="true"]') && !/[\p{L}\p{N}]/u.test(node.data);
+    if (decorative) continue;
+    texts.push({ el, r, text: node.data.trim() });
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < minText - 0.01) add("small text", el, `${size.toFixed(1)} px`);
+    if (!box.scrolls && (r.left < box.left - 1.5 || r.right > box.right + 1.5 || r.top < box.top - 3 || r.bottom > box.bottom + 3))
+      add("cut-off text", el, `text ${Math.round(r.width)}×${Math.round(r.height)}, shown ${Math.round(box.right - box.left)}×${Math.round(box.bottom - box.top)}`);
+    else if (!box.scrolls && (r.right > width + 1 || r.left < -1)) add("cut-off text", el, "past the screen edge");
+  }
+  for (let i = 0; i < texts.length; i++)
+    for (let j = i + 1; j < texts.length; j++) {
+      const [a, b] = [texts[i], texts[j]];
+      if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      const [pa, pb] = [a, b].map((t) => ((t.r.left + t.r.right) / 2 >= 0 ? document.elementFromPoint((t.r.left + t.r.right) / 2, (t.r.top + t.r.bottom) / 2) : null));
+      if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb))) add("overlapping text", a.el, `with "${label(b.el)}"`);
+    }
+
+  // Controls
+  const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
+    .filter((el) => seen(el) && !el.matches(":disabled,[aria-disabled=true],.skip-link,[type=file]") && !el.closest("[data-square]") && !el.querySelector("[data-square]"))
+    .filter((el) => !shown(el.parentElement!, el.getBoundingClientRect()).empty);
+  for (const el of controls) {
+    const r = el.getBoundingClientRect();
+    let [w, h] = [r.width, r.height];
+    if (w < minTap - 0.5 || h < minTap - 0.5) {
+      // The touch area can be larger than the box (a pseudo-element): walk outwards until something else is hit.
+      const [cx, cy] = [r.left + w / 2, r.top + h / 2];
+      const mine = (x: number, y: number) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit && (el === hit || el.contains(hit)));
+      };
+      const reach = (dx: number, dy: number) => { let n = 0; while (n < minTap && mine(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
+      if (mine(cx, cy)) { w = Math.max(w, reach(-1, 0) + reach(1, 0) + 1); h = Math.max(h, reach(0, -1) + reach(0, 1) + 1); }
+    }
+    if (w < minTap - 0.5 || h < minTap - 0.5) add("small tap target", el, `${Math.round(w)}×${Math.round(h)}`);
+  }
+  for (let i = 0; i < controls.length; i++)
+    for (let j = i + 1; j < controls.length; j++) {
+      const [a, b] = [controls[i], controls[j]];
+      if (a.contains(b) || b.contains(a)) continue;
+      const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 2 && h > 2 && !(getComputedStyle(a).position === "fixed" || a.closest("nav") || b.closest("nav"))) add("overlapping controls", a, `with "${label(b)}"`);
+    }
+
+  const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
+  const runs = texts.map(({ el, r }) => {
+    const s = getComputedStyle(el);
+    let opacity = 1;
+    for (let p: Element | null = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
+    const px = parseFloat(s.fontSize);
+    return {
+      what: label(el), color: s.color, opacity, box: [r.left + scrollX, r.top + scrollY, r.width, r.height],
+      need: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5,
+      skip: Boolean(el.closest(":disabled,[aria-disabled=true]")),
+    };
+  });
+  return { problems, runs, square };
+}
+
+/** Runs in the page: compares each text colour with the pixels behind it (screenshot taken with the text hidden). */
+async function contrast({ png, runs }: { png: string; runs: ReturnType<typeof inspect>["runs"] }) {
+  const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  const scale = image.width / document.documentElement.clientWidth;
+  const probe = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
+  const rgba = (css: string) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = css; probe.fillRect(0, 0, 1, 1); return probe.getImageData(0, 0, 1, 1).data; };
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const problems: Problem[] = [];
+  for (const run of runs) {
+    if (run.skip) continue;
+    const [x, y, w, h] = run.box.map((v) => Math.round(v * scale));
+    if (x < 0 || y < 0 || x + w > image.width || y + h > image.height || w < 1 || h < 1) continue;
+    const data = ctx.getImageData(x, y, w, h).data;
+    const c = rgba(run.color);
+    const alpha = (c[3] / 255) * run.opacity;
+    const ratios: number[] = [];
+    for (let i = 0; i < data.length; i += 4 * Math.max(1, Math.floor(data.length / 4 / 400))) {
+      const bg = [data[i], data[i + 1], data[i + 2]];
+      const fg = bg.map((v, k) => v + (c[k] - v) * alpha);
+      const [a, b] = [lum(fg), lum(bg)];
+      ratios.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+    }
+    const low = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.1)];
+    if (low < run.need - 0.05) problems.push({ kind: "low contrast", what: run.what, detail: `${low.toFixed(1)}:1, needs ${run.need}:1` });
+  }
+  return problems;
+}
+
+const HIDE_TEXT = "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}";
+const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
+
+async function audit(page: Page, colours?: boolean): Promise<{ problems: Problem[]; square?: number }> {
+  // Tall enough to hold the whole page, so nothing has to be scrolled into view.
+  const view = page.viewportSize()!;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: view.width, height: Math.max(view.height, Math.min(height, 4000)) });
+  const { problems, runs, square } = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP });
+  if (!colours) return { problems, square };
+  const style = await page.addStyleTag({ content: HIDE_TEXT });
+  const png = (await page.screenshot()).toString("base64");
+  await style.evaluate((el) => (el as Element).remove());
+  problems.push(...(await page.evaluate(contrast, { png, runs })));
+  await page.evaluate(axe);
+  const violations = await page.evaluate(async () => {
+    const result = await (window as never as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run(document, {
+      runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+      rules: { "color-contrast": { enabled: false }, "target-size": { enabled: false } }, // measured above, more strictly
+    });
+    return result.violations.flatMap((v) => v.nodes.map((n) => ({ kind: `axe: ${v.id}`, what: n.html.slice(0, 70), detail: "" })));
+  });
+  return { problems: [...problems, ...violations], square };
+}
+
+interface Result { problems: Problem[]; square?: number; shot?: Buffer }
+
+/** Reach the state once, then resize the window for each view: the layout is pure CSS. */
+async function visit(browser: Browser, url: string, state: State): Promise<Result[]> {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: shots ? 2 : 1,
+    colorScheme: "light",
+    reducedMotion: "reduce",
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  await context.addInitScript("globalThis.__name = (f) => f"); // tsx wraps named functions with this helper
+  if (!state.firstLaunch) await returningPlayer(context);
+  await context.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const loading: Problem[] = [];
+  page.on("console", (m) => { if (m.type() === "error" && !state.expect?.test(m.text())) loading.push({ kind: "console error", what: m.text().slice(0, 120), detail: "" }); });
+  page.on("pageerror", (e) => loading.push({ kind: "console error", what: e.message.slice(0, 120), detail: "" }));
+  page.on("request", (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) loading.push({ kind: "outside request", what: r.url().slice(0, 100), detail: "" }); });
+  const results: Result[] = [];
+  try {
+    if (state.seed) { await page.goto(url); await seed(page, state.seed); }
+    await page.goto(url + state.path, { waitUntil: "load" });
+    await page.waitForTimeout(350);
+    await state.go?.(page);
+    for (const view of VIEWS) {
+      await page.setViewportSize({ width: view.width, height: view.height });
+      await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), Boolean(view.dark));
+      await page.waitForTimeout(200);
+      const found = await audit(page, view.colours); // leaves the window as tall as the page
+      results.push({ ...found, shot: shots && !view.dark ? await page.screenshot() : undefined });
+    }
+  } catch (e) {
+    loading.push({ kind: "could not reach", what: (e as Error).message.split("\n")[0].slice(0, 140), detail: "" });
+  }
+  (results[0] ??= { problems: [] }).problems.push(...loading);
+  await context.close();
+  return results;
+}
+
+const { url, close } = await serveOut();
+const browser = await launch();
+const states = STATES.filter((s) => !only || only.some((o) => s.name === o || s.name.startsWith(`${o}-`)));
+const results: Result[][] = [];
+const todo = [...states.keys()];
+await Promise.all(Array.from({ length: TABS }, async () => {
+  for (let i = todo.shift(); i !== undefined; i = todo.shift()) results[i] = await visit(browser, url, states[i]);
+}));
+
+if (shots) {
+  mkdirSync(shots, { recursive: true });
+  const page = await browser.newPage({ deviceScaleFactor: 1.5 });
+  for (const [i, { name: state }] of states.entries()) {
+    const columns = VIEWS.map((v, k) => ({ v, shot: results[i][k]?.shot })).filter((c) => c.shot);
+    await page.setViewportSize({ width: 1580, height: 900 });
+    await page.setContent(`<body style="margin:0;background:#fff;font:13px system-ui;width:max-content"><div style="display:flex;gap:16px;padding:12px;align-items:flex-start">${columns
+      .map(({ v, shot }) => `<figure style="margin:0"><figcaption style="padding-bottom:6px">${state} · ${v.name}</figcaption><img style="display:block;width:${Math.round(v.width * (v.width > 500 ? 0.6 : 0.8))}px" src="data:image/png;base64,${shot!.toString("base64")}"></figure>`)
+      .join("")}</div></body>`);
+    writeFileSync(join(shots, `${state}.jpg`), await page.locator("body").screenshot({ type: "jpeg", quality: 72 }));
+  }
+}
+await browser.close();
+close();
+
+const totals: Record<string, number> = {};
+console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})\n`);
+for (const [i, { name: state }] of states.entries()) {
+  const kinds: Record<string, string[]> = {};
+  for (const [k, view] of VIEWS.entries())
+    for (const p of results[i][k]?.problems ?? []) {
+      totals[p.kind] = (totals[p.kind] ?? 0) + 1;
+      (kinds[p.kind] ??= []).push(`${view.name}: ${p.what}${p.detail ? ` (${p.detail})` : ""}`);
+    }
+  const squares = VIEWS.map((_, k) => results[i][k]?.square).filter(Boolean).map((s) => s!.toFixed(0));
+  console.log(`${Object.keys(kinds).length ? "✗" : "✓"} ${state}${squares.length ? `  [board squares ${squares.join("/")} px]` : ""}`);
+  for (const [kind, list] of Object.entries(kinds)) {
+    console.log(`    ${kind}: ${list.length}`);
+    for (const line of listAll ? list : list.slice(0, 2)) console.log(`      ${line}`);
+  }
+}
+const sum = Object.values(totals).reduce((a, b) => a + b, 0);
+console.log(`\n${sum > max ? "FAIL" : "PASS"}  ${sum} problems${max ? ` (known until now: ${max})` : ""}${sum ? ": " + Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") : ""}`);
+process.exit(sum > max ? 1 : 0);
