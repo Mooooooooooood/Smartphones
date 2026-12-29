@@ -2,8 +2,7 @@ import { create } from "zustand";
 import type { Chess } from "chess.js";
 import type { Color, Square } from "chess.js";
 import { createGame, legalTargets, snapshot, tryMove } from "@/domain/chess/engine";
-import { chooseOpponentMove } from "@/domain/chess/bot";
-import { searchBestMove } from "@/domain/chess/search";
+import { createEngine } from "@/domain/chess/engineClient";
 import type { GameSnapshot } from "@/domain/chess/types";
 import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
 import { opponentById } from "@/content/opponents";
@@ -51,7 +50,7 @@ interface GameState {
   move: (from: Square, to: Square) => boolean;
   clearSelection: () => void;
   clearNotice: () => void;
-  requestHint: () => void;
+  requestHint: () => Promise<void>;
   reset: () => void;
   undo: () => void;
   hydrate: () => Promise<void>;
@@ -64,23 +63,8 @@ interface GameState {
 
 const initialGame = createGame();
 
-/** Pending bot move timer — module-scoped so it survives re-renders. */
-let botTimer: ReturnType<typeof setTimeout> | null = null;
-function clearBotTimer() {
-  if (botTimer) {
-    clearTimeout(botTimer);
-    botTimer = null;
-  }
-}
-
-/** Pending hint computation — cancelled whenever the board changes under it. */
-let hintTimer: ReturnType<typeof setTimeout> | null = null;
-function clearHintTimer() {
-  if (hintTimer) {
-    clearTimeout(hintTimer);
-    hintTimer = null;
-  }
-}
+/** Thinks for the bot and for hints. Stopped whenever its question no longer matters. */
+const engine = createEngine();
 
 export const useGameStore = create<GameState>((set, get) => {
   function botColor(): Color {
@@ -123,7 +107,7 @@ export const useGameStore = create<GameState>((set, get) => {
     const moves = s.snap.history.length;
     const before = useProfileStore.getState().playRating;
     // Show the recap immediately; fill in the reward once persisted.
-    clearHintTimer();
+    engine.stop();
     set({
       matchSaved: true,
       matchEndTime: Date.now(),
@@ -163,56 +147,43 @@ export const useGameStore = create<GameState>((set, get) => {
     });
   }
 
-  function playBotMove() {
-    clearBotTimer();
-    const s = get();
-    if (s.mode !== "bot") return;
-    const g = s.game;
-    if (g.isGameOver()) {
+  async function scheduleBot() {
+    const { mode, game, opponentId } = get();
+    if (mode !== "bot") return;
+    if (game.isGameOver()) {
       void finalizeMatch();
       return;
     }
-    if (g.turn() !== botColor()) {
-      set({ botThinking: false });
-      return;
-    }
-    const opp = opponentById(s.opponentId);
-    const mv = chooseOpponentMove(g.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1 });
+    if (game.turn() !== botColor()) return;
+    set({ botThinking: true });
+    const opp = opponentById(opponentId);
+    // The bot thinks while it hesitates, so a strong one takes no longer than it must.
+    const [mv] = await Promise.all([
+      engine.run("move", game.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1 }),
+      new Promise((r) => setTimeout(r, 420 + Math.random() * 380)),
+    ]);
+    if (get().game !== game || !get().botThinking) return; // left, resigned or restarted meanwhile
     if (!mv) {
       set({ botThinking: false });
       return;
     }
-    tryMove(g, mv.from, mv.to, mv.promotion);
-    const snap = snapshot(g);
+    tryMove(game, mv.from, mv.to, mv.promotion);
+    const snap = snapshot(game);
     set({ snap, botThinking: false, selected: null, targets: [], hint: null });
     void saveActiveGame(snap.pgn);
-    if (g.isGameOver()) void finalizeMatch();
-  }
-
-  function scheduleBot() {
-    const s = get();
-    if (s.mode !== "bot") return;
-    if (s.game.isGameOver()) {
-      void finalizeMatch();
-      return;
-    }
-    if (s.game.turn() !== botColor()) return;
-    clearBotTimer();
-    set({ botThinking: true });
-    const delay = 420 + Math.floor(Math.random() * 380);
-    botTimer = setTimeout(playBotMove, delay);
+    if (game.isGameOver()) void finalizeMatch();
   }
 
   /** Apply a successful user move's side effects (snapshot, persist, bot reply). */
   function afterUserMove() {
-    clearHintTimer();
+    engine.stop();
     const g = get().game;
     const snap = snapshot(g);
     set({ snap, selected: null, targets: [], notice: null, hint: null, hintThinking: false, userMoveCount: get().userMoveCount + 1 });
     void saveActiveGame(snap.pgn);
     if (get().mode === "bot") {
       if (g.isGameOver()) void finalizeMatch();
-      else scheduleBot();
+      else void scheduleBot();
     }
   }
 
@@ -294,34 +265,24 @@ export const useGameStore = create<GameState>((set, get) => {
     clearSelection: () => set({ selected: null, targets: [] }),
     clearNotice: () => set({ notice: null }),
 
-    requestHint: () => {
-      const s = get();
-      if (s.hint) {
+    requestHint: async () => {
+      const { hint, hintThinking, game } = get();
+      if (hint) {
         set({ hint: null }); // tap again to dismiss
         return;
       }
-      if (s.hintThinking || s.game.isGameOver() || !isUserTurn()) return;
-      clearHintTimer();
+      if (hintThinking || game.isGameOver() || !isUserTurn()) return;
       set({ hintThinking: true });
-      // Defer the search a tick so the button press paints before we think.
-      hintTimer = setTimeout(() => {
-        hintTimer = null;
-        const cur = get();
-        if (cur.game.isGameOver() || !isUserTurn()) {
-          set({ hintThinking: false });
-          return;
-        }
-        const best = searchBestMove(cur.game.fen(), { maxDepth: 3, nodeBudget: 120000, timeMs: 700 });
-        set({
-          hintThinking: false,
-          hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square } : null,
-        });
-      }, 30);
+      const best = await engine.run("hint", game.fen(), { maxDepth: 3, nodeBudget: 120000, timeMs: 700 });
+      if (get().game !== game || !get().hintThinking) return; // the board changed meanwhile
+      set({
+        hintThinking: false,
+        hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square } : null,
+      });
     },
 
     reset: () => {
-      clearBotTimer();
-      clearHintTimer();
+      engine.stop();
       const game = createGame();
       const snap = snapshot(game);
       set({ game, snap, selected: null, targets: [], botThinking: false, hint: null, hintThinking: false });
@@ -333,7 +294,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (mode === "bot") return; // matches aren't take-backs
       const undone = game.undo();
       if (!undone) return;
-      clearHintTimer();
+      engine.stop();
       const snap = snapshot(game);
       set({ snap, selected: null, targets: [], hint: null, hintThinking: false });
       void saveActiveGame(snap.pgn);
@@ -351,8 +312,7 @@ export const useGameStore = create<GameState>((set, get) => {
     },
 
     startMatch: (opponentId, side = "w") => {
-      clearBotTimer();
-      clearHintTimer();
+      engine.stop();
       const userColor = resolveSide(side);
       set({
         ...freshMatchState(),
@@ -368,24 +328,23 @@ export const useGameStore = create<GameState>((set, get) => {
         matchSaved: false,
       });
       void saveActiveGame(get().snap.pgn);
-      // If the user is Black, the bot (White) opens with the first move.
-      if (userColor === "b") scheduleBot();
+      // If the user is Black, the bot (White) opens with the first move. Otherwise wake the engine
+      // while the player looks at the board, so its start doesn't land on their first move.
+      if (userColor === "b") void scheduleBot();
+      else void engine.run("hint", get().game.fen(), { maxDepth: 1 });
     },
 
     startPractice: () => {
-      clearBotTimer();
-      clearHintTimer();
+      engine.stop();
       set({ mode: "practice", opponentId: null, botThinking: false, result: null, hint: null, hintThinking: false });
     },
 
     exitMatch: () => {
-      clearBotTimer();
-      clearHintTimer();
+      engine.close();
       set({ mode: "idle", botThinking: false, hint: null, hintThinking: false });
     },
 
     resignMatch: () => {
-      clearBotTimer();
       void finalizeMatch({ outcome: "loss", reason: "resignation" });
     },
   };

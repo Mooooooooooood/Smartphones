@@ -8,10 +8,12 @@ import { loadMatch } from "@/data/matchRepository";
 import {
   buildReplay,
   coachComment,
+  frameUci,
   matchStats,
   type ReplayFrame,
 } from "@/domain/chess/replay";
-import { analyzeGame, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
+import type { GameAnalysis, MoveQuality } from "@/domain/chess/analysis";
+import { createEngine } from "@/domain/chess/engineClient";
 import { MATE_SCORE } from "@/domain/chess/eval";
 import type { MatchRow } from "@/data/db";
 import PixelTopBar from "@/components/pixel/PixelTopBar";
@@ -20,6 +22,7 @@ import PixelButton from "@/components/pixel/PixelButton";
 import PixelStat from "@/components/pixel/PixelStat";
 import ChessBuddy from "@/components/characters/ChessBuddy";
 import { BoardSkeleton } from "@/components/ui/Skeleton";
+import XPBar from "@/components/ui/XPBar";
 
 const LessonBoard = dynamic(() => import("@/components/LessonBoard"), {
   ssr: false,
@@ -87,6 +90,7 @@ export default function ReviewScreen() {
   const [match, setMatch] = useState<MatchRow | null | undefined>(undefined);
   const [frames, setFrames] = useState<ReplayFrame[] | null>(null);
   const [analysis, setAnalysis] = useState<GameAnalysis | null>(null);
+  const [checked, setChecked] = useState(0); // moves the engine has looked at so far
   const [ply, setPly] = useState(0);
 
   useEffect(() => {
@@ -102,17 +106,12 @@ export default function ReviewScreen() {
     };
   }, [id, validId]);
 
-  // Engine analysis of the whole game (async + chunked so it never blocks).
+  // Engine analysis of the whole game, on its own thread. 300 ms a move keeps 30 moves well under 30 s on a slow phone.
   useEffect(() => {
     if (!frames || frames.length < 2) return;
-    let active = true;
-    const moves = frames.slice(1).map((f) => `${f.from}${f.to}`);
-    void analyzeGame(moves, { depth: 3 }).then((a) => {
-      if (active) setAnalysis(a);
-    });
-    return () => {
-      active = false;
-    };
+    const engine = createEngine();
+    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 300 }, setChecked).then(setAnalysis);
+    return engine.close;
   }, [frames]);
 
   const total = frames ? frames.length - 1 : 0;
@@ -215,6 +214,13 @@ export default function ReviewScreen() {
         {stats ? <PixelStat label="Captures" value={stats.captures} tone="blue" /> : null}
         {stats ? <PixelStat label="Checks" value={stats.checks} tone="good" /> : null}
       </div>
+
+      {analyzing ? (
+        <div className="px-inset space-y-1.5 px-2.5 py-2">
+          <p className="text-[0.62rem] text-cream">Checking move {Math.ceil(checked / 2) || 1} of {Math.ceil(total / 2)}…</p>
+          <XPBar value={checked / total} label="Game review progress" />
+        </div>
+      ) : null}
 
       {/* Coach commentary + engine verdict for the current move */}
       {coach ? (

@@ -18,6 +18,9 @@ export interface ReplayFrame {
   flags?: string;
 }
 
+/** The move that led to a frame, in the engine's notation (e2e4, or b7a8n for a promotion). */
+export const frameUci = (frame: ReplayFrame) => `${frame.from}${frame.to}${frame.promotion ?? ""}`;
+
 /** Build the list of board frames (start + one per move), or null if unreplayable. */
 export function buildReplay(input: { sans?: string[]; pgn?: string }): ReplayFrame[] | null {
   let sans = input.sans;
