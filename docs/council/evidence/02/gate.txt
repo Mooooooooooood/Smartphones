@@ -1,25 +1,25 @@
 GATE PASSED: 19 of 19 commands
 Node v22.24.0
 
-PASS  exit 0  3.1 s  npx tsc --noEmit
-PASS  exit 0  6.8 s  npm run build
-PASS  exit 0  11.5 s  npm run build:static
-PASS  exit 0  13.5 s  npm run lint
-PASS  exit 0  0.6 s  npm audit --audit-level=high
-PASS  exit 0  1.0 s  npm run test:a11y
-PASS  exit 0  1.0 s  npm run test:rules
-PASS  exit 0  19.9 s  npm run test:bot
-PASS  exit 0  0.9 s  npm run test:pwa
-PASS  exit 0  1.3 s  npm run test:lessons
-PASS  exit 0  1.1 s  npm run test:polish
-PASS  exit 0  1.1 s  npm run test:content
-PASS  exit 0  1.2 s  npm run test:identity
-PASS  exit 0  0.9 s  npm run test:economy
-PASS  exit 0  0.7 s  npm run test:review
-PASS  exit 0  11.7 s  npm run test:engine
-PASS  exit 0  0.9 s  npm run test:ladder
-PASS  exit 0  1.5 s  npm run test:openings
-PASS  exit 0  11.4 s  npm run test:match
+PASS  exit 0  4.9 s  npx tsc --noEmit
+PASS  exit 0  11.0 s  npm run build
+PASS  exit 0  18.3 s  npm run build:static
+PASS  exit 0  21.8 s  npm run lint
+PASS  exit 0  1.2 s  npm audit --audit-level=high
+PASS  exit 0  0.9 s  npm run test:a11y
+PASS  exit 0  1.3 s  npm run test:rules
+PASS  exit 0  31.1 s  npm run test:bot
+PASS  exit 0  1.9 s  npm run test:pwa
+PASS  exit 0  2.0 s  npm run test:lessons
+PASS  exit 0  1.8 s  npm run test:polish
+PASS  exit 0  2.3 s  npm run test:content
+PASS  exit 0  1.7 s  npm run test:identity
+PASS  exit 0  1.3 s  npm run test:economy
+PASS  exit 0  1.5 s  npm run test:review
+PASS  exit 0  18.8 s  npm run test:engine
+PASS  exit 0  1.5 s  npm run test:ladder
+PASS  exit 0  3.0 s  npm run test:openings
+PASS  exit 0  12.7 s  npm run test:match
 
 ===== npx tsc --noEmit (exit 0) =====
 
@@ -29,18 +29,18 @@ PASS  exit 0  11.4 s  npm run test:match
 > next build
 
 ▲ Next.js 16.5.3 (Turbopack)
-✓ Running next.config.ts took 42ms
+✓ Running next.config.ts took 49ms
 
   Creating an optimized production build ...
-✓ Compiled successfully in 857ms
+✓ Compiled successfully in 1424ms
   Running TypeScript ...
-  Finished TypeScript in 2.4s ...
+  Finished TypeScript in 3.6s ...
   Collecting page data using 3 workers ...
   Generating static pages using 3 workers (0/53) ...
   Generating static pages using 3 workers (13/53) 
   Generating static pages using 3 workers (26/53) 
   Generating static pages using 3 workers (39/53) 
-✓ Generating static pages using 3 workers (53/53) in 1841ms
+✓ Generating static pages using 3 workers (53/53) in 2.5s
   Finalizing page optimization ...
 
 Route (app)
@@ -80,18 +80,18 @@ Route (app)
 > BUILD_STATIC=1 next build
 
 ▲ Next.js 16.5.3 (Turbopack)
-✓ Running next.config.ts took 58ms
+✓ Running next.config.ts took 60ms
 
   Creating an optimized production build ...
-✓ Compiled successfully in 6.5s
+✓ Compiled successfully in 11.3s
   Running TypeScript ...
-  Finished TypeScript in 2.4s ...
+  Finished TypeScript in 3.3s ...
   Collecting page data using 3 workers ...
   Generating static pages using 3 workers (0/53) ...
   Generating static pages using 3 workers (13/53) 
   Generating static pages using 3 workers (26/53) 
   Generating static pages using 3 workers (39/53) 
-✓ Generating static pages using 3 workers (53/53) in 1027ms
+✓ Generating static pages using 3 workers (53/53) in 1480ms
   Finalizing page optimization ...
 
 Route (app)

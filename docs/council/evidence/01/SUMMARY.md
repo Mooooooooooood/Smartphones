@@ -17,10 +17,10 @@ Contract: `docs/council/sprints/01.md`. Measured on 29 December 2026 on the clou
 
 ## How to read these numbers
 
-- **The first move of a match comes closest to the 200 ms limit.** In the last ten runs here it blocked the screen for 105 to 187 ms; the moves after it stay below 160 ms.
-- **Every search of a review stops after 450 ms at the latest,** so a review ends within 30 seconds on any phone. A slow phone therefore looks less deep. `test:engine` stops the search after 7,500 positions, what a phone seven times slower than this machine manages: 1 of 60 verdicts flips between "fine" and "mistake".
+- **The first move of a match comes closest to the 200 ms limit.** In the runs on file it blocked the screen for 144 to 181 ms, and a later move for up to 159 ms. The margin is thin; the redrawn board of Sprint 3 should widen it.
+- **Every search of a review stops after 450 ms at the latest,** so a review of up to about 33 moves ends within 30 seconds on any phone; a longer game takes longer. A slow phone therefore looks less deep. `test:engine` stops the search after 7,500 positions, what a phone seven times slower than this machine manages: 1 of 60 verdicts flips between "fine" and "mistake".
 - **Bot strength** is measured as hanging pieces taken, out of 80: Pip 34, Bramble 39, Gallop 54, Vex 73, Sable 80, Onyx 80. That test limits Sable and Onyx to two half-moves of look-ahead; in the game they use three and four. It shows the order of the first four, not how much stronger the last two are.
-- **The screen audit's limit rose** from 7,121 to 7,838 during this sprint. The check became stricter (+68) and two screens were added (+650). The app itself did not get worse.
+- **The screen audit's limit rose** from 7,121 to 7,838 during this sprint. The check became stricter (+68) and two screens were added (+649). The app itself did not get worse.
 
 ## Found and fixed on the way
 
@@ -35,4 +35,4 @@ Contract: `docs/council/sprints/01.md`. Measured on 29 December 2026 on the clou
 
 ## Known faults visible in the screenshots, planned for later sprints
 
-`review-working.jpg`, `review-done.jpg` and `match-hint.jpg` show 320, 390, 430 and iPad 820 px. They still have small text, a cut-off tab bar at 320 px, coordinates under the pieces, the chess library's own pieces on the review board and a narrow column on iPad. `../02/ui-audit.txt` counts such problems; the check fails if the number grows, and Sprint 4 brings it down.
+`review-working.jpg`, `review-done.jpg` and `match-hint.jpg` show 320, 390, 430 and iPad 820 px. They still have small text, a cut-off tab bar at 320 px, coordinates under the pieces, the chess library's own pieces on the review board and a narrow column on iPad. `../02/ui-audit.txt` counts such problems; the check fails if the number grows, and Sprint 3 brings it down.

@@ -1,5 +1,5 @@
 PASS  dead network: an opening still opens within 6 seconds
-PASS  export: one visit to Home keeps 106 files, 4.5 MB (at most 8)
+PASS  export: one visit to Home keeps 105 files, 4.3 MB (at most 8)
 PASS  export, offline: the open tab goes on to the Academy and finishes lesson 1
 PASS  export, offline: a puzzle
 PASS  export, offline: a match with a hint and a reply from the engine
@@ -10,10 +10,11 @@ PASS  export, offline: an address that doesn't exist says so
 PASS  export, offline: all 49 pages open from their address and read as they do online
 PASS  export, offline: no picture, font, script or sound is missing
 PASS  export, offline: no error on any page
-PASS  new release: a player in the middle of the old one stays on it
-PASS  new release: the next launch gets it
+PASS  new release: the next launch gets it, even with the old one still open in another tab
+PASS  new release: the tab with the old one still finds its board and engine, and a match can be played
+PASS  new release: that tab moves on to it with the next page
 PASS  new release: a broken one is refused and the working one still plays offline
-PASS  website: one visit to Home keeps 106 files, 4.5 MB (at most 8)
+PASS  website: one visit to Home keeps 105 files, 4.3 MB (at most 8)
 PASS  website, offline: the open tab goes on to the Academy and finishes lesson 1
 PASS  website, offline: a puzzle
 PASS  website, offline: a match with a hint and a reply from the engine
@@ -25,4 +26,4 @@ PASS  website, offline: all 49 pages open from their address and read as they do
 PASS  website, offline: no picture, font, script or sound is missing
 PASS  website, offline: no error on any page
 
-PASSED: 26 of 26
+PASSED: 27 of 27

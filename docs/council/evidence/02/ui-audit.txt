@@ -533,7 +533,7 @@
     axe: meta-viewport: 2
       390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
       390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
-✗ review-working  [board squares 43/48/50/43 px]
+✗ review-working  [board squares 34/43/48/50/43 px]
     small text: 205
       320: LV (9.6 px)
       320: 5 (9.9 px)

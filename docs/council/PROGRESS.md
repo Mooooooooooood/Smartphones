@@ -8,7 +8,7 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
 | Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 and 2 |
-| Next | Sprint 3: puzzle depth, reasons for wrong moves, daily puzzle, day-30 simulation (items 8, 9, 15, 21, 35, 40, 43, 45). Then council round 1 |
+| Next | Sprint 3: the new look, at the owner's request of 29 December (pieces, board, scenes, icons, type, layout, motion). Then council round 1. Sprint 4: the learning content, whose contract is already written |
 | Council rounds held | 0. The first one comes after Sprint 3 |
 | Pending on the Mac | iOS project build, Simulator runs, playing with the network off on an iPhone, haptics, everything in rubric lines 7a and 7b. Capacitor 9 needs Xcode 27 and Node 24 there |
 
@@ -16,14 +16,16 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 
 | Dimension | Quick review after Sprint 1 | Quick review after Sprint 2 |
 |---|---|---|
-| 1 Chess and responsiveness | 8 | – |
-| 2 First five minutes | 3 | – |
-| 3 Learning value and depth | 3 | – |
-| 4 Delight and feel | 3 | – |
-| 5 Polish and accessibility | 2 | – |
-| 6 Reliability, offline and data | 3 | – |
-| 7 App Store readiness | 1 | – |
+| 1 Chess and responsiveness | 8 | 9 |
+| 2 First five minutes | 3 | 3 |
+| 3 Learning value and depth | 3 | 3 |
+| 4 Delight and feel | 3 | 3 |
+| 5 Polish and accessibility | 2 | 2 |
+| 6 Reliability, offline and data | 3 | 5 |
+| 7 App Store readiness | 1 | 1 |
 | 8 Player proof | not yet scored | not yet scored |
+
+What the review after Sprint 2 still misses: pawns always become queens (1); a timed first run, and the chest shows gems nobody gets (2); proof that the iPhone app plays with the network off (6). Its findings on saving, updates and backups were fixed before Sprint 3 began.
 
 ## Sprint 2: progress is never lost, and the whole app works offline
 
@@ -35,6 +37,7 @@ Evidence: `evidence/02/SUMMARY.md`.
 | Export, reset, import | lost openings progress, name and avatar | restores all tables and all 20 settings |
 | Databases of versions 1 to 6 | not checked | all open with every row |
 | Offline after one visit to Home | 13 files, nothing playable | 106 files (4.5 MB), every page and game mode |
+| A failed save, a second tab, an update while an old tab is open | progress lost, overwritten, update missed | tried again, each action starts from what is stored, the new release takes over and the old tab can finish its match |
 | Known security holes | 24, 14 of them high or critical | 0 |
 | Next.js, Capacitor | 16.2.7, 8.4.1 | 16.5.3, 9.2.1 |
 | Checks on every pull request | gate, screens, timings | also saved progress, offline, touches, security audit |
