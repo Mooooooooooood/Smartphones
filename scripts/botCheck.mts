@@ -4,6 +4,7 @@
  * Plays the six opponents of the game itself. The dice are seeded and the clock stands still, so the
  * engine is limited by its node budget alone: the same games on every run and on every machine.
  */
+import { createHash } from "node:crypto";
 import { Chess } from "chess.js";
 import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
 import { OPPONENTS } from "../src/content/opponents.ts";
@@ -35,6 +36,7 @@ const material = (g: Chess, color: "w" | "b") =>
 // Every opponent plays one game as White and one as Black against random moves. The two deepest start
 // from a rook endgame: on a full board each of their moves takes seconds, and the code is the same.
 const ENDGAME = "r4rk1/pp3ppp/8/8/8/8/PP3PPP/R4RK1 w - - 0 1";
+const played = createHash("sha256");
 for (const [n, opp] of OPPONENTS.entries()) {
   for (const color of ["w", "b"] as const) {
     const rng = dice(n * 2 + (color === "w" ? 1 : 2));
@@ -51,12 +53,15 @@ for (const [n, opp] of OPPONENTS.entries()) {
       if (!legal) break;
       game.move(mv!);
     }
+    played.update(game.pgn());
     const side = color === "w" ? "White" : "Black";
     ok(`${opp.id}: only legal moves as ${side}`, legal);
     // From 600 up, a bot must punish random play: mate it or be at least a rook ahead.
     if (opp.rating >= 600) ok(`${opp.id}: beats random moves as ${side}`, (game.isCheckmate() && game.turn() !== color) || material(game, color) >= 5);
   }
 }
+
+console.log(`fingerprint of the 12 games: ${played.digest("hex").slice(0, 12)}`);
 
 // Strength grows with the opponent: how often does each take a piece that hangs?
 {
