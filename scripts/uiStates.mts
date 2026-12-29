@@ -124,8 +124,11 @@ export const STATES: State[] = [
   { name: "play", path: "/play/", seed: PLAYER },
   { name: "play-setup", path: "/play/", go: async (p) => { await p.getByText("Pip the Pawn").first().click(); } },
   { name: "match", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2500); } },
+  { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, /Hint/); await p.waitForTimeout(1500); } },
   { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await button(p, /Resign/); await p.waitForTimeout(400); } },
-  { name: "review", path: "/play/review/?id=1", seed: PLAYER, go: (p) => p.waitForTimeout(2500) },
+  { name: "review", path: "/play/review/?id=1", seed: PLAYER, go: (p) => p.getByRole("progressbar").waitFor({ state: "detached" }) },
+  // The engine's file never arrives, so the review stays in its working state.
+  { name: "review-working", path: "/play/review/?id=1", seed: PLAYER, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
   { name: "openings", path: "/openings/", seed: PLAYER },
   { name: "opening", path: `/openings/${OPENINGS[0].id}/` },
   { name: "opening-wrong", path: `/openings/${OPENINGS[0].id}/`, go: (p) => play(p, "a2a3") },

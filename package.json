@@ -23,7 +23,7 @@
     "test:ladder": "npx --yes tsx scripts/ladderCheck.mts",
     "test:openings": "npx --yes tsx scripts/openingCheck.mts",
     "test:match": "npx --yes tsx scripts/matchCheck.mts",
-    "check:ui": "npx --yes tsx scripts/uiAudit.mts --max 7189",
+    "check:ui": "npx --yes tsx scripts/uiAudit.mts --max 7838",
     "check:perf": "npx --yes tsx scripts/perfCheck.mts --moves 5",
     "baseline": "node scripts/screenshotBaseline.mjs",
     "shots": "node scripts/storeShots.mjs",

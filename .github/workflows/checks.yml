@@ -22,7 +22,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/gate.mjs
+      - run: node scripts/gate.mjs gate-output
+      - name: Full output of every command
+        if: always()
+        run: cat gate-output/gate.txt
 
   browser:
     name: Screens and timings in a real browser

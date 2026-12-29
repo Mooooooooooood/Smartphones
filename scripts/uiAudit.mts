@@ -7,7 +7,7 @@
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
  *   npx tsx scripts/uiAudit.mts --shots <folder>        also one image per state, all widths side by side
  *   npx tsx scripts/uiAudit.mts --list                  every problem instead of examples
- *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; only ever lower it
+ *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; raise it only when states are added
  *
  * Needs an export first (`npm run build:static`). Exits 1 when it finds a problem.
  */
