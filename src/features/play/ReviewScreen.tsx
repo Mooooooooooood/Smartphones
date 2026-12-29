@@ -106,11 +106,11 @@ export default function ReviewScreen() {
     };
   }, [id, validId]);
 
-  // Engine analysis of the whole game, on its own thread. 600 ms a move keeps 30 moves under 30 s on a slow phone.
+  // Engine analysis of the whole game, on its own thread. At most 450 ms for each side's move: 30 moves take under 30 s on any phone.
   useEffect(() => {
     if (!frames || frames.length < 2) return;
     const engine = createEngine();
-    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 600 }, setChecked).then(setAnalysis);
+    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 450 }, setChecked).then(setAnalysis);
     return engine.close;
   }, [frames]);
 
