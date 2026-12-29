@@ -1,0 +1,3 @@
+PASS  a tap on the square where a piece is still arriving counts
+PASS  a few moves alone don't finish the quest "Play a Match"
+PASSED: 2 of 2

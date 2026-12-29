@@ -7,25 +7,52 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | | |
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
-| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprint 1 |
-| Next | Sprint 2: progress is never lost and the whole app works offline (items 1, 5, 6, 7, 14, 20, 48) |
+| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 and 2 |
+| Next | Sprint 3: puzzle depth, reasons for wrong moves, daily puzzle, day-30 simulation (items 8, 9, 15, 21, 35, 40, 43, 45). Then council round 1 |
 | Council rounds held | 0. The first one comes after Sprint 3 |
-| Pending on the Mac | iOS project build, Simulator runs, haptics, everything in rubric lines 7a and 7b |
+| Pending on the Mac | iOS project build, Simulator runs, playing with the network off on an iPhone, haptics, everything in rubric lines 7a and 7b. Capacitor 9 needs Xcode 27 and Node 24 there |
 
-## Sprint 1: engine off the screen's thread, checks on every pull request
+## Scores
 
-Evidence: `evidence/01/SUMMARY.md`.
+| Dimension | Quick review after Sprint 1 | Quick review after Sprint 2 |
+|---|---|---|
+| 1 Chess and responsiveness | 8 | – |
+| 2 First five minutes | 3 | – |
+| 3 Learning value and depth | 3 | – |
+| 4 Delight and feel | 3 | – |
+| 5 Polish and accessibility | 2 | – |
+| 6 Reliability, offline and data | 3 | – |
+| 7 App Store readiness | 1 | – |
+| 8 Player proof | not yet scored | not yet scored |
+
+## Sprint 2: progress is never lost, and the whole app works offline
+
+Evidence: `evidence/02/SUMMARY.md`.
 
 | | Before | After |
 |---|---|---|
-| Screen blocked per bot move, at a quarter of the speed | 1,762 ms | 130 ms |
-| Strongest bot's slowest reply | 2.6 s | 1.8 s |
-| 30-move Game Review | 29.4 s, no progress shown | 20.1 s, 58 steps shown |
+| Finishing an opening from its own address | wiped XP, streak, coins and purchases | adds the reward |
+| Export, reset, import | lost openings progress, name and avatar | restores all tables and all 20 settings |
+| Databases of versions 1 to 6 | not checked | all open with every row |
+| Offline after one visit to Home | 13 files, nothing playable | 106 files (4.5 MB), every page and game mode |
+| Known security holes | 24, 14 of them high or critical | 0 |
+| Next.js, Capacitor | 16.2.7, 8.4.1 | 16.5.3, 9.2.1 |
+| Checks on every pull request | gate, screens, timings | also saved progress, offline, touches, security audit |
+
+## Sprint 1: engine off the screen's thread, checks on every pull request
+
+Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the quick review.
+
+| | Before | After |
+|---|---|---|
+| Screen blocked per bot move, at a quarter of the speed | 1,762 ms | 181 ms |
+| Strongest bot's slowest reply | 2.6 s | 1.3 s |
+| 30-move Game Review | 29.4 s, no progress shown | 12.7 s, 50 steps shown |
 | Bot suite | failed now and then | same games on every run |
 | Checks on a pull request | none | all, in two jobs |
 
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 1 minute).
-- `npm run build:static`, then `npm run check:ui` (screens at five sizes) and `npm run check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (screens at five sizes), `check:data`, `check:offline`, `check:board` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.

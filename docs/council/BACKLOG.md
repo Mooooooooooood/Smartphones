@@ -16,12 +16,8 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 
 | # | Opportunity | Rubric | Gain | Effort | Gain per effort | Check that proves it | Sprint |
 |---|---|---|---|---|---|---|---|
-| 1 | Load the profile before anything is saved. Today, finishing an opening on a page opened directly overwrites all progress with an empty profile | 6c | 5 | S | 5.0 | `check:data`: finish an opening on a fresh page load, XP, coins and streak are kept | 2 |
-| 2 | Make true or remove: "Challenge real players", gems that are never awarded, star and gem numbers that mean something else, "Next world coming soon!", wrong unlock rules, web-only tips inside the iOS app | 2b | 5 | S | 5.0 | `test:honest`: no listed phrase left, every reward shown is the reward paid | 5 |
+| 2 | Make true or remove: gems that are never awarded, star and gem numbers that mean something else, "Next world coming soon!", wrong unlock rules, web-only tips inside the iOS app | 2b | 5 | S | 5.0 | `test:honest`: no listed phrase left, every reward shown is the reward paid | 5 |
 | 3 | Privacy policy: draft for approval, page in the app, no data collected | 7d | 5 | S | 5.0 | Page reachable from Settings and About; network audit shows 0 outside requests | 5 |
-| 5 | Update Next.js, Capacitor and the rest until `npm audit` is clean | 6e | 4 | S | 4.0 | `npm audit --audit-level=high` in the gate | 2 |
-| 6 | Backup, reset and import cover openings progress, name, avatar and settings | 6c | 4 | S | 4.0 | `check:data`: export, reset, import, compare every key | 2 |
-| 7 | Home and Profile crash and redraw once the player has a name (React error 418) | 6a | 4 | S | 4.0 | Screen audit with a named player: 0 console errors | 2 |
 | 8 | Puzzle of the Day on a fixed schedule instead of a hash | 3c | 4 | S | 4.0 | `test:content`: 365 days in a row, 365 different puzzles | 3 |
 | 9 | Simulated beginner, 10 minutes a day for 30 days | 3e | 4 | S | 4.0 | `test:day30`: still unseen lessons, puzzles or openings on day 30 | 3 |
 | 10 | Shape as well as colour for right, wrong, last move, check and capture | 5f | 4 | S | 4.0 | Greyscale screenshots, every state still told apart | 4 |
@@ -30,13 +26,11 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 41 | A tap that drifts 2 px counts as an illegal drop. Start a drag at 10 px | 2a | 4 | S | 4.0 | `check:voice` page test: a tap drifting 8 px still selects on all four boards | 4 |
 | 42 | Pixel queen and rook that can't be confused, king's cross visible | 4c | 4 | S | 4.0 | Side by side image at 40 px per square | 4 |
 | 43 | "How Pieces Move" shows only the knight: one board step for each piece | 2a | 4 | S | 4.0 | `test:lessons`: a step for all six pieces | 3 |
-| 14 | Database upgrade from version 1 keeps progress | 6d | 3 | S | 3.0 | `check:data`: write a version 1 database, open the app, compare | 2 |
 | 15 | Count misses: a missed opening move or puzzle comes back tomorrow, and the screen says when | 3b | 3 | S | 3.0 | `test:review`: a miss is due next day, a hit moves on | 3 |
 | 16 | Reduce Motion also stops sliding pieces, the Academy map and frozen confetti | 4d | 3 | S | 3.0 | `check:ui` with Reduce Motion: no running animation | 4 |
 | 17 | Bots and guides react in character during play, at most every third move, with an off switch | 4b | 3 | S | 3.0 | `test:bots`: lines for capture, check, mate and draw, never at the player's expense | 6 |
 | 18 | One pixel-art system: lesson cards, the review board's library pieces, pop-ups | 4c | 3 | S | 3.0 | Screenshots; no rounded stock card left in lessons | 6 |
-| 44 | Quests, streak and badges count what happened: a match ticks when finished, replays count, a lost streak shows 0, an earned badge stays | 2b | 3 | S | 3.0 | `test:economy`: one case for each | 5 |
-| 20 | Whole app offline after one visit: precache every page, script, sound and puzzle file | 6b | 5 | M | 2.5 | `check:offline`: visit Home once, cut the network, play a lesson, a puzzle, a match and an opening | 2 |
+| 44 | Streak, quests and badges count what happened: replays count, a lost streak shows 0, an earned badge stays (a match ticks only when finished since Sprint 2) | 2b | 3 | S | 3.0 | `test:economy`: one case for each | 5 |
 | 21 | A reason for every wrong move, from board facts: undefended piece, mate allowed, fork, better capture missed. The same words in puzzles, lessons, hints and review | 3b | 5 | M | 2.5 | `test:reasons`: every legal wrong move in every puzzle gets a true, specific reason | 3 |
 | 22 | Boards that VoiceOver and switches can play: every square a named button, moves announced | 5e | 5 | M | 2.5 | `check:voice`: finish a lesson, a puzzle and a match move by keyboard and names only | 4 |
 | 23 | Welcome that ends in a first move and leads into lesson 1, then a first puzzle | 2a | 5 | M | 2.5 | `check:journey`: first launch to first solved puzzle under 3 minutes at 320 and 390 px | 5 |
@@ -53,9 +47,8 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 45 | Puzzle flow: the explanation stays until the player goes on, a paid hint survives a miss, the daily puzzle ends with its bonus, "Show me" after two misses | 2c | 4 | M | 2.0 | `check:journey` walks each case | 3 |
 | 46 | Openings show each move the first time, then ask; Hint button; the plan on screen | 2a | 4 | M | 2.0 | `check:journey`: a new player finishes a line without knowing it | 5 |
 | 47 | One set of pixel icons instead of 34 emoji in 16 files | 4c | 4 | M | 2.0 | `test:content`: no emoji left in the interface | 6 |
-| 33 | Correct `docs/PACKAGING.md`: Xcode 26, Node 22, Swift packages, no service worker inside the app | 7a | 2 | S | 2.0 | Every command in it was run, or is marked for the Mac | 6 |
+| 33 | Run every command of `docs/PACKAGING.md` once (versions corrected in Sprint 2) | 7a | 2 | S | 2.0 | Every command in it was run, or is marked for the Mac | 6 |
 | 34 | Matches won with hints don't raise the rating | 3d | 2 | S | 2.0 | `test:match`: hinted win pays XP, rating stays | 5 |
-| 48 | An error page in the game's own style instead of the white default | 6a | 2 | S | 2.0 | Screenshot of a forced error | 2 |
 | 35 | About 5,000 rated puzzles from 400 to 2000 out of Lichess's public-domain file, with multi-move answers; correct the "original puzzles" wording | 3d | 5 | L | 1.7 | `test:content`: every line legal and confirmed by the engine, count per rating band, a perfect solver reaches 1800 | 3 |
 | 36 | Nothing below 11 px and layouts that hold at 320, 390, 430 and iPad width, with the lower third of Play in use | 5a | 5 | L | 1.7 | `check:ui`: 0 small, cut-off or overlapping text, 0 sideways scroll | 4 |
 | 37 | Game Review leads to the three moments that mattered and says the score in words | 3b | 3 | M | 1.5 | `test:review` picks the largest swings; screenshots | later |
@@ -71,7 +64,14 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 |---|---|---|---|---|
 | 4 | Every check on every pull request | 6f | 1 | [Run on pull request 2](https://github.com/Mooooooooooood/Smartphones/actions/runs/52560902013), both jobs green |
 | 13 | Bot checks with seeded dice that play the six real opponents | 1a | 1 | `evidence/01/bot-five-runs.txt`: five identical runs |
-| 19 | Engine in a Web Worker for bot moves, hints and Game Review, with visible review progress | 1c | 1 | `evidence/01/perf-after.txt`: blocked 130 ms (1,762 before), reply 1.8 s (2.6), review 20.1 s (29.4) with progress |
+| 19 | Engine in a Web Worker for bot moves, hints and Game Review, with visible review progress | 1c | 1 | `evidence/01/SUMMARY.md`: blocked 181 ms at worst (1,762 before), reply 1.3 s (2.6), review 12.7 s (29.4) with progress |
+| 1 | Load the profile before anything is saved. Today, finishing an opening on a page opened directly overwrites all progress with an empty profile | 6c | 2 | `evidence/02/data-after.txt`: 54 of 54; before, 11 of 35 failed |
+| 5 | Update Next.js, Capacitor and the rest until `npm audit` is clean | 6e | 2 | `evidence/02/npm-audit.txt`: 0 (24 before), checked by the gate |
+| 6 | Backup, reset and import cover openings progress, name, avatar and settings | 6c | 2 | `evidence/02/data-after.txt`: every table and all 20 settings restored |
+| 7 | Home and Profile crash and redraw once the player has a name (React error 418) | 6a | 2 | `evidence/02/ui-audit.txt`: 0 console errors with a named player |
+| 14 | Database upgrade from version 1 keeps progress | 6d | 2 | `evidence/02/data-after.txt`: versions 1 to 6 open with every row |
+| 20 | Whole app offline after one visit: precache every page, script, sound and puzzle file | 6b | 2 | `evidence/02/offline-after.txt`: 26 of 26; before, 22 of 25 failed. iPhone: pending on the Mac |
+| 48 | An error page in the game's own style instead of the white default | 6a | 2 | `evidence/02/error.jpg` |
 
 ## Where the known issues went
 
