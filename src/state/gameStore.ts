@@ -28,7 +28,6 @@ interface GameState {
   selected: Square | null;
   targets: Square[];
   notice: string | null;
-  userMoveCount: number;
   hydrated: boolean;
 
   /** Engine-suggested move for the side to move (cleared on any board change). */
@@ -179,7 +178,7 @@ export const useGameStore = create<GameState>((set, get) => {
     engine.stop();
     const g = get().game;
     const snap = snapshot(g);
-    set({ snap, selected: null, targets: [], notice: null, hint: null, hintThinking: false, userMoveCount: get().userMoveCount + 1 });
+    set({ snap, selected: null, targets: [], notice: null, hint: null, hintThinking: false });
     void saveActiveGame(snap.pgn);
     if (get().mode === "bot") {
       if (g.isGameOver()) void finalizeMatch();
@@ -198,7 +197,6 @@ export const useGameStore = create<GameState>((set, get) => {
     selected: null,
     targets: [],
     notice: null,
-    userMoveCount: 0,
     hydrated: false,
 
     hint: null,

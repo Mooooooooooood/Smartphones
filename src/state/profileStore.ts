@@ -123,8 +123,6 @@ interface ProfileState {
   recordPuzzleResult: (args: RecordPuzzleArgs) => Promise<PuzzleResult>;
   /** Record a boss attempt. Awards XP only on the first pass. */
   completeBoss: (bossId: string, passed: boolean, score: number, total: number) => Promise<BossOutcome>;
-  /** Mark a daily-training task done (idempotent; resets on a new day). */
-  markDailyTask: (task: DailyTask) => Promise<void>;
   /** Claim the once-per-day completion bonus. Returns XP awarded (0 if not claimable). */
   claimDailyBonus: () => Promise<number>;
   /** Claim a one-time milestone reward chest. Returns XP awarded (0 if already claimed). */
@@ -436,10 +434,6 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       if (passed) await touchDaily("academy");
 
       return { passed, xpAwarded, firstClear };
-    }),
-
-    markDailyTask: afterLoad(async (task) => {
-      await touchDaily(task);
     }),
 
     claimDailyBonus: afterLoad(async () => {

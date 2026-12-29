@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useGameStore } from "@/state/gameStore";
 import { useProfileStore } from "@/state/profileStore";
@@ -255,7 +255,6 @@ export default function PlayScreen() {
   const result = useGameStore((s) => s.result);
   const opponentId = useGameStore((s) => s.opponentId);
   const userColor = useGameStore((s) => s.userColor);
-  const userMoveCount = useGameStore((s) => s.userMoveCount);
   const latestMatchId = useProfileStore((s) => s.matches[0]?.id);
   const clearNotice = useGameStore((s) => s.clearNotice);
 
@@ -270,14 +269,6 @@ export default function PlayScreen() {
   useEffect(() => {
     void useGameStore.getState().hydrate();
   }, []);
-
-  const markedPlay = useRef(false);
-  useEffect(() => {
-    if (userMoveCount > 0 && !markedPlay.current) {
-      markedPlay.current = true;
-      void useProfileStore.getState().markDailyTask("play");
-    }
-  }, [userMoveCount]);
 
   useEffect(() => {
     if (!notice) return;
