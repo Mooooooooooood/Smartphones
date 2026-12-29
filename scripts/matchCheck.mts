@@ -21,10 +21,14 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (cond: () => boolean) => { for (let i = 0; i < 400 && !cond(); i++) await wait(10); return cond(); };
 
 Math.random = () => 0; // shortest hesitation (420 ms), same bot moves every run
-const THINK = 480; // so the engine is always the last to answer
+const real = globalThis.setInterval;
+globalThis.setInterval = ((f: () => void, ms: number) => real(f, ms / 8)) as typeof setInterval; // the engine's patience, 8 times faster
+const SLOWER = 480; // the engine answers after the hesitation
+const FASTER = 0; // and before it, as the weak bots do
+let think = SLOWER;
 let started = 0;
 let running = 0;
-let broken = false;
+let broken: false | "reports an error" | "never answers" | "can't be made" = false;
 class SlowWorker {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: (() => void) | null = null;
@@ -32,8 +36,9 @@ class SlowWorker {
   #broken = broken;
   constructor() {
     started++;
+    if (broken === "can't be made") throw new Error("no workers here");
     running++;
-    if (broken) setTimeout(() => this.onerror?.(), 5);
+    if (broken === "reports an error") setTimeout(() => this.onerror?.(), 5);
   }
   postMessage({ id, task, args }: EngineRequest) {
     if (this.#broken) return;
@@ -41,7 +46,7 @@ class SlowWorker {
       const progress = (done: number, total: number) => { if (this.#alive) this.onmessage?.({ data: { id, progress: [done, total] } }); };
       const result = await (ENGINE_TASKS[task] as (...a: unknown[]) => unknown)(...args, progress);
       if (this.#alive) this.onmessage?.({ data: { id, result } });
-    }, THINK);
+    }, think);
   }
   terminate() {
     if (this.#alive) running--;
@@ -55,36 +60,41 @@ const { useGameStore } = await import("../src/state/gameStore.ts");
 const store = useGameStore.getState;
 const plies = () => store().snap.history.length;
 
-// A normal exchange: the bot answers once, and only after its engine did.
-store().startMatch("pip", "w");
-store().move("e2", "e4");
-ok("the bot is thinking right after my move", store().botThinking && plies() === 1);
-ok("the bot has answered", await until(() => !store().botThinking && plies() === 2 && store().snap.turn === "w"));
+for (const [who, ms] of [["slow engine", SLOWER], ["quick engine", FASTER]] as const) {
+  think = ms;
+  // A normal exchange: the bot answers once, and only after its engine did.
+  store().startMatch("pip", "w");
+  store().move("e2", "e4");
+  ok(`${who}: the bot is thinking right after my move`, store().botThinking && plies() === 1);
+  ok(`${who}: the bot has answered`, await until(() => !store().botThinking && plies() === 2 && store().snap.turn === "w"));
 
-// Leaving while it thinks.
-store().move("d2", "d4");
-store().exitMatch();
-await wait(THINK + 200);
-ok("a match I left gets no late move", plies() === 3 && store().mode === "idle" && !store().botThinking);
-ok("leaving a match frees its thread", running === 0);
+  // Leaving while it thinks.
+  store().move("d2", "d4");
+  store().exitMatch();
+  await wait(SLOWER + 200);
+  ok(`${who}: a match I left gets no late move`, plies() === 3 && store().mode === "idle" && !store().botThinking);
+  ok(`${who}: leaving a match frees its thread`, running === 0);
 
-// Straight into a new match while the old answer is on its way.
-store().startMatch("pip", "w");
-store().move("e2", "e4");
-store().exitMatch();
-store().startMatch("bramble", "w");
-await wait(THINK + 200);
-ok("a new match starts on a clean board", plies() === 0 && store().mode === "bot" && !store().botThinking);
+  // Straight into a new match while the old answer is on its way.
+  store().startMatch("pip", "w");
+  store().move("e2", "e4");
+  store().exitMatch();
+  store().startMatch("bramble", "w");
+  await wait(SLOWER + 200);
+  ok(`${who}: a new match starts on a clean board`, plies() === 0 && store().mode === "bot" && !store().botThinking);
 
-// Resigning while it thinks.
-store().move("e2", "e4");
-store().resignMatch();
-await wait(THINK + 200);
-ok("a resigned match stays as it was", plies() === 1 && store().result?.outcome === "loss" && !store().botThinking);
+  // Resigning while it thinks.
+  store().move("e2", "e4");
+  store().resignMatch();
+  await wait(SLOWER + 200);
+  ok(`${who}: a resigned match stays as it was`, plies() === 1 && store().result?.outcome === "loss" && !store().botThinking);
 
-// Playing Black: the bot opens.
-store().startMatch("pip", "b");
-ok("the bot opens when I play Black", await until(() => plies() === 1 && store().snap.turn === "b"));
+  // Playing Black: the bot opens.
+  store().startMatch("pip", "b");
+  ok(`${who}: the bot opens when I play Black`, await until(() => plies() === 1 && store().snap.turn === "b"));
+  store().exitMatch();
+}
+think = SLOWER;
 
 // Hints: shown when nothing changed, dropped when I moved meanwhile.
 store().startMatch("pip", "w");
@@ -107,7 +117,7 @@ ok("a hint for an old position is never shown", await until(() => plies() === 2)
   let answered = false;
   void engine.run("hint", "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", { maxDepth: 1 }).then(() => { answered = true; });
   engine.stop();
-  await wait(THINK + 100);
+  await wait(SLOWER + 100);
   ok("stop() drops the work in progress", !answered);
   const hint = await engine.run("hint", "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", { maxDepth: 1 });
   ok("the engine starts again after stop()", hint?.uci === "e4d5" && started === before + 1);
@@ -118,19 +128,32 @@ ok("a hint for an old position is never shown", await until(() => plies() === 2)
   ok("close() frees its thread", running === others);
 }
 
-// A phone that can't start workers still gets its answer.
-{
-  broken = true;
+// A phone whose worker fails still gets its answer, whichever way it fails.
+for (const how of ["reports an error", "never answers", "can't be made"] as const) {
+  broken = how;
   const engine = createEngine();
-  const ask = () => Promise.race([engine.run("hint", "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", { maxDepth: 1 }), wait(500)]);
-  ok("without a worker the engine still answers", ((await ask()) as { uci: string } | undefined)?.uci === "e4d5");
+  const idle = running;
+  const ask = () => Promise.race([engine.run("hint", "4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", { maxDepth: 1 }).catch(() => undefined), wait(1000)]);
+  ok(`a worker that ${how}: the engine still answers`, ((await ask()) as { uci: string } | undefined)?.uci === "e4d5");
   const before = started;
-  ok("and it doesn't try a worker again", ((await ask()) as { uci: string } | undefined)?.uci === "e4d5" && started === before);
+  ok(`a worker that ${how}: it isn't tried again`, ((await ask()) as { uci: string } | undefined)?.uci === "e4d5" && started === before);
+  ok(`a worker that ${how}: its thread is freed`, how === "reports an error" || running === idle);
   let late = false;
   void engine.run("review", ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"], { depth: 1 }).then(() => { late = true; });
   engine.close();
   await wait(300);
-  ok("a stopped question gets no late answer here either", !late);
+  ok(`a worker that ${how}: a stopped question gets no late answer`, !late);
+}
+broken = false;
+
+// Patience runs out on silence, not on long work: a review that keeps reporting is left alone.
+{
+  const engine = createEngine();
+  think = 0;
+  const before = started;
+  const review = await engine.run("review", Array.from({ length: 60 }, (_, i) => ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4]), { depth: 2 });
+  ok("a long review that shows progress keeps its worker", review.perMove.length === 60 && started === before + 1);
+  engine.close();
 }
 
 // The review must judge the piece that was chosen, not always a queen.
