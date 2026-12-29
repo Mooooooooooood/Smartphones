@@ -1,13 +1,20 @@
 /**
  * Homegrown engine checks (Sprint 23): evaluation, alpha-beta search, and
  * post-game analysis. Run: npm run test:engine
+ *
+ * Every search here is limited by depth or nodes, never by the clock, so a busy machine can't fail it.
  */
 import { evaluatePosition, MATE_SCORE } from "../src/domain/chess/eval.ts";
-import { searchBestMove, searchRootMoves } from "../src/domain/chess/search.ts";
-import { analyzeGame } from "../src/domain/chess/analysis.ts";
+import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts } from "../src/domain/chess/search.ts";
+import { analyzeGame as analyze, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
 import { BEGINNER_PUZZLES } from "../src/content/puzzles/beginner.ts";
 import { findTactic } from "../src/domain/puzzles/tactics.ts";
 import { Chess } from "chess.js";
+import { SAMPLE_GAME } from "./sampleGame.mts";
+
+const searchBestMove = (fen: string, opts: SearchOpts) => best(fen, { timeMs: Infinity, ...opts });
+const searchRootMoves = (fen: string, opts: SearchOpts) => rootMoves(fen, { timeMs: Infinity, ...opts });
+const analyzeGame = (moves: string[], opts: AnalyzeOpts) => analyze(moves, { timeMs: Infinity, ...opts });
 
 let pass = 0;
 let fail = 0;
@@ -81,6 +88,27 @@ ok("a best-move suggestion exists for the blunder", typeof analysis.perMove[6]?.
 const under = await analyzeGame(["a7b8n"], { depth: 2, startFen: "1r5k/P7/8/8/8/8/8/K7 w - - 0 1" });
 ok("promoting to a knight instead of a queen is not called best", under.perMove[0].bestUci === "a7b8q" && under.perMove[0].classification === "blunder");
 
+// A review scores only the best move and the played one exactly. Same answer, a fraction of the work.
+{
+  const game = new Chess();
+  game.loadPgn(SAMPLE_GAME);
+  const moves = game.history({ verbose: true });
+  const positions = moves.filter((_, i) => i % 6 === 5);
+  ok("the best and the played move get the same scores as when all moves are scored", positions.every((m) => {
+    const all = searchRootMoves(m.before, { maxDepth: 2 }).moves;
+    const two = searchRootMoves(m.before, { maxDepth: 2, played: m.lan }).moves;
+    const score = (list: typeof all) => list.find((x) => x.uci === m.lan)!.scoreCp;
+    return two.length === all.length && two[0].uci === all[0].uci && two[0].scoreCp === all[0].scoreCp && score(two) === score(all);
+  }));
+  // 7,500 nodes are what a phone four times slower than the build machine manages in the 600 ms a review gives a move.
+  const uci = moves.map((m) => m.lan);
+  const [full, slow] = await Promise.all([analyzeGame(uci, { depth: 3, nodeBudget: Infinity }), analyzeGame(uci, { depth: 3, nodeBudget: 7500 })]);
+  const bad = (m: { classification: string }) => ["mistake", "blunder"].includes(m.classification);
+  const flips = slow.perMove.filter((m, i) => bad(m) !== bad(full.perMove[i]));
+  console.log(`verdicts that flip between fine and mistake on a slow phone: ${flips.length} of ${uci.length}`);
+  ok("a slow phone calls the same moves mistakes", flips.length <= 1);
+}
+
 // ---- Puzzle soundness ----
 let allLegal = true;
 for (const p of BEGINNER_PUZZLES) {
@@ -94,8 +122,8 @@ ok("every puzzle's solution is a legal move", allLegal);
 // The new advanced (a0*) puzzles must match the engine's best move at depth 3.
 let advancedSound = true;
 for (const p of BEGINNER_PUZZLES.filter((q) => q.id.startsWith("a0"))) {
-  const best = searchBestMove(p.fen, { maxDepth: 3 });
-  if (!best || best.uci.slice(0, 4) !== p.correctUci.slice(0, 4)) advancedSound = false;
+  const answer = searchBestMove(p.fen, { maxDepth: 3 });
+  if (!answer || answer.uci.slice(0, 4) !== p.correctUci.slice(0, 4)) advancedSound = false;
 }
 ok("advanced ladder puzzles match the engine's best move", advancedSound);
 ok("puzzle rating range now extends past 800", BEGINNER_PUZZLES.some((p) => p.rating >= 1000));

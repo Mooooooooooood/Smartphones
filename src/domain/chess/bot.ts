@@ -36,7 +36,7 @@ export function chooseOpponentMove(
   { depth, skill }: BotStrength,
   rng: () => number = Math.random,
 ): BotMove | null {
-  const { moves } = searchRootMoves(fen, { maxDepth: Math.max(1, depth) });
+  const { moves } = searchRootMoves(fen, { maxDepth: Math.max(1, depth), played: skill === 1 ? "" : undefined });
   if (moves.length === 0) return null;
 
   // Weak bots sometimes just blunder a random legal move.

@@ -71,7 +71,7 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
     const uci = moves[i];
     const side = game.turn();
     const fenBefore = game.fen();
-    const { moves: scored } = searchRootMoves(fenBefore, { maxDepth: depth, nodeBudget, timeMs });
+    const { moves: scored } = searchRootMoves(fenBefore, { maxDepth: depth, nodeBudget, timeMs, played: uci });
 
     const best = scored[0];
     const played = scored.find((m) => m.uci === uci) ?? scored.find((m) => m.uci.slice(0, 4) === uci.slice(0, 4));

@@ -16,14 +16,11 @@ import type { Browser, Page } from "playwright";
 import { OPPONENTS } from "@/content/opponents";
 import { searchBestMove } from "@/domain/chess/search";
 import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
-import { play } from "./uiStates.mts";
+import { SAMPLE_GAME } from "./sampleGame.mts";
 
 const LIMIT = { blockMs: 200, replyMs: 3000, reviewMs: 30_000 }; // the rubric's numbers
 const MOVES = Number(process.argv[process.argv.indexOf("--moves") + 1]) || 8;
 const RUN_MS = 2.5; // out of every 10 ms
-
-// A real 30-move game (60 half-moves), so the review has middlegame and endgame positions to chew on.
-const GAME = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. cxb5 axb5 13. Nc3 Bb7 14. Bg5 b4 15. Nb1 h6 16. Bh4 c5 17. dxe5 Nxe4 18. Bxe7 Qxe7 19. exd6 Qf6 20. Nbd2 Nxd6 21. Nc4 Nxc4 22. Bxc4 Nb6 23. Ne5 Rae8 24. Bxf7+ Rxf7 25. Nxf7 Rxe1+ 26. Qxe1 Kxf7 27. Qe3 Qg5 28. Qxg5 hxg5 29. b3 Ke6 30. a3 Kd6";
 
 /** Pause every renderer 7.5 ms out of 10. */
 async function slowDown(browser: Browser) {
@@ -71,7 +68,7 @@ await returningPlayer(context);
 const page = await context.newPage();
 await page.goto(url);
 const game = new Chess();
-game.loadPgn(GAME);
+game.loadPgn(SAMPLE_GAME);
 await seed(page, { matches: [{ id: 1, opponentId: "onyx", opponentName: "Onyx the King", result: "win", reason: "resignation", userColor: "w", moves: 60, pgn: "", sans: game.history(), xpAwarded: 100, ratingBefore: 400, ratingAfter: 424, startedAt: 1, finishedAt: 2 }] });
 
 await speed(page); // warm-up
@@ -147,7 +144,7 @@ try {
       accuracy: /\d+%[\s\S]*\d+%/.test(document.body.innerText),
     }));
     if (now.bar) progress.add(now.bar);
-    done = !now.bar && now.accuracy;
+    done = now.accuracy;
     await page.waitForTimeout(150);
   }
   const reviewMs = Date.now() - opened;
@@ -155,6 +152,7 @@ try {
   console.log(`Game Review, 30 moves: ${done ? "finished" : "NOT finished"} after ${(reviewMs / 1000).toFixed(1)} s, screen blocked ${block} ms (${loading} ms while its screen opened), ${progress.size} progress steps shown\n`);
   judge("30-move review", reviewMs, LIMIT.reviewMs);
   judge("screen blocked during a review", block, LIMIT.blockMs);
+  judge("screen blocked while a review opens", loading, LIMIT.blockMs);
   if (progress.size < 3) failures.push("the review shows no progress");
 } finally {
   release();

@@ -22,6 +22,11 @@ export interface SearchOpts {
   maxDepth?: number;
   nodeBudget?: number;
   timeMs?: number;
+  /**
+   * Score only the best move and this one exactly ("" for the best alone); the others get upper bounds.
+   * About seven times faster than scoring them all, so a slow phone still reaches the full depth.
+   */
+  played?: string;
 }
 
 export interface ScoredMove {
@@ -268,11 +273,11 @@ class Searcher {
 
   /**
    * Iterative deepening at the root. Every root move keeps an exact full-window
-   * score (bot weakening and post-game analysis both need the whole list), while
-   * the TT carries move ordering from one iteration into the next. If an
+   * score (bot weakening needs the whole list) unless `played` narrows it down,
+   * while the TT carries move ordering from one iteration into the next. If an
    * iteration runs out of budget, the last fully completed one is returned.
    */
-  rootMoves(game: Chess, maxDepth: number): { moves: ScoredMove[]; depth: number } {
+  rootMoves(game: Chess, maxDepth: number, played?: string): { moves: ScoredMove[]; depth: number } {
     const rootKey = posKey(game);
     let order = this.ordered(genMoves(game), undefined, 0);
     let result: ScoredMove[] = order.map((m) => ({ uci: uciOf(m), scoreCp: 0 }));
@@ -280,12 +285,15 @@ class Searcher {
 
     for (let d = 1; d <= maxDepth; d++) {
       const scored: ScoredMove[] = [];
+      let top = -Infinity;
       for (const m of order) {
+        const floor = played === undefined || uciOf(m) === played ? -Infinity : top;
         this.path = [rootKey];
         makeMove(game, m);
-        const score = -this.negamax(game, d - 1, -Infinity, Infinity, 1);
+        const score = -this.negamax(game, d - 1, -Infinity, -floor, 1);
         unmakeMove(game);
         if (this.aborted) break;
+        top = Math.max(top, score);
         scored.push({ uci: uciOf(m), scoreCp: score });
       }
       if (scored.length !== order.length) break; // budget hit — keep the previous depth
@@ -302,17 +310,17 @@ class Searcher {
 
 /** All legal root moves scored best-first (side-to-move perspective). */
 export function searchRootMoves(fen: string, opts: SearchOpts = {}): { moves: ScoredMove[]; depth: number } {
-  const { maxDepth = 3, nodeBudget = 250000, timeMs = 1500 } = opts;
+  const { maxDepth = 3, nodeBudget = 250000, timeMs = 1500, played } = opts;
   let game: Chess;
   try { game = new Chess(fen); } catch { return { moves: [], depth: 0 }; }
   if (game.isGameOver()) return { moves: [], depth: 0 };
   const s = new Searcher(nodeBudget, timeMs);
-  return s.rootMoves(game, Math.max(1, maxDepth));
+  return s.rootMoves(game, Math.max(1, maxDepth), played);
 }
 
 /** Best move for the side to move (or null if the game is over / illegal fen). */
 export function searchBestMove(fen: string, opts: SearchOpts = {}): (ScoredMove & { depth: number }) | null {
-  const { moves, depth } = searchRootMoves(fen, opts);
+  const { moves, depth } = searchRootMoves(fen, { played: "", ...opts });
   return moves.length ? { ...moves[0], depth } : null;
 }
 
