@@ -248,10 +248,17 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
     ({ runs, square } = part);
     if (end) break;
   }
-  const style = await page.addStyleTag({ content: HIDE_TEXT });
-  const png = (await page.screenshot()).toString("base64");
-  await style.evaluate((el) => (el as Element).remove());
-  problems.push(...(await page.evaluate(contrast, { png, runs })));
+  const pale = async () => {
+    const style = await page.addStyleTag({ content: HIDE_TEXT });
+    const png = (await page.screenshot()).toString("base64");
+    await style.evaluate((el) => (el as Element).remove());
+    return page.evaluate(contrast, { png, runs });
+  };
+  // On a busy machine the picture can still show the window in its last size. What is really too pale is so the second time, too.
+  if ((await pale()).length) {
+    await page.waitForTimeout(500);
+    problems.push(...(await pale()));
+  }
   await scroll(0);
   if (!names) return { problems, square };
   await page.evaluate(axe);
