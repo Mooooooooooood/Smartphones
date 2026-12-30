@@ -85,7 +85,7 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
                     <span className="block">{i.label}</span>
                     {i.desc ? <span className="block text-soft">{i.desc}</span> : null}
                   </span>
-                  <span className={`flex items-center gap-1 ${i.kind === "consumable" ? "flex-col items-end big:w-full" : ""}`}>
+                  <span className={`flex items-center gap-1 ${i.kind === "consumable" ? "flex-col items-end big:w-full" : i.kind === "title" ? "big:w-full big:justify-end" : ""}`}>
                     {i.kind !== "consumable" && mine(i) ? (
                       <span className="flex min-h-8 items-center gap-1 text-good"><Sign name="check" />{using[i.kind] === i.refId ? "In use" : "Yours"}</span>
                     ) : (

@@ -35,12 +35,12 @@ export default function Rivals() {
       </section>
       <div className="wide:mt-3">
         <section className="box p-3">
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-x-3 big:flex-wrap">
+            <div className="min-w-0 flex-1 big:basis-full">
               <h2 className="text-m">{rival.name}</h2>
               <p className="text-soft">{rival.level}, strength {rival.rating}</p>
             </div>
-            <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><Count icon="coin" what={`+${MATCH_COINS.win} coins`}>+{MATCH_COINS.win}</Count></p>
+            <p className="grid justify-items-end big:justify-items-start"><span>+{rival.xpReward} XP</span><Count icon="coin" what={`+${MATCH_COINS.win} coins`}>+{MATCH_COINS.win}</Count></p>
           </div>
           <p className="mt-1">{!rival.coach ? "No warnings here, and no way back." : warned ? "Bea warns you, and moves can be taken back." : "Moves can be taken back here."}</p>
         </section>

@@ -112,7 +112,7 @@ export default function ProfileScreen() {
         <p role="status" className="mt-1 min-h-11 text-soft"><span className="text-cream">The {hero.title}. </span>{hero.unlocked ? hero.tagline : `${hero.hint}${hero.target > 1 ? ` ${hero.current} of ${hero.target}.` : ""}`}</p>
 
         <h2 id="badges" className="mt-4 flex items-baseline justify-between text-m">Badges<span className="text-s font-s text-soft">{badges.filter((b) => b.unlocked).length} of {badges.length}</span></h2>
-        <ul className="mt-1 grid grid-cols-4 gap-1" aria-labelledby="badges">
+        <ul className="mt-1 grid grid-cols-4 gap-1 big:grid-cols-2" aria-labelledby="badges">
           {badges.map((b) => (
             <li key={b.id} className="grid">
               <button type="button" aria-pressed={b.id === badge?.id} className={`box grid min-h-20 justify-items-center content-center gap-1 py-2 ${waits(b) ? "box-gold box-raised" : ""} ${b.id === badge?.id ? "[--edge:#fff]" : ""}`} onClick={() => { fx.tap(); tapBadge(b); }}>
