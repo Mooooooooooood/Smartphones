@@ -66,7 +66,7 @@ jobs:
   iphone:
     name: The app on four devices in Apple's Simulator, and without a network
     runs-on: xcode-27 # GitHub lends one of these at a time and drops whoever waits 15 minutes, so every device takes its turn on the same Mac
-    timeout-minutes: 140 # each device has a limit of its own, because a job that runs out of time loses its log and all pictures
+    timeout-minutes: 170 # every device ends by its own clock (LIMIT), because a job that runs out of time loses its log and all pictures
     concurrency:
       group: iphone-${{ github.ref }}
       cancel-in-progress: false # an hour's work: a newer version waits until it is done
@@ -80,11 +80,12 @@ jobs:
       - run: npm run cap:sync -- ios
         id: ready
       - name: Smallest iPhone
-        run: npm run check:iphone -- smallest offline
+        run: LIMIT=48 npm run check:iphone -- smallest offline
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        timeout-minutes: 50
+        timeout-minutes: 55
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 8
         with:
           name: Smallest iPhone
           path: |
@@ -92,11 +93,12 @@ jobs:
             !iphone-output/**/*.xcresult
           retention-days: 30
       - name: Largest iPhone
-        run: npm run check:iphone -- largest offline
+        run: LIMIT=33 npm run check:iphone -- largest offline
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        timeout-minutes: 35
+        timeout-minutes: 38
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 8
         with:
           name: Largest iPhone
           path: |
@@ -104,11 +106,12 @@ jobs:
             !iphone-output/**/*.xcresult
           retention-days: 30
       - name: Folding iPhone
-        run: npm run check:iphone -- folding
+        run: LIMIT=20 npm run check:iphone -- folding
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 24
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 8
         with:
           name: Folding iPhone
           path: |
@@ -116,11 +119,12 @@ jobs:
             !iphone-output/**/*.xcresult
           retention-days: 30
       - name: Large iPad
-        run: npm run check:iphone -- iPad
+        run: LIMIT=20 npm run check:iphone -- iPad
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 24
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 8
         with:
           name: Large iPad
           path: |

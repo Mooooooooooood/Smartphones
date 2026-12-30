@@ -2,22 +2,32 @@
 //   npm run check:iphone                       all four, like a newcomer
 //   npm run check:iphone -- smallest folding   only these
 //   npm run check:iphone -- offline            the first two, and a second time while no web address can be reached (asks for the Mac's password)
-// Needs macOS with Xcode, no Apple account. Pictures and messages land in iphone-output/.
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+// Needs macOS with Xcode, no Apple account. Pictures and messages land in iphone-output/. LIMIT=45 ends it after 45 minutes at the latest.
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 
 const words = process.argv.slice(2), offline = words.includes("offline"), MINUTES = 60_000;
 const OUT = "iphone-output", BUILD = "ios/DerivedData", PROJECT = ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-derivedDataPath", BUILD];
-const get = (...cmd) => execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8", maxBuffer: 1 << 28, timeout: 8 * MINUTES }).trim();
-const show = (...cmd) => spawnSync(cmd[0], cmd.slice(1), { stdio: "inherit", timeout: 14 * MINUTES }).status === 0;
+const APP = "app.pawnquest", OURS = "pawnquest-"; // how the devices of this script are called
 const began = Date.now(), clock = () => `${Math.round((Date.now() - began) / 1000)} s`;
+// Whoever kills this script from outside loses its evidence and leaves a Simulator behind that takes the Mac's time from all that follows. So it keeps to a limit of its own.
+const end = began + (Number(process.env.LIMIT) || 180) * MINUTES, left = (most) => Math.max(MINUTES / 3, Math.min(most * MINUTES, end - Date.now()));
+const get = (...cmd) => execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8", maxBuffer: 1 << 28, timeout: left(8) }).trim();
+/** For pipes: stopping bash wouldn't stop what runs in them, so the alarm goes off in the program itself. */
+const within = (most) => `perl -e 'alarm shift; exec @ARGV' ${Math.ceil(left(most) / 1000)}`;
+const show = (script) => spawnSync("bash", ["-c", `set -o pipefail; ${script}`], { stdio: "inherit" }).status === 0;
 const sim = (...args) => get("xcrun", "simctl", ...args);
 const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const files = (dir) => readdirSync(dir, { recursive: true }).map((f) => join(dir, String(f)));
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
+for (const old of Object.values(JSON.parse(sim("list", "-j", "devices")).devices).flat().filter((d) => d.name.startsWith(OURS))) {
+  spawnSync("xcrun", ["simctl", "shutdown", old.udid]);
+  sim("delete", old.udid);
+}
 console.log(get("xcodebuild", "-version"));
 
 // ---- Which devices ----
@@ -35,7 +45,7 @@ const missing = devices.filter(([, type]) => !type).map(([role]) => role);
 if (missing.length) throw new Error(`Not on this Mac: ${missing.join(", ")}.`);
 
 // ---- Build once ----
-if (!show("bash", "-c", `set -o pipefail; xcodebuild build-for-testing ${PROJECT.join(" ")} -destination 'generic/platform=iOS Simulator' 2>&1 | tee ${OUT}/build.txt | grep -E ": (error|warning): |[*][*] .* [*][*]" | tail -40`)) {
+if (!show(`${within(14)} xcodebuild build-for-testing ${PROJECT.join(" ")} -destination 'generic/platform=iOS Simulator' 2>&1 | tee ${OUT}/build.txt | grep -E ": (error|warning): |[*][*] .* [*][*]" | tail -40`)) {
   console.log(get("tail", "-60", `${OUT}/build.txt`));
   process.exit(1);
 }
@@ -67,9 +77,10 @@ const attempt = (what, job) => { try { return job(); } catch (e) { console.log(`
 
 /** Plays one test of ios/App/Tests on a running device and keeps what it saw. Says whether it passed. */
 function play(test, id, dir) {
+  if (end - Date.now() < 3 * MINUTES) return console.log(`${test}: NOT RUN, no time left after ${clock()}`), false;
   const result = `${dir}/${test}.xcresult`, log = `${dir}/${test}.txt`;
   // After a failure Xcode would gather its own diagnostics, which takes longer than all the rest.
-  const good = show("bash", "-c", `set -o pipefail; xcodebuild test-without-building ${PROJECT.join(" ")} -destination id=${id} -only-testing:Tests/PlayTests/${test} -resultBundlePath ${result} -collect-test-diagnostics never -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee ${log} | grep -E "error:|Test Case|Executed|AUDIT|Reduce Motion|TEST" | grep -v "^ *t = "`);
+  const good = show(`${within(14)} xcodebuild test-without-building ${PROJECT.join(" ")} -destination id=${id} -only-testing:Tests/PlayTests/${test} -resultBundlePath ${result} -collect-test-diagnostics never -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee ${log} | grep -E "error:|Test Case|Executed|AUDIT|Reduce Motion|TEST" | grep -v "^ *t = "`);
   console.log(`${test}: ${good ? "passed" : "FAILED"}, after ${clock()}`);
   attempt("the slowest steps", () => {
     const lines = readFileSync(log, "utf8").split("\n"), steps = lines.map((l) => /^ +t = +([\d.]+)s +(.*)/.exec(l)).filter(Boolean).map(([, at, what]) => ({ at: Number(at), what }));
@@ -77,6 +88,7 @@ function play(test, id, dir) {
     console.log(slow.map((s) => `  ${s.took.toFixed(1)} s at ${s.at} s: ${s.what}`).join("\n"));
     if (!good) console.log(lines.slice(-50).join("\n"));
   });
+  if (!good) attempt("a last picture", () => sim("io", id, "screenshot", `${dir}/${test}-where-it-ended.png`));
   // Pictures by their own names, and whatever the page wrote to its console.
   attempt("pictures", () => {
     get("xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", `${dir}/raw-${test}`);
@@ -90,14 +102,27 @@ function play(test, id, dir) {
   return good;
 }
 
+/** The Simulator sometimes gives the test program no answer for minutes. That says nothing about the app, so the test may start again, once, and the log says so. */
+function playOrRepeat(test, id, dir) {
+  if (play(test, id, dir)) return true;
+  if (!existsSync(`${dir}/${test}.txt`) || !/Timed out while evaluating UI query|exceeded execution time allowance/.test(readFileSync(`${dir}/${test}.txt`, "utf8"))) return false;
+  console.log(`REPEATED: during ${test} the Simulator stopped answering. Once more from the start, with the app freshly installed.`);
+  for (const f of [`${test}.txt`, `${test}.xcresult`]) if (existsSync(`${dir}/${f}`)) renameSync(`${dir}/${f}`, `${dir}/stalled-${f}`);
+  spawnSync("xcrun", ["simctl", "uninstall", id, APP]);
+  return play(test, id, dir);
+}
+
 /** One device from the first start to the last picture. Says whether everything on it went well. */
 function visit([role, type]) {
   const name = type.name.replace(/[^\w]+/g, "-").replace(/-$/, "").toLowerCase(), dir = `${OUT}/${name}`;
   console.log(`\n=== ${role}: ${type.name}, ${type.runtime.name}, after ${clock()} ===`);
   mkdirSync(dir);
-  const id = sim("create", name, type.identifier, type.runtime.identifier);
+  const id = sim("create", OURS + name, type.identifier, type.runtime.identifier);
   sim("boot", id);
   sim("bootstatus", id, "-b");
+  // A new device tidies up for minutes after its first start, and whatever is asked of it meanwhile may hang.
+  for (let n = 0; n < 24 && loadavg()[0] > 2 * availableParallelism(); n++) wait(10_000);
+  console.log(`ready after ${clock()}, load ${loadavg()[0].toFixed(1)} on ${availableParallelism()} processors`);
   sim("status_bar", id, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4");
   // Before every tap a test waits until nothing moves any more, and on Home something always does. So the tests see the calm version.
   const calm = (on) => sim("spawn", id, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", String(on));
@@ -105,29 +130,36 @@ function visit([role, type]) {
   attempt("its size", () => {
     sim("io", id, "screenshot", `${dir}/before.png`);
     const png = readFileSync(`${dir}/before.png`);
-    console.log(`started after ${clock()}, screen ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
+    console.log(`its screen: ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
   });
-  const results = [play("testFirstVisit", id, dir)];
+  const results = [];
   if (offline) {
-    sim("uninstall", id, "app.pawnquest"); // nothing may be left from the visit with a network
-    results.push(withoutNetwork(() => play("testOffline", id, dir)));
+    results.push(withoutNetwork(() => playOrRepeat("testOffline", id, dir))); // first, so that nothing is left from a visit with a network
+    spawnSync("xcrun", ["simctl", "uninstall", id, APP]);
   }
-
-  // The first seconds after a tap on the icon, one picture after the other, with everything that moves.
-  if (role === "smallest iPhone") attempt("pictures of the start", () => {
-    calm(false);
-    spawnSync("xcrun", ["simctl", "terminate", id, "app.pawnquest"]); // says no when it isn't running
-    sim("launch", id, "app.pawnquest");
-    for (let n = 0, from = Date.now(); n < 10; n++) { sim("io", id, "screenshot", `${dir}/start-${n}-${Date.now() - from}ms.png`); wait(100); }
-    sim("ui", id, "content_size", "accessibility-extra-extra-extra-large");
-    sim("terminate", id, "app.pawnquest");
-    sim("launch", id, "app.pawnquest");
-    wait(4000);
-    sim("io", id, "screenshot", `${dir}/largest-text.png`);
-    sim("ui", id, "content_size", "large");
-    calm(true);
-  });
-  if (role === "smallest iPhone") results.push(play("testAudit", id, dir));
+  results.push(playOrRepeat("testFirstVisit", id, dir));
+  if (role === "smallest iPhone") {
+    results.push(playOrRepeat("testAudit", id, dir));
+    const restart = () => { spawnSync("xcrun", ["simctl", "terminate", id, APP]); spawn("xcrun", ["simctl", "launch", id, APP]); }; // doesn't wait for the app
+    attempt("pictures of the start", () => {
+      restart();
+      for (let n = 0, from = Date.now(); n < 8 && Date.now() - from < MINUTES / 2; n++) sim("io", id, "screenshot", `${dir}/start-${n}-${Date.now() - from}ms.png`);
+    });
+    attempt("the largest text", () => {
+      sim("ui", id, "content_size", "accessibility-extra-extra-extra-large");
+      restart();
+      wait(20_000);
+      sim("io", id, "screenshot", `${dir}/largest-text.png`);
+      sim("ui", id, "content_size", "large");
+    });
+    // Last of all, because it may keep the Mac busy: what the moving picture of Home costs without a graphics chip.
+    for (const still of [true, false]) attempt("the cost of Home", () => {
+      calm(still);
+      restart();
+      wait(20_000);
+      console.log(`Home ${still ? "in the calm version" : "with all its motion"}, processor time in per cent of one core:\n${get("bash", "-c", "top -l 2 -s 10 -n 6 -o cpu -stats command,cpu | tail -6")}`);
+    });
+  }
   sim("shutdown", id);
   sim("delete", id);
   return results.every(Boolean);
