@@ -373,6 +373,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
     .note { padding-block: 6px; }
     .note > .evenly { margin-top: 8px; }
     .note .btn { min-height: calc(48px - 2 * var(--px)); }
+    [data-font="plain"] .note { padding-block: 4px; }
+    [data-font="plain"] .note > .evenly { margin-top: 6px; }
   }
   /* Here the king is 17px taller than his square. His crown stands in front of the bubble, but not in front of its words. */
   @media (min-width: 360px) and (max-width: 599px) and (max-height: 700px) { .stage-band .bubble { margin-bottom: 14px; } }
