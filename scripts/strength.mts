@@ -10,16 +10,10 @@ import { promisify } from "node:util";
 import { Chess } from "chess.js";
 import { OPPONENTS } from "@/content/opponents";
 import { chooseOpponentMove } from "@/domain/chess/bot";
+import { dice } from "./dice.mts";
 import { start } from "./stockfish.mts";
 
 const arg = (name: string) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
-/** Mulberry32: a tiny seeded random generator. */
-const dice = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-};
 
 /** The points of the first of two players, game by game. A player is a rival's id or a strength for Stockfish. */
 async function series([first, second]: string[], games: number, seed: number) {

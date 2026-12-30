@@ -85,6 +85,7 @@ npm run check:board                       # touch, mouse and keyboard on the boa
 npm run check:voice                       # lessons, a puzzle and a whole match by names alone, the way a screen reader finds them
 npm run check:perf                        # timings with the processor slowed to a quarter; run it alone
 npm run check:answers                     # Stockfish 16 looks at every puzzle and every move the app teaches
+npm run check:advice                      # and at the advice the Game Review gives after 48 games
 npm run check:iphone                      # on a Mac with Xcode 27: the app on four devices in the Simulator
 ```
 Most take about a minute, and GitHub runs all of them on every pull request. By hand, after a change

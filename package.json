@@ -41,6 +41,7 @@
     "check:voice": "tsx scripts/voiceCheck.mts",
     "check:journey": "tsx scripts/journeyCheck.mts",
     "check:answers": "tsx scripts/answersCheck.mts",
+    "check:advice": "tsx scripts/adviceCheck.mts",
     "check:iphone": "node scripts/iphone.mjs",
     "check:perf": "tsx scripts/perfCheck.mts --moves 5",
     "shots": "tsx scripts/storeShots.mts",

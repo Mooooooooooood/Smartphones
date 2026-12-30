@@ -6,7 +6,7 @@
  */
 import { evaluatePosition, MATE_SCORE } from "../src/domain/chess/eval.ts";
 import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts } from "../src/domain/chess/search.ts";
-import { analyzeGame as analyze, behind, keyMoments, price, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
+import { analyzeGame as analyze, behind, keyMoments, price, REVIEW, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
 import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { LOST_GAME, SAMPLE_GAME } from "./sampleGame.mts";
@@ -128,7 +128,7 @@ ok("promoting to a knight instead of a queen is not called best", under.perMove[
   const now = Date.now;
   work = 0;
   Date.now = () => work * 0.045;
-  const slow = await analyze(uci, { depth: 3, timeMs: 450 });
+  const slow = await analyze(uci, REVIEW);
   Date.now = now;
   board._makeMove = makeMove;
   const others = slow.perMove.filter((m, i) => m.classification !== full.perMove[i].classification || m.bestUci !== full.perMove[i].bestUci);

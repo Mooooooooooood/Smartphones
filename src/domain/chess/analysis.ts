@@ -40,6 +40,9 @@ export interface AnalyzeOpts {
   startFen?: string;
 }
 
+/** How the app reviews a game: at most 450 ms for each side's move, so 30 moves take under 30 s on any phone. */
+export const REVIEW = { depth: 3, timeMs: 450 };
+
 function classify(cpLoss: number, isBest: boolean): MoveQuality {
   if (isBest || cpLoss < 10) return "best";
   if (cpLoss < 50) return "good";

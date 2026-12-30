@@ -7,7 +7,7 @@ import type { MatchRow } from "@/data/db";
 import { loadMatch } from "@/data/matchRepository";
 import { nameOf } from "@/content/guides";
 import { opponentById } from "@/content/opponents";
-import { behind, keyMoments, price, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
+import { behind, keyMoments, price, REVIEW, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
 import { createEngine } from "@/domain/chess/engineClient";
 import { boardOf } from "@/domain/chess/men";
 import { buildReplay, describe, frameUci, moveInWords, type ReplayFrame } from "@/domain/chess/replay";
@@ -58,9 +58,8 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
   const [shown, setShown] = useState(false);
   const [said, setSaid] = useState(""); // about the last try
 
-  // At most 450 ms for each side's move: 30 moves take under 30 s on any phone.
   useEffect(() => {
-    void engine.run("review", frames.slice(1).map(frameUci), { depth: 3, timeMs: 450 }, setChecked).then(setAnalysis);
+    void engine.run("review", frames.slice(1).map(frameUci), REVIEW, setChecked).then(setAnalysis);
     return engine.close;
   }, [engine, frames]);
 
