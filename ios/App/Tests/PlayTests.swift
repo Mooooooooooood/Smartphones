@@ -191,8 +191,14 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
         if tabs.contains(name) { return finger(thing) }
         guard thing.frame.midY > app.frame.maxY else { return thing.tap() }
-        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { app.swipeUp() } // Export lies at the end of a long sheet
+        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { pull(at: thing.frame.minX) } // Export lies at the end of a long sheet
         finger(thing)
+    }
+
+    /// Pulls a page up, at its left edge. In the middle the finger can lie on a slider, and then iOS moves the slider and not the page.
+    private func pull(at x: CGFloat) {
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.7)).withOffset(CGVector(dx: x - app.frame.minX, dy: 0))
+        low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -0.5 * app.frame.height)))
     }
 
     /// The five below every page. On a page that is scrolled, XCTest finds no place to tap on them, so this taps where a finger would.
