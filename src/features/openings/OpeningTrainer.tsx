@@ -7,6 +7,7 @@ import { CAST } from "@/content/guides";
 import { useProfileStore } from "@/state/profileStore";
 import { isOpeningLearned, markOpeningLearned } from "@/lib/openingProgress";
 import { recordOpeningRep } from "@/lib/openingReview";
+import { offBook } from "@/domain/training/offBook";
 import { fx } from "@/lib/feedback";
 import { useOnClient } from "@/lib/onClient";
 import { Icon } from "@/components/ui/art";
@@ -33,8 +34,8 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
   const [path, setPath] = useState<OpeningNode[]>([]);
   const [misses, setMisses] = useState(0);
   const [asked, setAsked] = useState(0); // 1: which piece, 2: and where to
-  const [wrong, setWrong] = useState(false);
-  const [clean, setClean] = useState(true);
+  const [wrong, setWrong] = useState(""); // why the last move isn't the one
+  const [clean, setClean] = useState(true); // no slip and no hint
   const [first] = useState(() => !isOpeningLearned(opening.id));
 
   const game = new Chess();
@@ -53,7 +54,7 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
     setPath([...path, node]);
     setMisses(0);
     setAsked(0);
-    setWrong(false);
+    setWrong("");
   }
   // The reply from the book: the same one as in the round before, otherwise any.
   useEffect(() => {
@@ -64,11 +65,11 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
   }, [path.length]);
   useEffect(() => {
     if (!done || shown) return;
-    recordOpeningRep(opening.id, clean);
-    if (markOpeningLearned(opening.id)) {
+    if (clean || !first) recordOpeningRep(opening.id, clean);
+    if (clean && markOpeningLearned(opening.id)) {
       fx.chest();
       void useProfileStore.getState().addCoins(REWARD);
-    } else fx.win();
+    } else (clean ? fx.win : fx.correct)();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the line is played out
   }, [done]);
 
@@ -80,7 +81,7 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
       return true;
     }
     fx.wrong();
-    setWrong(true);
+    setWrong(offBook(opening, path, from + to + (promotion ?? "")));
     setMisses(misses + 1);
     setClean(false);
     return false;
@@ -88,6 +89,7 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
 
   const lines = variationCount(opening);
   const another = OPENINGS.find((o) => !isOpeningLearned(o.id) && o.id !== opening.id);
+  const once = <Button key="once" tone={clean ? "quiet" : "gold"} small={clean} onClick={() => onAgain(clean ? null : path)}>{clean && lines > 1 ? "Play another line" : "Once more"}</Button>;
   return (
     <Stage
       bar={
@@ -109,21 +111,21 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
           <Note
             tone="good"
             title="Line complete"
-            action={<>
+            action={!clean ? once : <>
               {another ? <LinkButton tone="gold" href={`/openings/${another.id}`} aria-label={`Next opening: ${another.name}`}>Next opening</LinkButton> : <LinkButton tone="gold" href="/play">Try it in a match</LinkButton>}
-              <Button small onClick={() => onAgain(null)}>{lines > 1 ? "Play another line" : "Once more"}</Button>
+              {once}
             </>}
           >
             <span className="flex flex-wrap items-center gap-x-3">
-              {clean ? "Not one wrong move." : "It comes back tomorrow."}
-              {first ? <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{REWARD}</span> : null}
+              {clean ? "Not one wrong move." : first ? "Once without a slip or a hint, and it is yours." : "It comes back tomorrow."}
+              {clean && first ? <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{REWARD}</span> : null}
             </span>
           </Note>
         )
       ) : (
         <>
-          {wrong ? <Note tone="bad" title="Not the plan here">{misses > 1 ? "The lit piece makes the move." : "Read the plan above once more, then try again."}</Note> : <Caption className="w-full">{shown ? "Follow the lights." : "From memory. Which move fits the plan?"}{path.length ? <Moves history={path} /> : null}</Caption>}
-          {shown ? null : <Button small aria-disabled={!mine} onClick={() => mine && setAsked(asked + 1)}><Icon name="bulb" size={12} />{asked ? "Show me the square" : "Hint"}</Button>}
+          {wrong ? <Note tone="bad" title={shown || !help ? "Not the plan here" : help > 1 ? "Go to the ring" : "Try the lit piece"}>{wrong}</Note> : <Caption className="w-full">{shown ? "Follow the lights." : "From memory. Which move fits the plan?"}{path.length ? <Moves history={path} /> : null}</Caption>}
+          {shown ? null : <Button small aria-disabled={!mine} onClick={() => { if (mine) { setAsked(asked + 1); setClean(false); } }}><Icon name="bulb" size={12} />{asked ? "Show me the square" : "Hint"}</Button>}
         </>
       )}
     </Stage>

@@ -38,7 +38,7 @@ export default function OpeningsList() {
                 title={o.name}
                 right={due.includes(o.id) ? <span className="flex items-center gap-1 text-gold"><Sign name="again" />Fading</span> : learned[o.id] ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Learned</span> : undefined}
               >
-                You play {o.side === "white" ? "White" : "Black"}{lines > 1 ? `, ${lines} lines` : ""}
+                You play {o.side === "white" ? "White" : "Black"}{lines > 1 ? `, ${lines} ways to go on` : ""}
               </Row>
             </li>
           );

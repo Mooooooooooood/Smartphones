@@ -44,7 +44,7 @@ export default function Onboarding() {
           <div className="box box-paper p-3">
             <div className="flex items-start gap-3">
               <span className="box box-paper overflow-hidden bg-[#bfe3ff]"><Face sheet="cast" row={0} mood="happy" /></span>
-              <p className="flex-1 min-[600px]:text-m min-[600px]:font-m">Hello, I&apos;m Pip. I&apos;ll teach you chess from the very first square. What&apos;s your name?</p>
+              <p className="flex-1 min-[600px]:text-m min-[600px]:font-m">Hello, I&apos;m Pip. I&apos;m learning chess, too. We start at the very first square. What&apos;s your name?</p>
             </div>
             <input value={name} maxLength={14} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Hero name" autoComplete="off" className="box mt-3 block min-h-12 w-[calc(100%-2*var(--px))] bg-white px-3 text-m text-ink placeholder:text-[#7a6a72]" />
           </div>
