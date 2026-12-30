@@ -120,7 +120,9 @@ export async function playLine(page: Page, { lines: [line], side }: Opening, end
   for (const [i, { san }] of line.entries()) {
     const move = game.move(san);
     if ((move.color === "w") === (side === "white")) await play(page, move.from + move.to);
-    await (i + 1 < line.length ? page.locator(`.board[aria-label*="move ${i + 1}."]`) : page.getByText(end, { exact: true })).waitFor();
+    // "Or later": on a busy machine the reply can stand on the board before anyone looks.
+    if (i + 1 < line.length) await page.waitForFunction((n) => Number(document.querySelector(".board")?.getAttribute("aria-label")?.match(/move (\d+)\./)?.[1]) >= n, i + 1);
+    else await page.getByText(end, { exact: true }).waitFor();
   }
 }
 /** A new opening is played along the lights first and then from memory. */
