@@ -13,9 +13,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright";
 import { OPENINGS } from "@/content/openings";
-import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
+import { loadPuzzles } from "@/content/puzzles";
+import { climbSet } from "@/domain/training/ladder";
 import { launch, returningPlayer, serveOut } from "./browser.mts";
-import { play, playLesson, resign, startMatch } from "./uiStates.mts";
+import { play, solve, playLesson, resign, startMatch } from "./uiStates.mts";
 
 const report: string[] = [];
 let failed = 0;
@@ -110,16 +111,14 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
   await step("the open tab goes on to the Academy and finishes lesson 1", async () => {
     await nav("Academy");
     await page.locator('a[href^="/academy/coordinates"]').first().click();
-    await page.getByText("Every square has a name").waitFor();
+    await page.getByRole("heading", { name: "Every square has a name" }).waitFor();
     await playLesson(page, "coordinates");
     await page.getByText(/Lesson mastered|earned/).first().waitFor();
   });
   await step("a puzzle", async () => {
     await page.goto("/puzzles?climb=1");
     await board();
-    const rated = await page.getByText(/^Difficulty \d+$/).innerText();
-    const puzzle = BEGINNER_PUZZLES.find((p) => rated === `Difficulty ${p.rating}`)!;
-    await play(page, puzzle.correctUci);
+    await solve(page, climbSet((await loadPuzzles()).puzzles, 400, {})[0].line); // the same first one for every newcomer
     await page.getByText(/^Solved/).waitFor();
   });
   await step("a match with a hint and a reply from the engine", async () => {

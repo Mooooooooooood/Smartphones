@@ -1,56 +1,57 @@
 /**
- * Lightweight Leitner spaced-repetition for the Smart Review queue. Pure +
- * testable. A "missed" puzzle (attempted but never solved) enters review; each
- * correct review promotes it to a higher box (longer interval), each miss resets
- * it to box 0. Items are due when `dueAt <= now`.
+ * What comes back, and when. A missed puzzle and a learned skill each have a card in one of five boxes: a clean review
+ * moves it one box on, a miss puts it back into the first. Days are calendar days, so what was missed in the evening is
+ * back in the morning.
  */
 export interface ReviewCard {
   id: string;
   box: number;
   dueAt: number;
+  /** The highest box so far. Left out when it is the current one. */
+  best?: number;
 }
 
-const DAY_MS = 86_400_000;
-/** Days until an item in each box resurfaces. A fresh card surfaces immediately
- *  (see newCard); after a review the box interval applies. */
-export const BOX_DAYS = [1, 2, 4, 8, 16];
-export const MAX_BOX = BOX_DAYS.length - 1;
+/** How many days a card rests in each box. */
+export const BOX_DAYS = [1, 3, 7, 21, 60];
+/** Cards of skills learned in the Academy: this, and the id of the lesson. */
+export const SKILL = "skill:";
 
-export function newCard(id: string, now: number = Date.now()): ReviewCard {
-  return { id, box: 0, dueAt: now };
+const inDays = (now: number, days: number) => {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+};
+
+export const newCard = (id: string, now: number = Date.now()): ReviewCard => ({ id, box: 0, dueAt: inDays(now, BOX_DAYS[0]) });
+
+export function review(card: ReviewCard, clean: boolean, now: number = Date.now()): ReviewCard {
+  if (clean && !isDue(card, now)) return card; // remembering it five minutes later proves nothing
+  const box = clean ? Math.min(card.box + 1, BOX_DAYS.length - 1) : 0;
+  const best = Math.max(card.best ?? 0, card.box, box);
+  return { id: card.id, box, dueAt: inDays(now, BOX_DAYS[box]), ...(best > box ? { best } : {}) };
 }
 
-/** Apply a review result: promote on correct, reset on miss; recompute due date. */
-export function review(card: ReviewCard, correct: boolean, now: number = Date.now()): ReviewCard {
-  const box = correct ? Math.min(card.box + 1, MAX_BOX) : 0;
-  return { id: card.id, box, dueAt: now + BOX_DAYS[box] * DAY_MS };
+export const isDue = (card: ReviewCard, now: number = Date.now()) => card.dueAt <= now;
+
+type Cards = Record<string, ReviewCard>;
+const isSkill = (id: string) => id.startsWith(SKILL);
+
+/** The cards that are due, the longest waiting first; then puzzles missed before there were cards. */
+export function dueIds(cards: Cards, attempted: Record<string, unknown>, solved: Record<string, unknown>, now: number = Date.now(), kind = ""): string[] {
+  const due = Object.values(cards).filter((c) => isSkill(c.id) === (kind === SKILL) && isDue(c, now)).sort((a, b) => a.dueAt - b.dueAt);
+  return [...due.map((c) => c.id), ...(kind ? [] : Object.keys(attempted).filter((id) => !solved[id] && !cards[id]))];
 }
 
-export function isDue(card: ReviewCard, now: number = Date.now()): boolean {
-  return card.dueAt <= now;
+/** When the next puzzle card is due, or null. */
+export function nextDue(cards: Cards, now: number = Date.now()): number | null {
+  const later = Object.values(cards).filter((c) => !isSkill(c.id) && !isDue(c, now)).map((c) => c.dueAt);
+  return later.length ? Math.min(...later) : null;
 }
 
-/** Puzzles attempted but never solved — the raw "got it wrong" set. */
-export function missedPuzzleIds(
-  attempted: Record<string, unknown>,
-  solved: Record<string, unknown>,
-): string[] {
-  return Object.keys(attempted).filter((id) => !solved[id]);
-}
-
-/**
- * The review queue: missed puzzles whose card is due (or has no card yet, so it
- * surfaces immediately). Sorted soonest-due first.
- */
-export function dueReviewIds(
-  missed: string[],
-  cards: Record<string, ReviewCard>,
-  now: number = Date.now(),
-): string[] {
-  return missed
-    .filter((id) => {
-      const c = cards[id];
-      return !c || isDue(c, now);
-    })
-    .sort((a, b) => (cards[a]?.dueAt ?? 0) - (cards[b]?.dueAt ?? 0));
+/** What stands on the map for a lesson. It grows with the reviews and never falls. */
+export const STAGES = ["", "Camp", "Hut", "House", "Tower"];
+export function stageOf(done: boolean, card: ReviewCard | undefined): number {
+  if (!done) return 0;
+  if (!card) return 1;
+  const best = Math.max(card.box, card.best ?? 0);
+  return best >= 4 ? 4 : best >= 2 ? 3 : 2;
 }

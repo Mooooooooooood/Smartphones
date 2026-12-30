@@ -21,11 +21,14 @@ import {
   saveProfile,
 } from "@/data/profileRepository";
 import { loadPuzzleAttempts, savePuzzleAttempt } from "@/data/puzzleRepository";
+import { loadReviewCards, saveReviewCard } from "@/data/reviewRepository";
 import { loadBossResults, saveBossResult } from "@/data/academyRepository";
 import { loadDailyTraining, saveDailyTraining } from "@/data/dailyRepository";
 import { loadRewardClaims, saveRewardClaim } from "@/data/rewardRepository";
 import { loadMatches, saveMatch } from "@/data/matchRepository";
 import type { BossResultRow, MatchResult, MatchRow } from "@/data/db";
+import type { Puzzle } from "@/content/puzzles";
+import { newCard, review, type ReviewCard } from "@/domain/training/srs";
 
 export interface CompletedLesson {
   stars: number;
@@ -42,14 +45,11 @@ export interface PuzzleResult {
   firstAttempt: boolean;
 }
 
-export interface RecordPuzzleArgs {
-  puzzleId: string;
-  theme: string;
-  puzzleRating: number;
-  correct: boolean;
-  attemptedMove: string;
-  correctMove: string;
-  xpReward: number;
+/** What came of a puzzle: solved or missed, `clean` at the first try without help, and the move that decided it. */
+export interface PuzzleTry {
+  solved: boolean;
+  clean: boolean;
+  move: string;
 }
 
 export interface BossOutcome {
@@ -91,6 +91,8 @@ interface ProfileState {
   bestPuzzleRating: number;
   solvedPuzzleIds: IdSet;
   attemptedPuzzleIds: IdSet;
+  /** When missed puzzles and learned skills come back. */
+  cards: Record<string, ReviewCard>;
 
   // Sprint 5 — boss gates + daily training
   bossCleared: IdSet;
@@ -120,7 +122,8 @@ interface ProfileState {
   /** Record a finished bot match: awards XP, updates play rating, marks daily play. */
   recordMatch: (args: RecordMatchArgs) => Promise<MatchReward>;
   completeLesson: (lessonId: string, xpReward: number, stars: number) => Promise<boolean>;
-  recordPuzzleResult: (args: RecordPuzzleArgs) => Promise<PuzzleResult>;
+  /** The first miss and the solution of a puzzle, each once. */
+  recordPuzzle: (puzzle: Puzzle, how: PuzzleTry) => Promise<PuzzleResult>;
   /** Record a boss attempt. Awards XP only on the first pass. */
   completeBoss: (bossId: string, passed: boolean, score: number, total: number) => Promise<BossOutcome>;
   /** Claim the once-per-day completion bonus. Returns XP awarded (0 if not claimable). */
@@ -142,6 +145,7 @@ interface ProfileState {
 export const MATCH_COINS = { win: 15, draw: 5, loss: 0 };
 /** For a puzzle solved for the first time. */
 export const PUZZLE_COINS = 5;
+export const puzzleXp = ({ rating }: Pick<Puzzle, "rating">) => 10 + Math.round(rating / 40);
 export const FREEZE_ID = "consumable-freeze";
 
 export const useProfileStore = create<ProfileState>((set, get) => {
@@ -190,13 +194,14 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     known = profile?.updatedAt ?? null;
 
     const today = todayKey();
-    const [progress, attempts, bosses, daily, rewards, matches] = await Promise.all([
+    const [progress, attempts, bosses, daily, rewards, matches, cards] = await Promise.all([
       loadLessonProgress(),
       loadPuzzleAttempts(),
       loadBossResults(),
       loadDailyTraining(today),
       loadRewardClaims(),
       loadMatches(),
+      loadReviewCards(),
     ]);
 
     const completed: CompletedMap = {};
@@ -228,6 +233,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       bestPuzzleRating: profile?.bestPuzzleRating ?? profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
       solvedPuzzleIds,
       attemptedPuzzleIds,
+      cards: Object.fromEntries(cards.map((c) => [c.id, c])),
       bossCleared,
       bossResults,
       claimedRewards,
@@ -284,6 +290,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     bestPuzzleRating: DEFAULT_PUZZLE_RATING,
     solvedPuzzleIds: {},
     attemptedPuzzleIds: {},
+    cards: {},
     bossCleared: {},
     bossResults: {},
     daily: null,
@@ -358,50 +365,45 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       return true;
     }),
 
-    recordPuzzleResult: inTurn(async (args) => {
-      const state = get();
-      const ratingBefore = state.puzzleRating;
-      const firstAttempt = !state.attemptedPuzzleIds[args.puzzleId];
-      const firstSolve = args.correct && !state.solvedPuzzleIds[args.puzzleId];
-
-      const ratingAfter = firstAttempt
-        ? nextRating(ratingBefore, args.puzzleRating, args.correct, provisionalK(Object.keys(state.attemptedPuzzleIds).length))
+    recordPuzzle: inTurn(async (puzzle, { solved, clean, move }) => {
+      const s = get();
+      const ratingBefore = s.puzzleRating;
+      const firstAttempt = !s.attemptedPuzzleIds[puzzle.id];
+      const firstSolve = solved && !s.solvedPuzzleIds[puzzle.id];
+      // Only the first try counts, and nobody climbs with a hint.
+      const ratingAfter = firstAttempt && (clean || !solved)
+        ? nextRating(ratingBefore, puzzle.rating, solved, provisionalK(Object.keys(s.attemptedPuzzleIds).length))
         : ratingBefore;
-      const xpAwarded = firstSolve ? args.xpReward : 0;
-
+      const xpAwarded = firstSolve ? puzzleXp(puzzle) : 0;
+      // What didn't go right by itself comes back tomorrow; what did moves on, if it was waiting at all.
+      const old = s.cards[puzzle.id];
+      const card = clean ? old && review(old, true) : review(old ?? newCard(puzzle.id), false);
       const today = todayKey();
-      const newXp = state.xp + xpAwarded;
-      const newStreak = xpAwarded > 0 ? bumpStreak(state.lastActiveDate, state.streak, today) : state.streak;
-      const newLastActive = xpAwarded > 0 ? today : state.lastActiveDate;
 
       set({
-        xp: newXp,
-        coins: state.coins + (firstSolve ? PUZZLE_COINS : 0),
-        streak: newStreak,
-        lastActiveDate: newLastActive,
+        xp: s.xp + xpAwarded,
+        coins: s.coins + (firstSolve ? PUZZLE_COINS : 0),
+        ...(xpAwarded ? { streak: bumpStreak(s.lastActiveDate, s.streak, today), lastActiveDate: today } : {}),
         puzzleRating: ratingAfter,
-        bestPuzzleRating: Math.max(state.bestPuzzleRating, ratingAfter),
-        attemptedPuzzleIds: { ...state.attemptedPuzzleIds, [args.puzzleId]: true },
-        solvedPuzzleIds: args.correct
-          ? { ...state.solvedPuzzleIds, [args.puzzleId]: true }
-          : state.solvedPuzzleIds,
+        bestPuzzleRating: Math.max(s.bestPuzzleRating, ratingAfter),
+        attemptedPuzzleIds: { ...s.attemptedPuzzleIds, [puzzle.id]: true },
+        ...(solved ? { solvedPuzzleIds: { ...s.solvedPuzzleIds, [puzzle.id]: true } } : {}),
+        ...(card ? { cards: { ...s.cards, [puzzle.id]: card } } : {}),
       });
 
       await keep(() => savePuzzleAttempt({
-        puzzleId: args.puzzleId,
-        theme: args.theme,
-        correct: args.correct,
-        attemptedMove: args.attemptedMove,
-        correctMove: args.correctMove,
+        puzzleId: puzzle.id,
+        theme: puzzle.theme,
+        correct: solved,
+        attemptedMove: move,
+        correctMove: puzzle.line[0],
         ratingBefore,
         ratingAfter,
         xpAwarded,
         attemptedAt: Date.now(),
-      }));
+      }), ...(card ? [() => saveReviewCard(card)] : []));
 
-      // Solving a puzzle correctly satisfies the daily puzzle task.
-      if (args.correct) await touchDaily("puzzle");
-
+      if (solved) await touchDaily("puzzle");
       return { ratingBefore, ratingAfter, xpAwarded, firstSolve, firstAttempt };
     }),
 

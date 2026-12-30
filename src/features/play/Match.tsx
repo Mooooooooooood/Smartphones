@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PieceSymbol } from "chess.js";
 import { nameOf } from "@/content/guides";
 import { opponentById, remark, type Opponent } from "@/content/opponents";
-import { PIECE_NAMES } from "@/domain/chess/men";
+import { PIECE_NAMES, WORTH } from "@/domain/chess/men";
 import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
 import { useGameStore, type MatchResultState } from "@/state/gameStore";
 import { fx } from "@/lib/feedback";
@@ -93,7 +93,6 @@ function HintNote({ hint }: { hint: Hint }) {
   return <Note tone="hint" title="Hint">The {man ? PIECE_NAMES[man.type] : "piece"} on {hint.from} would like to go to {hint.to}.</Note>;
 }
 
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const SIGN: Record<PieceSymbol, SignName> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 /** What each side has taken, and the moves so far. */
 function Score({ you, rival, player = "You" }: { you: "w" | "b"; rival: string; player?: string }) {

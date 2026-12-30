@@ -5,7 +5,7 @@ import type { PieceSymbol, Square } from "chess.js";
 import { ALL_LESSONS, lessonById, type Lesson } from "@/content/academy";
 import { worldOf } from "@/content/academy/worlds";
 import { CAST } from "@/content/guides";
-import { THEME_LABELS } from "@/content/puzzles/beginner";
+import { THEME_LABELS } from "@/content/puzzles";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { lessonStatus, nextRecommended } from "@/domain/academy/progression";
 import { lessonSteps } from "@/domain/academy/lessonRun";

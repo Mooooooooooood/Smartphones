@@ -2,12 +2,13 @@
 import { Chess, type Square } from "chess.js";
 import type { Browser, BrowserContextOptions, Page } from "playwright";
 import { TIER0_BOSS, lessonById, lessonsForTier } from "@/content/academy";
-import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
+import { HANDMADE, loadPuzzles, type Puzzle } from "@/content/puzzles";
 import { OPENINGS, type Opening } from "@/content/openings";
 import { PIECE_NAMES } from "@/domain/chess/men";
+import { whyNot } from "@/domain/puzzles/explain";
 import { lessonSteps } from "@/domain/academy/lessonRun";
 import type { LessonStep } from "@/domain/academy/lessonSteps";
-import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
+import { dailyPuzzle } from "@/domain/training/dailyPuzzle";
 import { returningPlayer, seed } from "./browser.mts";
 import { LOST_GAME } from "./sampleGame.mts";
 
@@ -46,8 +47,8 @@ const PLAYER = {
   lessonProgress: done([...tier0, ...lessonsForTier(1).slice(0, 3).map((l) => l.id)]),
   bossResults: [boss],
   matches: [match(1, "pip", "Pip the Pawn", "win"), match(2, "bramble", "Bramble the Rook", "win"), { ...match(3, "gallop", "Gallop the Knight", "loss"), moves: 24, sans: LOST_GAME.match(/[A-Za-z][\w+#=-]+/g) }],
-  puzzleAttempts: BEGINNER_PUZZLES.slice(0, 12).map((p, i) => ({
-    puzzleId: p.id, theme: p.theme, correct: i % 4 !== 3, attemptedMove: p.correctUci, correctMove: p.correctUci,
+  puzzleAttempts: HANDMADE.slice(0, 12).map((p, i) => ({
+    puzzleId: p.id, theme: p.theme, correct: i % 4 !== 3, attemptedMove: p.line[0], correctMove: p.line[0],
     ratingBefore: 700, ratingAfter: 712, xpAwarded: 10, attemptedAt: i + 1,
   })),
 };
@@ -59,6 +60,19 @@ export async function play(page: Page, uci: string) {
   await tap(page, uci.slice(0, 2));
   await tap(page, uci.slice(2, 4));
   if (uci[4]) await page.getByRole("dialog", { name: /new piece/ }).getByRole("button", { name: PIECE_NAMES[uci[4] as "q"], exact: true }).click();
+}
+/** A whole solution: each move, then the opponent's answer, until the board takes the next one. */
+export async function solve(page: Page, line: string[]) {
+  for (let i = 0; i < line.length; i += 2) {
+    await page.locator(".board [data-grab]").first().waitFor();
+    await play(page, line[i]);
+    if (line[i + 1]) await page.locator(`.board:has([data-grab]) [data-square="${line[i + 1].slice(2, 4)}"][data-mark="to"]`).waitFor();
+  }
+}
+/** The wrong first move whose reason is the longest: one that the opponent answers on the board, or one that just goes back. */
+export function wrongTry({ fen, line }: Puzzle, answered: boolean): string {
+  const said = (uci: string) => whyNot(fen, uci, line)!;
+  return new Chess(fen).moves({ verbose: true }).filter((m) => m.lan !== line[0] && !m.promotion && !m.san.endsWith("#") && Boolean(said(m.lan).reply) === answered).sort((a, b) => said(b.lan).text.length - said(a.lan).text.length)[0].lan;
 }
 /** A legal move that is not the answer. */
 export function wrongMove(fen: string, right: string): string {
@@ -113,7 +127,12 @@ const lessonAt = (id: string, step: number, then?: (page: Page) => Promise<void>
 });
 const upTo = (id: string) => ({ lessonProgress: done(tier0.slice(0, tier0.indexOf(id))) });
 
-const daily = BEGINNER_PUZZLES.find((p) => p.id === dailyPuzzleId(DAY))!;
+/** A player with some history, whose name is as long as the app allows. */
+const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
+const book = await loadPuzzles();
+const daily = dailyPuzzle(book, DAY);
+/** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */
+const missed = ({ id, theme, line }: Puzzle) => ({ seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: id, theme, correct: false, attemptedMove: "a1a2", correctMove: line[0], ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL });
 const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
 const trial = `/academy/boss/${TIER0_BOSS.id}/`;
 const answer = (page: Page, q: (typeof TIER0_BOSS.questions)[number], right: boolean) => page.getByText(q.choices[right ? q.correctIndex : (q.correctIndex + 1) % q.choices.length], { exact: true }).click();
@@ -130,8 +149,6 @@ const promote = async (page: Page) => {
   for (const uci of ["a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "h7h6", "a6a7", "h6h5", "a7b8"]) await play(page, uci);
 };
 
-/** A player with some history, whose name is as long as the app allows. */
-const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
 const player = { seed: PLAYER, local: LOCAL };
 
 export const STATES: State[] = [
@@ -175,11 +192,14 @@ export const STATES: State[] = [
   { name: "puzzles-new", path: "/puzzles/" },
   { name: "puzzles", path: "/puzzles/", ...player },
   { name: "puzzle", path: "/puzzles/?daily=1", ...player },
-  { name: "puzzle-wrong", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, wrongMove(daily.fen, daily.correctUci)) },
+  { name: "puzzle-wrong", path: "/puzzles/?daily=1", ...player, go: async (p) => { await play(p, wrongTry(daily, true)); await p.getByRole("button", { name: "Take it back" }).waitFor(); } },
+  { name: "puzzle-missed", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, wrongTry(daily, false)) },
+  // The third miss shows the whole way.
+  { name: "puzzle-way", path: "/puzzles/?daily=1", ...player, go: async (p) => { for (let i = 0; i < 3; i++) { await play(p, wrongTry(daily, false)); await p.waitForTimeout(500); } } },
   { name: "puzzle-hint", path: "/puzzles/?daily=1", ...player, go: (p) => button(p, /^Hint/) },
-  { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, daily.correctUci) },
+  { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: async (p) => { await solve(p, daily.line); await p.getByText("Climb on").waitFor(); } },
   { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
-  { name: "puzzle-set", path: "/puzzles/?review=1", seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: daily.id, theme: daily.theme, correct: false, attemptedMove: "a1a2", correctMove: daily.correctUci, ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL, go: async (p) => { await play(p, daily.correctUci); await button(p, "How did it go?"); } },
+  { name: "puzzle-set", path: "/puzzles/?review=1", ...missed(daily), go: async (p) => { await solve(p, daily.line); await button(p, "How did it go?"); } },
   { name: "puzzles-none-due", path: "/puzzles/?review=1" },
   { name: "play-new", path: "/play/" },
   { name: "play", path: "/play/", ...player },
@@ -239,5 +259,5 @@ export async function reach(page: Page, url: string, state: State) {
   await state.go?.(page);
 }
 
-export { DAY, PLAYER, daily, done };
+export { book, DAY, PLAYER, daily, done };
 export type { Square };

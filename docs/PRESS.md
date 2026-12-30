@@ -1,47 +1,25 @@
-# Pawnquest — Press Kit
+# Pawnquest: press kit
 
-> **Learn chess as a pixel quest.** A cozy retro pixel-art chess adventure for
-> mobile — lessons, daily puzzles, and battles, fully offline.
+**One line.** Learn chess as a pixel quest: lessons, puzzles, openings and six rivals, on your phone and without a network.
 
-## One-liner
-Pawnquest turns learning chess into a charming 8-bit RPG: study bite-size
-lessons, solve a fresh puzzle every day, and battle characterful guide bots —
-all on your phone, all offline, no accounts and no ads.
+**In short.** An Academy starts from how the pieces move. Puzzles adapt to the player, and every wrong move gets one plain
+sentence that says why. What was missed comes back the next day, then after 3, 7, 21 and 60 days. Six rivals wait for a match,
+which can be looked through move by move afterwards. Progress stays on the device.
 
-## Description (short)
-Pawnquest is a mobile-first chess-learning game styled like a cozy arcade RPG.
-An Academy teaches you from the pieces up; a Tactics Arena sharpens your eye with
-original puzzles; a Smart Review quietly resurfaces the puzzles you got wrong so
-they actually stick. Play guide characters, then replay the game move-by-move
-with a friendly coach. Earn coins, evolve your chess piece, and customise your
-board — your progress lives safely on your device.
+| | |
+|---|---|
+| Lessons | 30 in four worlds, each world closed by a trial |
+| Puzzles | more than 5,400, rated 400 to 2000, and one for every day of the year |
+| Openings | six, first shown, then played from memory |
+| Rivals | six, from a beginner to a strong club player's level as far as the app's own tests can tell |
+| Accounts, ads, tracking | none |
 
-## Key features
-- **Academy** — sequential, bite-size lessons from how pieces move to real tactics.
-- **Daily Puzzle + Tactics Arena** — a new puzzle each day plus themed sets
-  (forks, pins, back-rank, mate-in-1, and more), with a visible combo streak.
-- **Smart Review** — a Leitner spaced-repetition system that brings back the
-  puzzles you missed on a 1/2/4/8/16-day schedule until you master them.
-- **Play the Guides** — characterful bots at different strengths; every match is
-  replayable move-by-move with honest, engine-free coach commentary.
-- **Progress & identity** — XP, levels, streaks, coins, an evolving chess-piece
-  avatar, achievements, and a shop for board skins.
-- **Truly offline PWA** — installs to the home screen, works with no connection,
-  and stores everything locally. No accounts, no ads, no tracking.
+**Where things come from.** Pixel art, texts and code are made for Pawnquest. Most puzzles come from real games, out of the
+open puzzle collection of lichess.org (public domain); a chess engine confirmed every one of them. The typeface is Jersey
+(SIL Open Font License).
 
-## Positioning
-Original puzzles, original pixel art, original code. Built for absolute beginners
-and improving players who want something gentle, focused, and private — not a
-competitive engine arena.
+**Pictures.** App icon `public/icon-512.png`, share picture (1200×630) `public/og-image.png`: `npm run art` paints both.
+Screens of the app `public/screenshots/*.png`, renewed with `npm run shots`.
 
-## Assets
-- App icon: `public/icon-512.png`
-- Share picture (1200×630): `public/og-image.png`. `npm run art` paints both.
-- Screens of the app: `public/screenshots/*.png`, renewed with `npm run shots`
-
-## Tech
-Next.js (App Router) · React · TypeScript · Tailwind · Zustand · IndexedDB
-(Dexie) · chess.js. No server, no backend.
-
-## Contact
-Pawnquest — built in controlled sprints. See `README.md` for build instructions.
+**Technology.** Next.js, React, TypeScript, Tailwind, Zustand, IndexedDB through Dexie, chess.js, Capacitor for iPhone and
+iPad. No server.

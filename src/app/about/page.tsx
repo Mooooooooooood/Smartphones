@@ -18,7 +18,7 @@ export default function AboutPage() {
       </section>
       <section className="box p-4">
         <h2 className="text-m">Made with</h2>
-        <p className="mt-1 text-soft">The typeface Jersey by Sarah Cadigan-Fried (SIL Open Font License) and chess.js by Jeff Hlywa (BSD License). Version {APP_VERSION}.</p>
+        <p className="mt-1 text-soft">Most puzzles come from real games, out of the open puzzle collection of lichess.org (public domain). The typeface is Jersey by Sarah Cadigan-Fried (SIL Open Font License), the rules of chess come from chess.js by Jeff Hlywa (BSD License). Version {APP_VERSION}.</p>
       </section>
       <LinkButton tone="gold" href="/">Play</LinkButton>
     </Talk>

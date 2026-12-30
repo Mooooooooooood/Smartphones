@@ -16,6 +16,8 @@ export interface Step {
 }
 
 export const PIECE_NAMES: Record<PieceSymbol, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+/** What a man is worth in points, as beginners learn it. */
+export const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 export const SIDE_NAMES: Record<Color, string> = { w: "White", b: "Black" };
 
 const read = (fen: string) => {

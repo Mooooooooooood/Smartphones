@@ -27,7 +27,7 @@ export interface BoardProps {
   flipped?: boolean;
   last?: { from: string; to: string } | null;
   marks?: Record<string, Mark>;
-  /** Whose men can be moved; nobody's when left out. */
+  /** Whose men can be moved; nobody's when left out. With an `onMove` or `onTap` the squares stay buttons all the same, so that keyboard and VoiceOver don't lose their place. */
   canMove?: Color | "both" | null;
   /** False sends the piece back. */
   onMove?: (from: Square, to: Square, promotion?: PieceSymbol) => boolean;
@@ -62,7 +62,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
   }, [game]);
   const targets = useMemo(() => (selected ? game.moves({ square: selected, verbose: true }).map((m) => m.to) : []), [game, selected]);
   const manAt = (sq: Square) => seen.men.find((m) => m.at === sq);
-  const interactive = Boolean(onTap || (canMove && onMove));
+  const interactive = Boolean(onTap || onMove);
   const movable = (sq: Square) => {
     const man = manAt(sq);
     return Boolean(!onTap && !tried && canMove && onMove && man && man.side === game.turn() && (canMove === "both" || canMove === man.side));

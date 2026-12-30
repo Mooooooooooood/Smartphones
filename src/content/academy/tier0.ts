@@ -1,4 +1,4 @@
-import type { PuzzleTheme } from "@/content/puzzles/beginner";
+import type { PuzzleTheme } from "@/content/puzzles";
 import type { BuddyPiece } from "@/lib/playerIdentity";
 import type { LessonStep } from "@/domain/academy/lessonSteps";
 

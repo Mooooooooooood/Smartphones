@@ -151,7 +151,13 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
 
   const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
-  const runs = texts.map(({ el, r: { left, top, right, bottom } }) => {
+  // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip.
+  const inset = document.body.appendChild(document.createElement("i"));
+  inset.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)";
+  const clock = parseFloat(getComputedStyle(inset).paddingTop);
+  inset.remove();
+  const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
+  const runs = texts.filter(({ r }) => !(scrolled && r.top < clock)).map(({ el, r: { left, top, right, bottom } }) => {
     // Letters stand in a box that is a little higher than their line: what lies above the line is not behind them.
     const own = el.getBoundingClientRect();
     [top, bottom] = [Math.max(top, own.top), Math.min(bottom, own.bottom)];
@@ -167,6 +173,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       skip: Boolean(el.closest(":disabled,[aria-disabled=true]")),
     };
   });
+  if (clock) runs.push({ what: "the phone's clock", color: "#fff", opacity: 1, box: [0, 0, document.documentElement.clientWidth, clock], rim: null, need: 3, skip: false });
   return { problems, runs, square };
 }
 

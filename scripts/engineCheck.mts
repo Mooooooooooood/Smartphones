@@ -7,8 +7,6 @@
 import { evaluatePosition, MATE_SCORE } from "../src/domain/chess/eval.ts";
 import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts } from "../src/domain/chess/search.ts";
 import { analyzeGame as analyze, keyMoments, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
-import { BEGINNER_PUZZLES } from "../src/content/puzzles/beginner.ts";
-import { findTactic } from "../src/domain/puzzles/tactics.ts";
 import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { LOST_GAME, SAMPLE_GAME } from "./sampleGame.mts";
@@ -134,35 +132,6 @@ ok("promoting to a knight instead of a queen is not called best", under.perMove[
   console.log(`verdicts that flip between fine and mistake on a slow phone: ${flips.length} of ${uci.length}`);
   ok("a slow phone calls the same moves mistakes", flips.length <= 1);
 }
-
-// ---- Puzzle soundness ----
-let allLegal = true;
-for (const p of BEGINNER_PUZZLES) {
-  try {
-    const g = new Chess(p.fen);
-    const m = g.move({ from: p.correctUci.slice(0, 2), to: p.correctUci.slice(2, 4), promotion: (p.correctUci[4] as never) ?? "q" });
-    if (!m) allLegal = false;
-  } catch { allLegal = false; }
-}
-ok("every puzzle's solution is a legal move", allLegal);
-// The new advanced (a0*) puzzles must match the engine's best move at depth 3.
-let advancedSound = true;
-for (const p of BEGINNER_PUZZLES.filter((q) => q.id.startsWith("a0"))) {
-  const answer = searchBestMove(p.fen, { maxDepth: 3 });
-  if (!answer || answer.uci.slice(0, 4) !== p.correctUci.slice(0, 4)) advancedSound = false;
-}
-ok("advanced ladder puzzles match the engine's best move", advancedSound);
-ok("puzzle rating range now extends past 800", BEGINNER_PUZZLES.some((p) => p.rating >= 1000));
-
-// Generated (g*) puzzles must each re-verify as a unique static tactic.
-const generated = BEGINNER_PUZZLES.filter((p) => p.id.startsWith("g0") || p.id.startsWith("g1") || p.id.startsWith("g2"));
-let genSound = generated.length >= 10;
-for (const p of generated) {
-  const t = findTactic(p.fen);
-  if (!t || t.uci !== p.correctUci) genSound = false;
-}
-ok("every generated puzzle re-verifies as a unique tactic", genSound);
-ok("puzzle ids are unique", new Set(BEGINNER_PUZZLES.map((p) => p.id)).size === BEGINNER_PUZZLES.length);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

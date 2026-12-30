@@ -27,7 +27,7 @@ export const TIER1_LESSONS: Lesson[] = [
       correctIndex: 2,
     },
     xpReward: 60,
-    relatedPuzzleTheme: "undefended-capture",
+    relatedPuzzleTheme: "hanging-piece",
     fen: "4k3/8/2n5/3q4/5r2/8/8/4K3 w - - 0 1",
     boardCaption: "Queen 9, rook 5, knight 3 — the queen is the prize.",
     guide: "queen",

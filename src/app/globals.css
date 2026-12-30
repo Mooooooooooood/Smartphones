@@ -57,7 +57,7 @@
   --tabs: calc(16 * var(--px) + var(--fixed) * 1.5);
   /* The bar above a board, and what bar, rim, words and buttons need together. */
   --bar: 44px;
-  --around: 248px;
+  --around: 260px;
   --beat: 50ms;
   --travel: 180ms;
 }
@@ -271,6 +271,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   dialog::backdrop { background: rgb(8 5 24 / 0.82); }
   dialog[open] { animation: rise 0.2s steps(5) both; }
   dialog.full { max-width: none; max-height: none; width: 100vw; height: 100dvh; background: var(--color-page); }
+  /* The phone writes its clock in white over the top of the page, whatever is scrolled there. */
+  body::before, dialog.full::before { content: ""; position: fixed; z-index: 35; inset: 0 0 auto; height: env(safe-area-inset-top); background: rgb(18 14 42 / 0.88); }
 
   .moment { overflow: visible; max-width: min(100vw - 32px, 19.3 * var(--fixed)); }
   .burst { position: absolute; left: 50%; top: 50%; z-index: 2; pointer-events: none; }
@@ -313,7 +315,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   /* One landscape from the sky behind the speaker down to the ground at the player's feet, and the board lies in it. */
   .stage { --band: clamp(var(--least, 72px), calc(100dvh - var(--board) - var(--around) - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc(124 * var(--px))); position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; padding-top: env(safe-area-inset-top); }
   .stage-view { position: absolute; z-index: -1; inset: calc(var(--bar) + env(safe-area-inset-top)) 0 0; background-position: 50% min(0px, var(--band) - 162 * var(--px)); }
-  .stage-bar { display: flex; align-items: center; gap: 8px; min-height: var(--bar); padding-inline: 4px; background: var(--color-page); }
+  .stage-bar { display: flex; align-items: center; gap: 8px; min-height: var(--bar); padding-inline: 4px; background: var(--color-page); box-shadow: 0 calc(-1 * env(safe-area-inset-top)) var(--color-page); }
   .stage-board { background: var(--color-raised); box-shadow: 0 var(--px) var(--ink-line); }
   @media (min-width: 600px) { .stage-board { align-self: center; padding: calc(3 * var(--px)) calc(4 * var(--px)) 0; box-shadow: 0 calc(-1 * var(--px)) var(--ink-line), 0 var(--px) var(--ink-line), calc(-1 * var(--px)) 0 var(--ink-line), var(--px) 0 var(--ink-line), inset 0 var(--px) #5a49a3; } }
   .stage-band { display: flex; align-items: center; gap: calc(6 * var(--px)); height: var(--band); min-height: fit-content; padding: 0 12px 0 8px; }
@@ -322,17 +324,18 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .stage-band .bubble { flex: 1; min-width: 0; margin-block: 6px 10px; }
   .bubble-long { font-family: var(--font-small); font-size: var(--s); line-height: 1.18; }
   @media (max-width: 359px), (max-width: 599px) and (max-height: 700px) { .stage-band .bubble { font-family: var(--font-small); font-size: var(--s); line-height: 1.18; padding: 6px 10px; } }
-  .stage-foot { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: min(100%, var(--board)); min-width: min(100%, 390px); margin-inline: auto; padding: calc(6 * var(--px)) 12px calc(12px + env(safe-area-inset-bottom)); }
+  .stage-foot { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: min(100%, var(--board)); min-width: min(100%, 390px); margin-inline: auto; padding: calc(6 * var(--px)) 12px max(12px, env(safe-area-inset-bottom)); }
   .caption { align-self: center; max-width: calc(100% - 2 * var(--px)); padding: 6px 12px; color: var(--color-soft); }
   .note { padding: 12px; animation: rise 0.18s steps(5); }
   .note > .evenly { gap: 8px; margin-top: 12px; }
   /* The lowest phones: every gap a little smaller, so that board, words and buttons are seen at once. */
   @media (max-width: 599px) and (max-height: 700px) {
-    .stage { --least: 60px; }
+    .stage { --least: 68px; }
     .stage-band .bubble { margin-block: 4px 8px; }
-    .stage-foot { gap: 6px; padding-block: 8px calc(8px + env(safe-area-inset-bottom)); }
-    .note { padding-block: 8px; }
+    .stage-foot { gap: 6px; padding-block: 6px max(8px, env(safe-area-inset-bottom)); }
+    .note { padding-block: 6px; }
     .note > .evenly { margin-top: 8px; }
+    .note .btn { min-height: calc(48px - 2 * var(--px)); }
   }
   @media not ((min-width: 840px) and (orientation: landscape)) { .stage-foot > .note:last-child { margin-top: auto; } }
   @media (min-width: 840px) and (orientation: landscape) {
@@ -354,7 +357,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   /* The ground stays under their feet, and goes on behind the words. */
   .talk-figures > .scenery { position: absolute; z-index: -1; inset-inline: 0; top: min(0px, 100% - 162 * var(--px)); height: calc(var(--tall) * var(--px)); background-position: 50% 0; }
   .talk-figures > div { position: absolute; inset-inline: 0; top: min(100% - 71 * var(--px), 94 * var(--px)); display: flex; justify-content: center; }
-  .talk-foot { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: calc(24 * var(--fixed)); margin-inline: auto; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+  .talk-foot { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: calc(24 * var(--fixed)); margin-inline: auto; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
   .speech { margin-top: calc(-6 * var(--px)); padding: 16px 12px 12px; }
   .speech > span.box:first-child { position: absolute; left: 12px; bottom: calc(100% - 8px); margin: 0; padding: 0 8px; color: var(--color-cream); line-height: 1.286; }
   @media (min-width: 840px) and (orientation: landscape) {
@@ -414,7 +417,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   @media (min-width: 840px) and (orientation: landscape) {
     .academy { display: grid; grid-template-columns: minmax(360px, 13em) 1fr; }
     .academy > .page { container-type: inline-size; position: sticky; top: 0; align-self: start; width: 100%; }
-    .academy > .toast { grid-area: 1 / 1 / 2 / -1; align-self: end; }
+    .academy > .toast { grid-column: 1 / -1; }
   }
 
   .notice { display: grid; justify-items: center; align-content: center; gap: 12px; width: min(100%, 21 * var(--fixed)); min-height: 100dvh; margin-inline: auto; padding: 24px 16px calc(var(--tabs) + 24px + env(safe-area-inset-bottom)); text-align: center; }
@@ -465,8 +468,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
 
 @layer utilities {
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .skip-link { position: fixed; z-index: 90; top: -80px; left: 12px; padding: 12px; background: var(--color-gold); color: var(--color-ink); }
-  .skip-link:focus { top: 12px; }
+  .skip-link { position: fixed; z-index: 90; bottom: 100%; left: 12px; padding: 12px; background: var(--color-gold); color: var(--color-ink); }
+  .skip-link:focus { inset: calc(12px + env(safe-area-inset-top)) auto auto 12px; }
 }
 
 @keyframes breathe { 50% { transform: translateY(var(--px)); } }

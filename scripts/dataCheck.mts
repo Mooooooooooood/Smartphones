@@ -15,11 +15,11 @@ import { isDeepStrictEqual } from "node:util";
 import type { BrowserContext, Page } from "playwright";
 import { lessonsForTier } from "@/content/academy";
 import { OPENINGS } from "@/content/openings";
-import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
+import { loadPuzzles } from "@/content/puzzles";
 import { todayKey } from "@/domain/progression/leveling";
-import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
+import { dailyPuzzle } from "@/domain/training/dailyPuzzle";
 import { inTheApp, launch, returningPlayer, seed, serveOut } from "./browser.mts";
-import { finishOpening, play, playLesson, PLAYER, resign, startMatch } from "./uiStates.mts";
+import { finishOpening, play, playLesson, PLAYER, resign, solve, startMatch } from "./uiStates.mts";
 
 let passed = 0;
 let failed = 0;
@@ -120,12 +120,12 @@ async function lose(page: Page) {
   await resign(page);
 }
 const lesson = lessonsForTier(1)[3].id; // the first one this player hasn't finished
-const today = BEGINNER_PUZZLES.find((p) => p.id === dailyPuzzleId())!;
+const today = dailyPuzzle(await loadPuzzles());
 
 const VISITS: { path: string; act: (page: Page) => Promise<unknown>; coins: number }[] = [
   { path: `/openings/${opening.id}/`, act: (p) => finishOpening(p, opening), coins: 40 },
   { path: `/academy/${lesson}/`, act: (p) => playLesson(p, lesson), coins: 10 },
-  { path: "/puzzles/?daily=1", act: (p) => play(p, today.correctUci), coins: 20 },
+  { path: "/puzzles/?daily=1", act: (p) => solve(p, today.line), coins: 20 },
   { path: "/play/", act: lose, coins: 0 },
   { path: "/play/review/?id=1", act: leaveAndBuy("Leave the review"), coins: -25 },
   ...["/openings/", "/academy/", "/profile/"].map((path) => ({ path, act: buyHints, coins: -25 })),
@@ -410,7 +410,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
     check(`version ${version}: every row kept in ${names.join(", ")}`, names.every((n) => same(now.tables[n], rows[n])), names.filter((n) => !same(now.tables[n], rows[n])).map((n) => [n, now.tables[n], rows[n]]));
     if (version > 1) {
       await page.goto("/puzzles/?daily=1");
-      await play(page, today.correctUci);
+      await solve(page, today.line);
       const p = await settled(page, (q) => q.updatedAt > 1);
       check(`version ${version}: the next reward adds to the old progress`, p.xp > xp && p.streak === streak && p.coins >= 20, p);
     }

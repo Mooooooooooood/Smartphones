@@ -5,9 +5,7 @@
 import { SHOP_ITEMS, COLOR_ITEMS, CONSUMABLE_ITEMS, canBuy, shopItemId } from "../src/content/shop.ts";
 import { BOARD_SKINS } from "../src/lib/boardSkin.ts";
 import { PLAYER_COLORS, colorItemId, isColorOwned } from "../src/lib/playerColor.ts";
-import { dailyPuzzleId } from "../src/domain/training/dailyPuzzle.ts";
 import { PIECE_UNLOCKS, pieceTitle } from "../src/content/pieceUnlocks.ts";
-import { BEGINNER_PUZZLES } from "../src/content/puzzles/beginner.ts";
 import { streakWithFreeze } from "../src/domain/progression/leveling.ts";
 
 let pass = 0;
@@ -33,14 +31,6 @@ const item = SHOP_ITEMS[0];
 ok("canBuy true with enough coins, not owned", canBuy(item.price, {}, item) === true);
 ok("canBuy false when short on coins", canBuy(item.price - 1, {}, item) === false);
 ok("canBuy false when already owned", canBuy(item.price + 999, { [item.id]: true }, item) === false);
-
-// ---- Daily puzzle ----
-ok("daily puzzle is deterministic per date", dailyPuzzleId("2026-06-13") === dailyPuzzleId("2026-06-13"));
-ok("daily puzzle id is a real puzzle", BEGINNER_PUZZLES.some((p) => p.id === dailyPuzzleId("2026-06-13")));
-ok(
-  "daily puzzle varies across the week",
-  new Set(["2026-06-10", "2026-06-11", "2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15", "2026-06-16"].map((d) => dailyPuzzleId(d))).size >= 2,
-);
 
 // ---- Premium avatar colours ----
 ok("free colours have price 0", PLAYER_COLORS.filter((c) => ["gold", "red", "blue", "green", "purple"].includes(c.id)).every((c) => c.price === 0));

@@ -37,8 +37,8 @@ export interface ScoredMove {
 
 /* ---------- move generation (fast internal path + public fallback) ---------- */
 
-/** The search's view of a move; `raw` is whatever make() needs to replay it. */
-interface SMove {
+/** The search's view of a move; `raw` is whatever makeMove() needs to replay it. */
+export interface SMove {
   from: string;
   to: string;
   piece: PieceSymbol;
@@ -89,7 +89,7 @@ const alg = (sq: number) => "abcdefgh"[sq & 0xf] + String(8 - (sq >> 4));
  * Every move, on the fast path including those that leave the mover's own king in check. Only
  * makeMove() finds those out, so moves that a cutoff skips are never tested: most of the work saved.
  */
-function genMoves(game: Chess): SMove[] {
+export function genMoves(game: Chess): SMove[] {
   if (FAST) {
     return asInternals(game)._moves({ legal: false }).map((m) => ({
       from: alg(m.from), to: alg(m.to), piece: m.piece, captured: m.captured, promotion: m.promotion, raw: m,
@@ -101,7 +101,7 @@ function genMoves(game: Chess): SMove[] {
 }
 
 /** Plays a move. Returns false, with nothing played, if it would leave the mover's own king in check. */
-function makeMove(game: Chess, m: SMove): boolean {
+export function makeMove(game: Chess, m: SMove): boolean {
   if (!FAST) return !!game.move({ from: m.from, to: m.to, promotion: m.promotion });
   const mover = game.turn();
   asInternals(game)._makeMove(m.raw as InternalMove);
@@ -110,12 +110,12 @@ function makeMove(game: Chess, m: SMove): boolean {
   return false;
 }
 
-function unmakeMove(game: Chess) {
+export function unmakeMove(game: Chess) {
   if (FAST) asInternals(game)._undoMove();
   else game.undo();
 }
 
-function isLegal(game: Chess, m: SMove): boolean {
+export function isLegal(game: Chess, m: SMove): boolean {
   if (!makeMove(game, m)) return false;
   unmakeMove(game);
   return true;
@@ -130,7 +130,7 @@ function posKey(game: Chess): bigint | number | string {
 
 const fiftyMoves = (game: Chess) => (FAST ? asInternals(game)._halfMoves >= 100 : game.isDraw());
 
-const uciOf = (m: SMove) => `${m.from}${m.to}${m.promotion ?? ""}`;
+export const uciOf = (m: SMove) => `${m.from}${m.to}${m.promotion ?? ""}`;
 
 /* ---------- transposition table ---------- */
 

@@ -1,10 +1,15 @@
 /**
  * Does Stockfish agree with what the app teaches? Every move a lesson or an opening asks for must be as good as the
- * best one, or nearly. Needs Stockfish (see stockfish.mts). Run: npm run check:answers
+ * best one, or nearly, and in a puzzle nothing else may come close. Needs Stockfish (see stockfish.mts).
+ *
+ *   npm run check:answers                  everything, about two minutes on four processors
+ *   npm run check:answers -- --every 10    every tenth puzzle
  */
 import { Chess } from "chess.js";
 import { ALL_LESSONS } from "../src/content/academy/index.ts";
 import { OPENINGS } from "../src/content/openings.ts";
+import { loadPuzzles } from "../src/content/puzzles/index.ts";
+import { clearlyBest, QUICK } from "./answers.mts";
 import { withStockfish } from "./stockfish.mts";
 
 /** Centipawns a taught move may lie behind the best one. Openings get more room: a sound choice is often 0.5 behind at this depth. */
@@ -32,6 +37,15 @@ const faults = (await withStockfish([...seen.values()], async (engine, { where, 
   return enough ? null : `${where}: ${move} (${taught.cp}) is worse than ${best.uci} (${best.cp}) in ${fen}`;
 })).filter(Boolean);
 
-for (const fault of faults) console.error("✗", fault);
-console.log(`\n${seen.size} taught moves looked at, ${faults.length} worse than they should be`);
-process.exit(faults.length ? 1 : 0);
+const every = Number(process.argv[process.argv.indexOf("--every") + 1]) || 1;
+const { puzzles, daily } = await loadPuzzles();
+const asked = [...puzzles, ...daily].filter((_, i) => i % every === 0);
+const doubts = (await withStockfish(asked, async (engine, { id, fen, line }) => {
+  // Whatever a quick look doubts gets a long one.
+  const doubt = (await clearlyBest(engine, fen, line, QUICK)) && (await clearlyBest(engine, fen, line, 400_000));
+  return doubt && `puzzle ${id}: ${doubt}`;
+})).filter(Boolean);
+
+for (const fault of [...faults, ...doubts]) console.error("✗", fault);
+console.log(`\n${seen.size} taught moves looked at, ${faults.length} worse than they should be\n${asked.length} puzzles looked at, ${doubts.length} with a second answer or a better one`);
+process.exit(faults.length + doubts.length ? 1 : 0);
