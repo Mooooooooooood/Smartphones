@@ -28,6 +28,9 @@ jobs:
       - name: Stockfish looks at every move the app teaches
         if: ${{ !cancelled() }}
         run: sudo apt-get update -q && sudo apt-get install -yq stockfish && npm run check:answers
+      - name: Stockfish looks at what the Game Review advises
+        if: ${{ !cancelled() }}
+        run: npm run check:advice
 
   browser:
     name: ${{ matrix.part }} in a real browser
