@@ -43,6 +43,10 @@ jobs:
         id: build
       - run: npm run check:ui
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - run: npm run check:text
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - run: npm run check:moments
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:data
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:offline
