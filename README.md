@@ -51,7 +51,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 3. **The privacy policy and the store texts are drafts** in [`docs/store/`](docs/store/).
    They need the owner's approval, a contact and a public address.
 4. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
-   a 404 error (`DEPLOYMENT_NOT_FOUND`) on 26 December.
+   a 404 error (`DEPLOYMENT_NOT_FOUND`) on 30 December.
 
 [`docs/council/BACKLOG.md`](docs/council/BACKLOG.md) has the full, ranked list.
 
@@ -74,8 +74,9 @@ For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 110 screens and states at seven sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 113 screens and states at nine sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
+npm run check:plain                       # the same with the plain letters from the settings, at 100 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases
 npm run check:journey                     # days with the game: misses that come back, buildings that grow, a trial, a match

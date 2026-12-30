@@ -85,7 +85,7 @@ The end of `voice.txt` is the transcript of what was read out. Announcements in 
 
 ## What the review found, and what became of it
 
-One fresh reviewer scored this folder **9, 6, 8, 8, 5, 5 and 3** for dimensions 1 to 7 and named eleven faults in the version above. All eleven were true. Each was repaired with a check that was red first; the pictures and outputs in this folder still show the version before the repairs.
+One fresh reviewer scored this folder **9, 6, 8, 8, 5, 5 and 3** for dimensions 1 to 7 and named eleven faults in the version above. All eleven were true. All are repaired. For the first five and the puzzle of the day a check failed first and passes now. The checks for the shop's names and the run of days were written together with their repair, and the other three are held by pictures only. The pictures and outputs in this folder still show the version before the repairs.
 
 | Found | Repaired | Held by |
 |---|---|---|
@@ -97,7 +97,7 @@ One fresh reviewer scored this folder **9, 6, 8, 8, 5, 5 and 3** for dimensions 
 | "Hint Tokens" for coins, while tokens are never sold | "Hints" and "Skips" | `test:capsules` |
 | The profile's "strength" was the one in puzzles, matches use another | both, each with its name | picture |
 | "5 days in a row" above a week with a gap | "A run of 5 days", and its window says what a day off costs | `check:moments` |
-| A steady beginner solved 80 % in the first week and 58 % in the last | the puzzle of the day turned too hard at a rating of 600; now at 720, where the odds are even. 82 to 92 % in every week. The climb is printed on its own | `test:puzzles`, `test:day30` |
+| A steady beginner solved 80 % in the first week and 58 % in the last | the puzzle of the day turned too hard at a rating of 600; now at 720, where the odds are even. 83 to 92 % in every week, with the climb printed on its own | `test:puzzles`, `test:day30` |
 | After the first lesson the text asked for the small game, the gold button for a puzzle | both ask for the puzzle | picture |
 | A kite behind the title on the narrowest screen | below it, on every low phone | picture |
 

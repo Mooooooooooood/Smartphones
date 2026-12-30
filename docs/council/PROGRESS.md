@@ -26,7 +26,7 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | 7 App Store readiness | 1 | 1 | 1 | **1** | 2 | 3 |
 | 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
 
-The review after Sprint 5 also scored the version before its repairs. It named eleven faults, all true, all repaired, each with a check that was red first: `evidence/05/SUMMARY.md`, last section. Dimensions 5, 6 and 7 are held down by what has not been shown yet: VoiceOver on an iPhone, the present version offline in the Simulator, a public address for the privacy policy and the store pictures.
+The review after Sprint 5 also scored the version before its repairs. It named eleven faults, all true and all repaired. The last section of `evidence/05/SUMMARY.md` says what holds each of them: a check for eight, a picture for three. Dimensions 5, 6 and 7 are held down by what has not been shown yet: VoiceOver on an iPhone, the present version offline in the Simulator, a public address for the privacy policy and the store pictures.
 
 The review after Sprint 4 scored the version before the repairs below. It found false sentences where the checks had not looked, and all of them were true findings. Repaired since, each with a check that was red first:
 
@@ -118,7 +118,8 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 2 minutes).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (110 screen states at seven sizes), `check:text` (the same with larger text), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (113 screen states at nine sizes), `check:text` (the same with larger text), `check:plain` (the same with plain letters), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.
+- `npm run shots`: takes the store pictures again in all five sizes (2 minutes), after a change that shows on one of them.
