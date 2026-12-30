@@ -7,8 +7,8 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | | |
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
-| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 5, council round 1 (`COUNCIL_LOG.md`) |
-| Next | Sprint 6: the rest of the iPhone app, licence texts and the store pictures. Then council round 2 |
+| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 6, council round 1 (`COUNCIL_LOG.md`) |
+| Next | Council round 2, then the owner's list below. Six sprints were this run's limit |
 | Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. All are built; the first still needs its results from the folding iPhone and the iPad, and the last the owner's approval |
 | The iPhone app | builds on GitHub's Macs with Xcode 27 (`.github/workflows/iphone.yml`). In the Simulator, with every web address refused, a lesson, a puzzle and a match were played on the smallest iPhone (SE) and on the largest (18 Pro Max); the first visit and Apple's accessibility audit ran on the SE. Still to come: the folding iPhone and the iPad, for which the Mac ran out of time. What only a phone in the hand can show: vibration and VoiceOver |
 | Waiting for the owner | backlog items marked "owner": a chess player who reads the teaching, a newcomer and a stopwatch, a real iPhone, a ruling on 40-point squares at 320 points |
@@ -39,6 +39,23 @@ The review after Sprint 4 scored the version before the repairs below. It found 
 Then every wrong move in every puzzle was judged once, 396,515 of them. One fault more came out and was repaired: a pawn that becomes a knight was called a queen.
 
 Two findings belong to Sprint 5: a run that breaks when the clock changes, and puzzles that are too hard for the weakest beginners.
+
+## Sprint 6: an iPhone app, not a website, and pictures that sell it honestly
+
+Evidence: `evidence/06/SUMMARY.md`, with a picture of all 114 states and the store pictures.
+
+| | Before | After |
+|---|---|---|
+| Music on an iPhone | ignored its slider and the silent switch, stopped the player's own music | goes the way of the sounds and obeys all three; the switch itself needs a real phone |
+| Store pictures | none | 40 in the five sizes Apple names, taken from the running app by a script |
+| Licences of what ships | none in the app | 12 texts on a page of their own; the build stops when one is missing |
+| The folding iPhone | buttons beside the clock, an iPad's letters, a small board | a layout of its own, closed and opened, with a guessed strip until a Mac has measured it |
+| Plain letters | never looked at, 583 findings | 0 at 100 and 200 % |
+| The screen audit | blind for words in buttons | two sharper rules, nine sizes instead of seven, 0 problems |
+| The rivals' strength | labels nobody had measured, uneven steps | 1,080 games; every step of 300 to 550 points holds between computers |
+| Game Review on a slow phone | 8 of 60 moves judged differently | 0 of 60, in 20 s |
+| The 105 faults of council round 1 | no list | `rounds/02-faults.md`: 104 repaired, one waits for the owner |
+| Checks | 27 commands, 110 screen states, two jobs in a row | 27 commands, 114 states, 19 journeys, five jobs at the same time |
 
 ## Sprint 5: the first five minutes, nothing lost, honest papers, a reward worth playing for
 

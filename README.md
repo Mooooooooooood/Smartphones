@@ -23,11 +23,11 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Text too small, too pale, cut off or hard to tap | 0 findings on 114 screens and states at nine sizes, also with text at 200 % and with plain letters | 8,281 on 41 screens (counted on 29 December) |
 | Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
-| Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
+| Longest freeze while the strongest bot moves | 0.12 s in 24 moves, with the processor slowed to a quarter | 16.4 s at full speed |
 | Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
-| From the first start to a first solved puzzle | About two and a half minutes, estimated from words, taps and moves | No way from the first lesson to a puzzle |
+| From the first start to a first solved puzzle | About 2 minutes 40, estimated from words, taps and moves | No way from the first lesson to a puzzle |
 | On an iPhone | Builds with Xcode 27 on every pull request. In the Simulator a lesson, a puzzle and a match were played without any network on the smallest iPhone and on the largest | Not tried |
 
 ### What's in it

@@ -1,0 +1,97 @@
+PASS  review notes: as many ways as are walked here
+PASS  review notes, way 1: Welcome
+PASS  a first puzzle raises the rating and pays: 5 coins, and 15 for the day's quest
+PASS  the profile shows five matches, and all seven when asked
+PASS  a bought title stands under the name
+PASS  the sign says what is in the machine
+PASS  and every prize is named before a token is spent
+PASS  the chest says when it opens
+PASS  review notes, way 2: Academy
+PASS  the first hint names its price, then lights a piece and a square
+PASS  a world that is shut names the trial that opens it
+PASS  a puzzle left out costs a skip, makes no card, and nobody says that it comes back tomorrow
+PASS  a puzzle left out: the page never broke, and asked no other address for anything
+PASS  review notes, way 3: Openings
+PASS  without hints the player hears that help comes by itself
+PASS  a wrong move gets a reason, and nothing lights up yet
+PASS  it costs rating once, and the puzzle has a card for tomorrow
+PASS  a match that was closed goes on: same position, same rival, same colour
+PASS  without skips, too
+PASS  what is shut or used up: the page never broke, and asked no other address for anything
+PASS  review notes, way 4: Puzzles
+PASS  the title is put away and the rank is back
+PASS  whoever closes the app in the middle of the show has the prize
+PASS  a capsule costs no coins, and brings neither XP nor a day played
+PASS  a lesson that was closed goes on at its step
+PASS  without a token the way leads to the next one, and nothing is for sale
+PASS  the oldest match opens in the review
+PASS  looking back: the page never broke, and asked no other address for anything
+PASS  the second one lights the right piece
+PASS  a friend that was chosen stands at the lake, also tomorrow
+PASS  the capsules: the page never broke, and asked no other address for anything
+PASS  the third one shows the way
+PASS  closed while the rival was thinking: it answers after all
+PASS  solved after all: XP and coins, but no rating
+PASS  a lesson pays its XP and 10 coins, and 10 for the day's quest
+PASS  and pays once
+PASS  Reduce Motion: from the token to the prize it takes 0.6, 0.6, 0.6, 0.6 s
+PASS  the show, calm: the page never broke, and asked no other address for anything
+PASS  the finished one shows its place again, not its last step
+PASS  half a lesson: the page never broke, and asked no other address for anything
+PASS  a hint is used up, raises nothing, and the puzzle comes back as well
+PASS  a match that was left is over
+      320 px: 391 words, 9 taps, 7 moves, 10 s of the page's own; about 160 s in all
+PASS  320 px: from the first start to a solved puzzle in under three minutes (200 words a minute, 1 s a tap, 3 s a move or a name)
+PASS  the first minutes at 320 px: the page never broke, and asked no other address for anything
+      390 px: 391 words, 9 taps, 7 moves, 10 s of the page's own; about 161 s in all
+PASS  390 px: from the first start to a solved puzzle in under three minutes (200 words a minute, 1 s a tap, 3 s a move or a name)
+PASS  390 px: the next button was always in view
+PASS  the first minutes at 390 px: the page never broke, and asked no other address for anything
+PASS  seven of ten isn't enough, and the lessons to look at again are named
+PASS  a trial that didn't work out costs nothing and pays nothing
+PASS  a move that isn't in the line gets a reason
+PASS  one line of two: the opening isn't learned yet
+PASS  its small game makes the camp a hut and says when to come back
+PASS  the second one is shown before it is asked, also after a break
+PASS  closed while Bea was speaking: she says it again, and the move can be taken back
+PASS  the end of the set says how it went
+PASS  help that was asked for once is still counted afterwards
+PASS  testOffline: every button, word and square is where PlayTests.swift looks for it
+PASS  testOffline on the iPhone: the page never broke, and asked no other address for anything
+PASS  from the token to the prize it takes 2.8, 2.6, 2.4, 2.3 s
+PASS  review notes, way 5: Play
+PASS  a finished match is stored once, and the next visit starts a new one
+PASS  half a match: the page never broke, and asked no other address for anything
+PASS  a tap shows the prize at once (893 ms after the token)
+PASS  the show: the page never broke, and asked no other address for anything
+PASS  testFirstVisit: every button, word and square is where PlayTests.swift looks for it
+PASS  testFirstVisit on the iPhone: the page never broke, and asked no other address for anything
+PASS  review notes, way 6: Shop
+PASS  the next day both are back, and once right they rest for three days
+PASS  the next day it asks for the skill again; right twice, and it rests three days
+PASS  eight of ten passes: 50 coins, 10 for the day's quest and the XP it promised
+PASS  puzzles: the page never broke, and asked no other address for anything
+PASS  it also brings a new hero, who is put on, and a new level
+PASS  with a slip it isn't learned yet, and pays nothing
+PASS  and the next world is open
+PASS  the trial: the page never broke, and asked no other address for anything
+PASS  the second time it is a house
+PASS  the third day played brings a gift of 30 coins, and two days off in a row have cost nothing
+PASS  review notes, way 7: Capsule machine
+PASS  with both it is, for 40 coins
+PASS  review notes, way 8: Settings
+PASS  the review notes: the page never broke, and asked no other address for anything
+PASS  six days off end the run, not the days played
+PASS  a miss brings it back tomorrow, and the house stays a house
+PASS  then it leads on to the next lesson
+PASS  a building: the page never broke, and asked no other address for anything
+PASS  without one it is, for 40 coins
+PASS  an opening: the page never broke, and asked no other address for anything
+PASS  a whole match ends in checkmate, after 21 moves
+PASS  a win with help pays XP and coins, 20 more for the day's quest, and raises no strength
+PASS  and every move of it is stored
+PASS  a match: the page never broke, and asked no other address for anything
+PASS  another line is never the one just played
+PASS  an opening with two lines: the page never broke, and asked no other address for anything
+
+PASSED  93 passed, 0 failed in 36 s

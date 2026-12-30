@@ -1,0 +1,20 @@
+How strong the rivals are, measured in games between computers on 30 December 2026: 1,080 games, no person among them.
+The app gives Pip 100, Bramble 400, Gallop 700, Vex 1000, Sable 1300 and Onyx 1800. "1320", "1600" and "1800" are Stockfish 16 with its strength set to that number.
+
+== The three weaker steps, after Bramble and Gallop were made a little stronger (npm run strength -- --only bramble,gallop,vex --games 160)
+✓ bramble – pip: 86 % of 160 games, 319 ± 78 points stronger; the numbers say 300
+✓ gallop – bramble: 89 % of 160 games, 359 ± 83 points stronger; the numbers say 300
+✓ vex – gallop: 90 % of 160 games, 376 ± 86 points stronger; the numbers say 300
+
+== The rest, from the whole run just before (npm run strength). Vex, Sable and Onyx were not changed after it
+sable – vex: 87 % of 100 games, 323 ± 91 points stronger
+onyx – sable: 96 % of 100 games, 552 ± 123 points stronger
+sable – 1320: 52 % of 100 games, 10 ± 67 points stronger
+onyx – 1320: 88 % of 100 games, 338 ± 101 points stronger
+onyx – 1600: 72 % of 100 games, 164 ± 72 points stronger
+onyx – 1800: 63 % of 100 games, 89 ± 68 points stronger
+
+== Before: the same run on the old rivals, whose numbers were 300, 400, 600 and 900
+bramble – pip: 77 % of 100 games, 205 ± 80 points stronger
+gallop – bramble: 91 % of 100 games, 392 ± 106 points stronger
+vex – gallop: 94 % of 100 games, 478 ± 140 points stronger

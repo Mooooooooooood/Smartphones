@@ -1,0 +1,124 @@
+== Checks on commit 8272c18: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52820764591
+
+Every screen with large letters in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:18:56Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:text
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:15:27Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:ui
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with plain letters in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:18:40Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:plain
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:16:48Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:moments check:data check:journey check:offline check:board check:voice check:perf
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Types, lint, builds, security audit and all suites: success, 2026-12-30T19:12:05Z to 2026-12-30T19:17:31Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run node scripts/gate.mjs gate-output
+  success   Full output of every command
+  success   Stockfish looks at every move the app teaches
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+== Checks on commit c2a9002: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52829806851
+
+Types, lint, builds, security audit and all suites: success, 2026-12-30T20:05:19Z to 2026-12-30T20:09:44Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run node scripts/gate.mjs gate-output
+  success   Full output of every command
+  success   Stockfish looks at every move the app teaches
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with plain letters in a real browser: success, 2026-12-30T20:05:19Z to 2026-12-30T20:12:39Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:plain
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:09:23Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:moments check:data check:journey check:offline check:board check:voice check:perf
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with large letters in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:10:49Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:text
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:08:00Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:ui
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
