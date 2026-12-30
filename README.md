@@ -1,12 +1,13 @@
-# Pawnquest — Retro Chess Quest
+# Pawnquest
 
-**Learn chess as a pixel quest.** A cozy retro pixel-art chess adventure for
-mobile — an Academy, daily puzzles with Smart Review, and replayable battles
-against guide bots. No accounts, no ads, and progress stays on your device. See
-[`docs/PRESS.md`](docs/PRESS.md) for the press kit, the in-app `/about` page for
-the landing screen, and `marketing/store/` + `public/screenshots/` for store art.
+**Learn chess as a pixel quest.** A pixel-art chess adventure for phones and iPad: lessons on a
+real board, puzzles at your level and six computer rivals. No accounts, no ads, and progress stays
+on the device.
 
-A mobile-first chess learning PWA. Original branding and UI. Built in controlled sprints.
+![Home, a match, a puzzle and the Academy](docs/pawnquest.png)
+
+The look and its rules are in [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md), the press text in
+[`docs/PRESS.md`](docs/PRESS.md).
 
 ## Status
 
@@ -16,11 +17,12 @@ one theme per sprint, judged against a fixed rubric.
 [`docs/council/PROGRESS.md`](docs/council/PROGRESS.md) says where it stands and what comes next.
 The branch includes Sprint 30 (faster engine, Hint button), which was finished in July but never merged.
 
-| Measured on 29 December 2026, on this branch | Result | Default branch, 26 December |
+| Measured on 30 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
-| Types, lint, both builds, 14 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Longest freeze while the strongest bot moves | 0.2 s with the processor slowed to a quarter | 16.4 s at full speed |
-| Game Review of a 30-move game | 13 s, slowed to a quarter | About 200 s at full speed |
+| Types, lint, both builds, 16 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 72 screens, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
+| Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
 | On an iPhone | Not tried yet | Not tried |
@@ -41,11 +43,10 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
    Day usually repeats within three weeks, and even a perfect player's rating
    stops near 1,350, so the Master (1500) and Grandmaster (1800) tiers cannot be
    reached.
-2. **Some texts promise too much.** The daily chest shows 5 gems that are never
-   given, and the Journey Map stops at the end of Tier 0.
-3. **Much of the text is too small, and the board can't be used with VoiceOver.**
-   `npm run check:ui` counts 8,281 such problems over 41 screens at five sizes and
-   fails when the number grows.
+2. **Some of the teaching is wrong or thin.** A strong engine disagrees with a few
+   puzzles and lessons, and a wrong move in a puzzle gets no reason yet.
+3. **VoiceOver works on the board, but not yet in the whole app.** Screens have no
+   titles of their own, and a lesson's board loses its place after a right answer.
 4. **There is no privacy policy, and no iOS project yet.**
 5. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
    a 404 error (`DEPLOYMENT_NOT_FOUND`) on 26 December.
@@ -71,10 +72,12 @@ To package the app for iOS or Android, follow [`docs/PACKAGING.md`](docs/PACKAGI
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 41 screens at five sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 72 screens and states at six sizes: text, tap targets, contrast, overlaps
+npm run check:text                        # the same with the phone's text size at 150 and 200 %
+npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases
 npm run check:offline                     # the whole app without a network after one visit
-npm run check:board                       # touches on the board
+npm run check:board                       # touch, mouse and keyboard on the board
 npm run check:perf                        # timings with the processor slowed to a quarter; run it alone
 ```
 Each takes about a minute or less, and GitHub runs all of them on every pull request. The browser
@@ -94,11 +97,12 @@ src/
   data/            db.ts (Dexie v7) + repositories + backup
   state/           gameStore, profileStore, puzzleStore (Zustand)
   features/        screens: home, academy, puzzles, play, openings, profile
-  components/      boards and shared UI; pixel/ holds the pixel-art kit
+  components/      ui/ holds the board, the screens' frame, sprites and controls
+  art/             the painted pictures, written by scripts/art (`npm run art`)
   lib/             device settings in localStorage: sound, theme, identity, openings progress
   app/             routes + layout + globals.css; sw.js/ builds the service worker
 public/            manifest, icons, audio, screenshots
-scripts/           test suites and asset generators
+scripts/           test suites; art/ paints every picture of the game
 ```
 
 ## Progression rules

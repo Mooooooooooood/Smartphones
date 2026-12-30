@@ -1,0 +1,16 @@
+PASS  a tap on the square where a piece is still arriving counts
+PASS  a few moves alone don't finish the quest "Play a Match"
+PASS  a board to look at is one picture that reads out where everything stands
+PASS  the keyboard reaches the board as one stop
+PASS  a picked piece and its squares say so
+PASS  Escape puts it down
+PASS  arrows and Enter play the knight to f3
+PASS  a tap that drifts by 8 px still picks the piece up
+PASS  a finger drags a pawn to e4, and the page stays where it is
+PASS  a pawn on the last rank can still go back
+PASS  it becomes the piece that the player picks
+PASS  a piece dropped beside the board goes back
+PASS  a piece dropped on a wrong square goes back
+PASS  a mouse drags as well
+PASS  the move is announced
+PASSED: 15 of 15

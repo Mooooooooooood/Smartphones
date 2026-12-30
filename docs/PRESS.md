@@ -35,17 +35,13 @@ and improving players who want something gentle, focused, and private — not a
 competitive engine arena.
 
 ## Assets
-- App icon: `public/icon-512.png`, `public/maskable-icon-512.png`, `public/icon.svg`
-- Social / Open Graph card (1200×630): `public/og-image.png` (regen: `npm run og`)
-- App-Store screenshots (6.7", 1290×2796): `marketing/store/*.png`
-- Installable-PWA screenshots (6.1", 1179×2556): `public/screenshots/*.png`
-- In-app About / landing page: `/about`
-
-Regenerate all store art from the live app with `npm run shots` then `npm run og`.
+- App icon: `public/icon-512.png`
+- Share picture (1200×630): `public/og-image.png`. `npm run art` paints both.
+- Screens of the app: `public/screenshots/*.png`, renewed with `npm run shots`
 
 ## Tech
 Next.js (App Router) · React · TypeScript · Tailwind · Zustand · IndexedDB
-(Dexie) · chess.js · react-chessboard. No server, no backend.
+(Dexie) · chess.js. No server, no backend.
 
 ## Contact
 Pawnquest — built in controlled sprints. See `README.md` for build instructions.

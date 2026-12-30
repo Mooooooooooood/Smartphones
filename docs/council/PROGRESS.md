@@ -7,9 +7,9 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | | |
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
-| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 and 2 |
-| Next | Sprint 3: the new look, at the owner's request of 29 December (pieces, board, scenes, icons, type, layout, motion). Then council round 1. Sprint 4: the learning content, whose contract is already written |
-| Council rounds held | 0. The first one comes after Sprint 3 |
+| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 3 |
+| Next | Council round 1. Then Sprint 4, learning: 5,000 checked puzzles, a reason for every wrong move, skills that grow. Sprint 5: rewards, first five minutes, privacy, store texts. Sprint 6: the iPhone app |
+| Council rounds held | 0. The first one comes now, after Sprint 3 |
 | Pending on the Mac | iOS project build, Simulator runs, playing with the network off on an iPhone, haptics, everything in rubric lines 7a and 7b. Capacitor 9 needs Xcode 27 and Node 24 there |
 
 ## Scores
@@ -26,6 +26,20 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | 8 Player proof | not yet scored | not yet scored |
 
 What the review after Sprint 2 still misses: pawns always become queens (1); a timed first run, and the chest shows gems nobody gets (2); proof that the iPhone app plays with the network off (6). Its findings on saving, updates and backups were fixed before Sprint 3 began.
+
+## Sprint 3: a pixel world worth looking at
+
+Evidence: `evidence/03/SUMMARY.md`, with a picture of every screen. Rules of the look: `../ART_DIRECTION.md`.
+
+| | Before | After |
+|---|---|---|
+| Problems in the screen audit | 8,281 on 41 screens | 0 on 72 screens and states, also with text at 150 and 200 % |
+| Art | four drawing systems, 34 emoji, a library's stock pieces | one art engine, 0.46 MB, no emoji, no library |
+| Board | a library: tap and drag, pawns always became queens | our own: tap, drag, keyboard, names for VoiceOver, a choice of piece |
+| Capture, check, checkmate, level, streak | four of them shared one animation | each with its own animation, sound and vibration, still with Reduce Motion |
+| Rivals and guides | one picture each | seven faces each, six rivals answer what happens |
+| Strongest rival's slowest reply, longest block of the screen, 30-move review | 1.1 s, 149 ms, 13.4 s | 0.8 s, 66 ms, 10.9 s |
+| Offline after one visit | 106 files, 4.5 MB | 151 files, 3.4 MB |
 
 ## Sprint 2: progress is never lost, and the whole app works offline
 
@@ -57,5 +71,6 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 1 minute).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (screens at five sizes), `check:data`, `check:offline`, `check:board` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (72 screens at six sizes), `check:text` (the same with larger text), `check:data`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
+- `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.

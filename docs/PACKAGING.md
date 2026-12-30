@@ -68,8 +68,10 @@ npx cap open android      # Android Studio → run / generate signed bundle
 
 ## 4. Store assets
 
-- App icon: reuse `public/icon-512.png` / `public/maskable-icon-512.png`.
-- Screenshots: `public/screenshots/*.png` (regenerate with `npm run shots`).
+- App icon: painted by `scripts/art/icon.mjs`. The files in `public/` are for the web; the App
+  Store needs one of 1024 px without transparency, which is still to be made.
+- Screenshots: `npm run shots` renews the four pictures of the web's install prompt in
+  `public/screenshots/`. The App Store sizes are still to be made.
 - Store copy: `docs/PRESS.md`.
 
 ## Notes
