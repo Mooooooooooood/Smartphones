@@ -20,7 +20,7 @@ import { SAMPLE_GAME } from "./sampleGame.mts";
 import { startMatch } from "./uiStates.mts";
 
 const LIMIT = { blockMs: 200, replyMs: 3000, reviewMs: 30_000 }; // the rubric's numbers
-const MOVES = Number(process.argv[process.argv.indexOf("--moves") + 1]) || 8;
+const MOVES = Number(process.argv[process.argv.lastIndexOf("--moves") + 1]) || 8; // the last one: package.json passes one already
 const RUN_MS = 2.5; // out of every 10 ms
 
 /** Pause every renderer 7.5 ms out of 10. */
