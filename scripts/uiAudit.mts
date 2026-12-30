@@ -107,6 +107,12 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   const loose = texts.find(({ el }) => getComputedStyle(el).userSelect !== "none" && !el.closest(".select-text"));
   if (loose) add("a long press selects it", loose.el, "");
   for (const el of root.querySelectorAll("input:not([type=range],[type=file])")) if (parseFloat(getComputedStyle(el).fontSize) < 16) add("the phone zooms in on it", el, getComputedStyle(el).fontSize);
+  // Whoever speaks above the board shows a face, not only a hat. It ends 38 art pixels below the top of the figure.
+  const who = document.querySelector(".stage-who"), figure = who?.querySelector(".figure");
+  if (who && figure) {
+    const hidden = figure.getBoundingClientRect().top + 38 * parseFloat(getComputedStyle(who).getPropertyValue("--px")) - who.getBoundingClientRect().bottom;
+    if (hidden > 2) add("a hat without a face", figure, `${Math.round(hidden)} px of the face are hidden`);
+  }
   // VoiceOver reads each text on its own, and a lone number says nothing.
   for (const el of new Set(texts.map((t) => t.el))) {
     const own = [...el.childNodes].map((n) => (n.nodeType === 3 ? (n as Text).data : "")).join("").trim();

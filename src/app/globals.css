@@ -347,7 +347,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   @media (min-width: 600px) { .stage-board { align-self: center; padding: calc(3 * var(--px)) calc(4 * var(--px)) 0; box-shadow: 0 calc(-1 * var(--px)) var(--ink-line), 0 var(--px) var(--ink-line), calc(-1 * var(--px)) 0 var(--ink-line), var(--px) 0 var(--ink-line), inset 0 var(--px) #5a49a3; } }
   .stage-band { display: flex; align-items: center; gap: calc(6 * var(--px)); height: var(--band); min-height: fit-content; padding: 0 12px 0 8px; }
   .stage-who { position: relative; align-self: stretch; flex: none; width: calc(48 * var(--px)); overflow: clip; overflow-clip-margin: 0px; }
-  .stage-who .figure { position: absolute; top: max(0px, 100% - 63 * var(--px)); }
+  /* A low band cuts the tip of a hat and not the face, which ends at row 38. */
+  .stage-who .figure { position: absolute; top: max(min(0px, 100% - 40 * var(--px)), 100% - 63 * var(--px)); }
   .stage-band .bubble { flex: 1; min-width: 0; margin-block: 6px 10px; }
   .bubble-long { font-family: var(--font-small); font-size: var(--s); line-height: var(--lead-s); }
   @media (max-width: 359px), (max-width: 599px) and (max-height: 700px) { .stage-band .bubble { font-family: var(--font-small); font-size: var(--s); line-height: var(--lead-s); padding: 6px 10px; } }
