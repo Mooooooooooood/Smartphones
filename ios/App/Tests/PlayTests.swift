@@ -1,15 +1,35 @@
 import XCTest
 
-/// Plays the app like a newcomer and takes a picture at every station. `npm run check:iphone` runs it on Apple's Simulator with the network off.
+/// Plays the app on Apple's Simulator. `npm run check:iphone` runs it.
 final class PlayTests: XCTestCase {
     private let app = XCUIApplication()
     private var page: XCUIElement { app.webViews.firstMatch }
 
     override func setUp() { continueAfterFailure = false }
 
-    func testFirstVisit() {
+    /// A match, and the app still knows the player when it is opened again. The network is off for this test alone,
+    /// so it takes no pictures on the way: GitHub gives up on a machine that it can't reach for a few minutes.
+    func testOffline() {
+        open()
+        press("Play", .link)
+        press("Play Pip", .button)
+        for (from, to) in [("e2", "e4"), ("g1", "f3")] {
+            wait("Your move")
+            tap(from)
+            tap(to)
+        }
+        wait("Your move")
+        giveUp()
+        app.terminate()
         app.launch()
-        press("Skip")
+        press("Profile", .link)
+        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 15), "the match is gone after a restart")
+        picture("offline")
+    }
+
+    /// Like a newcomer, with a picture at every station.
+    func testFirstVisit() {
+        open()
         picture("home")
 
         press("Academy", .link)
@@ -47,24 +67,12 @@ final class PlayTests: XCTestCase {
         picture("review")
     }
 
-    /// Closed and opened again, the app still knows the player.
-    func testProgressStays() {
-        app.launch()
-        if page.buttons["Skip"].waitForExistence(timeout: 5) { press("Skip") }
-        press("Play", .link)
-        press("Play Pip", .button)
-        wait("Your move")
-        tap("e2")
-        tap("e4")
-        giveUp()
-        app.terminate()
-        app.launch()
-        press("Profile", .link)
-        picture("profile-again")
-        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 15), "the match is gone after a restart")
-    }
-
     // MARK: - Hands and eyes
+
+    private func open() {
+        app.launch()
+        if page.buttons["Skip"].waitForExistence(timeout: 30) { press("Skip") }
+    }
 
     private func press(_ name: String, _ kind: XCUIElement.ElementType = .any, line: UInt = #line) {
         let thing = page.descendants(matching: kind)[name].firstMatch
