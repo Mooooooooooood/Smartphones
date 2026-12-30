@@ -114,7 +114,16 @@ async function halfALesson(page: Page) {
 async function halfAMatch(page: Page) {
   const pieces = () => page.locator(".board [data-piece]").evaluateAll((all) => all.map((el) => `${(el as HTMLElement).dataset.at}${(el as HTMLElement).dataset.piece}`).sort().join());
   const mine = () => page.locator(".board:has([data-grab])").waitFor();
-  const reopened = async () => { await page.goto(server.url); await page.goto(`${server.url}/play/`); await page.locator(".board").waitFor(); };
+  const position = (pgn: string) => { const game = new Chess(); game.loadPgn(pgn); return game.board().flat().flatMap((p) => p ? `${p.square}${p.color}${p.type.toUpperCase()}` : []).sort().join(); };
+  /** The database writes within milliseconds, but a check can close the page faster than any finger closes an app. */
+  const isStored = async (board: string) => {
+    for (let i = 0; i < 100; i++) {
+      const match = (await stored(page)).tables.kv.find((row) => row.key === "activeMatch") as { value: { pgn: string } } | undefined;
+      if ((match ? position(match.value.pgn) : "") === board) return;
+      await page.waitForTimeout(40);
+    }
+  };
+  const reopened = async () => { await isStored(await pieces()); await page.goto(server.url); await page.goto(`${server.url}/play/`); await page.locator(".board").waitFor(); };
   const count = async () => ((await pieces()).match(/,/g)?.length ?? -1) + 1;
   await page.getByRole("radio", { name: /^Black/ }).click();
   await page.getByRole("radio", { name: /^Bramble/ }).click();
@@ -131,6 +140,7 @@ async function halfAMatch(page: Page) {
   check("closed while the rival was thinking: it answers after all", answered !== before && /e5/.test(answered), answered);
   await button(page, "Leave the match");
   await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
+  await isStored("");
   await page.goto(`${server.url}/play/`);
   await startMatch(page);
   check("a match that was left is over", (await count()) === 32, await pieces());
