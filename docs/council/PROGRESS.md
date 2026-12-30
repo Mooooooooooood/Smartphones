@@ -15,16 +15,18 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 
 ## Scores
 
-| Dimension | Review after Sprint 1 | After Sprint 2 | After Sprint 3 | **Council round 1** | Review after Sprint 4 |
-|---|---|---|---|---|---|
-| 1 Chess and responsiveness | 8 | 9 | 9 | **9** | 9 |
-| 2 First five minutes | 3 | 3 | 4 | **4** | 5 |
-| 3 Learning value and depth | 3 | 3 | 2 | **2** | 7 |
-| 4 Delight and feel | 3 | 3 | 5 | **5** | 7 |
-| 5 Polish and accessibility | 2 | 2 | 4 | **4** | 4 |
-| 6 Reliability, offline and data | 3 | 5 | 5 | **5** | 5 |
-| 7 App Store readiness | 1 | 1 | 1 | **1** | 2 |
-| 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
+| Dimension | Review after Sprint 1 | After Sprint 2 | After Sprint 3 | **Council round 1** | Review after Sprint 4 | After Sprint 5 |
+|---|---|---|---|---|---|---|
+| 1 Chess and responsiveness | 8 | 9 | 9 | **9** | 9 | 9 |
+| 2 First five minutes | 3 | 3 | 4 | **4** | 5 | 6 |
+| 3 Learning value and depth | 3 | 3 | 2 | **2** | 7 | 8 |
+| 4 Delight and feel | 3 | 3 | 5 | **5** | 7 | 8 |
+| 5 Polish and accessibility | 2 | 2 | 4 | **4** | 4 | 5 |
+| 6 Reliability, offline and data | 3 | 5 | 5 | **5** | 5 | 5 |
+| 7 App Store readiness | 1 | 1 | 1 | **1** | 2 | 3 |
+| 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
+
+The review after Sprint 5 also scored the version before its repairs. It named eleven faults, all true, all repaired, each with a check that was red first: `evidence/05/SUMMARY.md`, last section. Dimensions 5, 6 and 7 are held down by what has not been shown yet: VoiceOver on an iPhone, the present version offline in the Simulator, a public address for the privacy policy and the store pictures.
 
 The review after Sprint 4 scored the version before the repairs below. It found false sentences where the checks had not looked, and all of them were true findings. Repaired since, each with a check that was red first:
 

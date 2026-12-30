@@ -6,13 +6,13 @@ Contract: `docs/council/sprints/05.md`. Measured on 30 December 2026 on the clou
 
 | Claim | Before | After | File |
 |---|---|---|---|
-| First start to a solved puzzle | no way from lesson one to a puzzle | 383 words, 9 taps, 7 moves: **about 153 seconds** at 200 words a minute, 1 s a tap, 3 s a move, at 320 and at 390 px. An estimate, not a person with a stopwatch | `journey.txt`, pictures `welcome`, `lesson-talk`, `camp-built`, `puzzle-climb` |
+| First start to a solved puzzle | no way from lesson one to a puzzle | 383 words, 9 taps, 7 moves: **about 153 seconds** at 200 words a minute, 1 s a tap, 3 s a move, at 320 and at 390 px. **An estimate: nobody has been timed** | `journey.txt`, pictures `welcome`, `lesson-talk`, `camp-built`, `puzzle-climb` |
 | The first puzzle | rated 400 or more, on a full board | a bishop that nobody protects, 15 pieces on the board | `gate.txt` (`test:ladder`) |
 | Puzzles that are too hard for the weakest | a simulated slow starter solved 33 % | 68 %. Six simulated beginners solve 58 to 99 % in every week of a month. 1,200 easy puzzles rated 100 to 399 are new | `gate.txt` (`test:ladder`, `test:day30`) |
 | Whoever knows the rules | had to finish every lesson of a world | takes the world's trial at once; it leads on to the next one | `gate.txt` (`test:content`), `trial-early` |
 | Closing the app in a match | lost the match | same position, rival and colour. The rival answers if it owed a move, Bea repeats a warning that was open, help stays counted | `journey.txt` |
 | Closing the app in a lesson | began the lesson again | goes on at its step | `journey.txt` |
-| What to do next | gold buttons on most screens | on each of 110 states exactly one gold button, a board to play on, or a way on that the check names. Sets, lessons and capsules end with "Stop here" beside "one more" | `ui-audit.txt`, all pictures |
+| What to do next | gold buttons on most screens | on each of 110 states exactly one gold button, a board to play on, or a way on that the check names. A set of puzzles and a training end with "Stop here" beside "one more"; a capsule has "Stop here", but no "one more"; a finished lesson leads to the next step and back to the map | `ui-audit.txt`, all pictures |
 
 ## Honest papers
 
@@ -20,7 +20,7 @@ Contract: `docs/council/sprints/05.md`. Measured on 30 December 2026 on the clou
 |---|---|---|
 | A privacy policy in the app, linked from Settings and About | page `/privacy`; `docs/store/PRIVACY.md` lists what the owner still has to approve and give (an address for questions) | `privacy`, `settings-erase`, `about` |
 | Nothing leaves the device | every request on 110 states at seven sizes and on 12 whole journeys was recorded: 0 to another address | `ui-audit.txt`, `journey.txt` |
-| Store texts are true and fit | 185 checks: Apple's limits, 26 numbers compared with content and code, no word that promises a title or a rating elsewhere | `gate.txt` (`test:store`), `docs/store/` |
+| Store texts fit, and their numbers are true. **Two steps of the review notes were wrong**, see the review below | 185 checks: Apple's limits, 26 numbers compared with content and code, no word that promises a title or a rating elsewhere | `gate.txt` (`test:store`), `docs/store/` |
 | How it could earn money | one page for the owner, with a recommendation. No purchase is built | `docs/store/MONEY.md` |
 
 ## Rewards
@@ -47,15 +47,15 @@ Contract: `docs/council/sprints/05.md`. Measured on 30 December 2026 on the clou
 | From an answer to the button that goes on | 68 swipes | at most 8 in a lesson, 6 after a puzzle or a match | `voice.txt` |
 | From Bea's warning to its two answers | 24 swipes | at most 4 | `voice.txt` |
 | Windows | focus lost after some of them; the choice of a new piece wasn't closed off | every window of the app: the reading starts inside, stays inside, Escape closes it, and it goes on where it was | `voice.txt` |
-| Titles | the same on every screen | 52 pages, 52 titles, read out by the browser after each step | `ui-audit.txt` |
+| Titles | the same on every screen | every page's title ended with the app's name; that all differ was checked only after the review | `ui-audit.txt` |
 
-The end of `voice.txt` is the transcript of what was read out.
+The end of `voice.txt` is the transcript of what was read out. Announcements in it come from the page's own live regions, not from the accessibility tree.
 
 ## As before
 
 | | Sprint 4 | Now | File |
 |---|---|---|---|
-| Text, taps, contrast, overlaps at seven sizes | 0 problems on 93 states | 0 on 110, also with text at 150 and 200 % | `ui-audit*.txt` |
+| Text, taps, contrast, overlaps at seven sizes | 0 problems on 93 states | 0 on 110, also with text at 150 and 200 %. The capsule screens were measured in a window as tall as the page; at their true height only after the review, 0 problems | `ui-audit*.txt` |
 | Strongest rival, longest block of the screen, 30-move review, at a quarter of the speed | 0.9 s, 97 ms, 9.7 s | 0.9 s, 88 ms, 11.0 s (116 ms while its screen opens) | `perf.txt` |
 | Every puzzle and taught move, judged by Stockfish 16 | 7,453 and 132, 0 faults | 8,921 and 132, 0 faults | `answers.txt` |
 | Every wrong move gets a true reason | 396,515 and 1,120 | 425,363 and 1,120, 0 faults | `reasons-all.txt` |
@@ -76,9 +76,29 @@ The end of `voice.txt` is the transcript of what was read out.
 ## Not proven here
 
 - **No real newcomer has been timed,** and no chess player has read the lessons. Both need people (backlog 59, 60).
-- **VoiceOver itself.** The listener reads Chromium's tree. On a simulated iPhone SE Apple's audit ran without a serious find (`../04/github.txt`), but nobody has listened to a phone. Some sentences may be read twice there, because they are announced and get the focus.
-- **iPhone.** Runs on the smallest and the largest iPhone are in `../04/github.txt`. Since then GitHub had no free Mac with Xcode 27: today's jobs were dropped after waiting 15 minutes each. So nothing of Sprint 5 has been seen in the Simulator yet.
+- **VoiceOver itself.** The listener reads Chromium's tree. On a simulated iPhone SE Apple's audit named seven lone numbers as "Hit area is too small" (`../04/github.txt`). They are read with their word now, and the audit has not run again since. Nobody has listened to a phone. Some sentences may be read twice there, because they are announced and get the focus.
+- **iPhone.** Runs on the smallest and the largest iPhone are in `../04/github.txt`. Since then GitHub had no free Mac with Xcode 27: today's jobs were dropped after waiting 15 minutes each (runs 52756948051, 52765054127 and 52766564429 of the workflow "iPhone"). So nothing of Sprint 5 has been seen in the Simulator yet.
 - **The privacy policy is a draft.** The owner approves the wording and gives an address for questions. A public address exists only when the site is published.
 - **Whether the rewards keep anybody playing.** Only testers can show that (dimension 8).
 - **Board squares are 40 points wide on a 320-point screen.** Eight squares can't be wider there; the owner is asked for a ruling (backlog 62).
 - **The rivals' strengths are labels,** not measured against people (backlog 51).
+
+## What the review found, and what became of it
+
+One fresh reviewer scored this folder **9, 6, 8, 8, 5, 5 and 3** for dimensions 1 to 7 and named eleven faults in the version above. All eleven were true. Each was repaired with a check that was red first; the pictures and outputs in this folder still show the version before the repairs.
+
+| Found | Repaired | Held by |
+|---|---|---|
+| The privacy policy says a reset deletes everything, but the switches for sound, music, vibration, letters and time of day stay | the policy names them | `test:store` compares the kept keys with the policy |
+| "It can only take the piece that pins it": a pinned rook or queen may also move along the line. And a knight in front of its queen was called pinned as if it were stuck | both texts | `test:lessons`, `test:openings` |
+| Review notes: openings are not on the Puzzles page, and the first puzzles are not "nearly empty boards" | both notes | `check:journey` walks all eight steps and compares the words |
+| Skipped puzzles "come back tomorrow", but nothing stores them | the text, and their lamps stay dark | `check:journey` |
+| An opening with two lines was "learned" after one of them | every line is shown, then asked; coins come with the last one | `check:journey` |
+| "Hint Tokens" for coins, while tokens are never sold | "Hints" and "Skips" | `test:capsules` |
+| The profile's "strength" was the one in puzzles, matches use another | both, each with its name | picture |
+| "5 days in a row" above a week with a gap | "A run of 5 days", and its window says what a day off costs | `check:moments` |
+| A steady beginner solved 80 % in the first week and 58 % in the last | the puzzle of the day turned too hard at a rating of 600; now at 720, where the odds are even. 82 to 92 % in every week. The climb is printed on its own | `test:puzzles`, `test:day30` |
+| After the first lesson the text asked for the small game, the gold button for a puzzle | both ask for the puzzle | picture |
+| A kite behind the title on the narrowest screen | below it, on every low phone | picture |
+
+Its weakest screen, the capsule with petals, showed three specks. It now shows them as they fly.
