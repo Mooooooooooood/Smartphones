@@ -55,7 +55,7 @@ export function Speech({ who, title, children }: { who?: string; title?: string;
 /** How things stand, on a small sign below the board. */
 export const Caption = ({ className = "", children }: { className?: string; children: ReactNode }) => <div className={`box caption ${className}`}>{children}</div>;
 
-const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text-bad", "close"], hint: ["box-gold", "text-gold", "bulb"] } as const;
+const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text-bad", "close"], hint: ["box-gold", "text-gold", "bulb"], over: ["", "", "flag"] } as const;
 /** What came of the player's last move, below the board. Scrolls into view when it is new. `gains`: what it brought, beside the title. Without a title the sign stands before the words. With an `action` the board is done, so the reading goes on here and not 64 squares away. */
 export function Note({ tone, title, gains, children, action }: { tone: keyof typeof TONES; title?: string; gains?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   const [frame, text, sign] = TONES[tone];

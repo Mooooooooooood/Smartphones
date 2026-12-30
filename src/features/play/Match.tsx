@@ -50,7 +50,7 @@ export function Match() {
       board={<Board fen={snap.fen} last={snap.lastMove} flipped={(userColor === "b") !== flip} marks={hintMarks(reply || hint)} canMove={mine ? userColor : null} onMove={move} label={`Match against ${name}.`} />}
     >
       {result ? (
-        <Note tone={result.outcome === "win" ? "good" : "hint"} title={result.outcome === "win" ? "You won" : result.outcome === "loss" ? `${name} won` : "A draw"} action={<Button tone="gold" onClick={() => setSeen(true)}>Continue</Button>}>{ending(result)}</Note>
+        <Note tone={result.outcome === "win" ? "good" : "over"} title={result.outcome === "win" ? "You won" : result.outcome === "loss" ? `${name} won` : "A draw"} action={<Button tone="gold" onClick={() => setSeen(true)}>Continue</Button>}>{ending(result)}</Note>
       ) : warning ? (
         <Note tone="hint" action={<><Button onClick={decide(playOn)}>Play on</Button><Button tone="gold" onClick={decide(undo)}>Take it back</Button></>}>
           {helped ? "Take it back?" : "Take it back? With help, this match can't raise your strength."}
