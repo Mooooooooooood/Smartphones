@@ -9,6 +9,7 @@ import { isNative } from "@/lib/native";
 import { PLAYER_COLORS, isColorOwned, setPlayerColor, usePlayerColor } from "@/lib/playerColor";
 import { useProfileStore } from "@/state/profileStore";
 import { useSoundOn, setSoundOn, useVolume, setVolume } from "@/lib/sound";
+import { coach } from "@/lib/choices";
 import { useMusicOn, setMusicOn, useMusicVolume, setMusicVolume } from "@/lib/music";
 import { useHapticsOn, setHapticsOn, hapticsSupported } from "@/lib/haptics";
 import { setReadingFont, setTheme, useReadingFont, useTheme } from "@/lib/theme";
@@ -43,6 +44,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
   const font = useReadingFont();
   const soundOn = useSoundOn();
   const volume = useVolume();
+  const warned = coach.useValue() !== "off";
   const musicOn = useMusicOn();
   const musicVolume = useMusicVolume();
   const hapticsOn = useHapticsOn();
@@ -113,6 +115,10 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           <Switch on={musicOn} onChange={setMusicOn}>Music</Switch>
           <Slider label="Loudness" value={musicVolume} onChange={setMusicVolume} disabled={!musicOn} />
           {!open || hapticsSupported() ? <Switch on={hapticsOn} onChange={(on) => { setHapticsOn(on); fx.correct(); }}>Vibration</Switch> : null}
+        </Part>
+
+        <Part title="In a match">
+          <Switch on={warned} onChange={(on) => { fx.tap(); coach.set(on ? "on" : "off"); }}>Bea warns me before a slip</Switch>
         </Part>
 
         <Part title="Your hero's colour">

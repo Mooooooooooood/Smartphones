@@ -7,6 +7,7 @@ import { OPPONENTS, opponentById } from "@/content/opponents";
 import type { SideChoice } from "@/domain/chess/side";
 import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
 import { useGameStore } from "@/state/gameStore";
+import { coach } from "@/lib/choices";
 import { usePieceSet } from "@/lib/pieceSet";
 import { fx } from "@/lib/feedback";
 import { Character, Face, Icon, PieceSprite, scenery, Sign } from "@/components/ui/art";
@@ -18,6 +19,7 @@ export default function Rivals() {
   const { matches } = useProfileStore();
   const { startMatch, startPractice } = useGameStore();
   const set = usePieceSet();
+  const warned = coach.useValue() !== "off";
   const beaten = new Set(matches.filter((m) => m.result === "win").map((m) => m.opponentId));
   const [picked, setPicked] = useState<string | null>(null);
   const [side, setSide] = useState<SideChoice>("w");
@@ -40,7 +42,7 @@ export default function Rivals() {
             </div>
             <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{MATCH_COINS.win}</span></p>
           </div>
-          <p className="mt-1">{rival.coach ? "Bea warns you, and moves can be taken back." : "No warnings here, and no way back."}</p>
+          <p className="mt-1">{!rival.coach ? "No warnings here, and no way back." : warned ? "Bea warns you, and moves can be taken back." : "Moves can be taken back here."}</p>
         </section>
         <div role="radiogroup" aria-label="Your rival" className="mt-1 grid grid-cols-6 gap-1">
           {OPPONENTS.map((o) => (

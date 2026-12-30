@@ -8,6 +8,7 @@ import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
 import { opponentById } from "@/content/opponents";
 import type { Reason } from "@/domain/puzzles/explain";
 import { resolveSide, type SideChoice } from "@/domain/chess/side";
+import { coach } from "@/lib/choices";
 import { useProfileStore } from "@/state/profileStore";
 
 export type PlayMode = "idle" | "practice" | "bot";
@@ -189,7 +190,7 @@ export const useGameStore = create<GameState>((set, get) => {
     if (mode !== "bot") return;
     const { from, to, promotion = "" } = snap.history.at(-1)!;
     const uci = from + to + promotion;
-    if (opponentById(opponentId)?.coach && uci !== silent && !game.isCheckmate()) {
+    if (opponentById(opponentId)?.coach && coach.get() !== "off" && uci !== silent && !game.isCheckmate()) {
       set({ botThinking: true });
       const warning = await engine.run("warning", fen, uci);
       if (get().game !== game || !get().botThinking) return; // left or resigned meanwhile

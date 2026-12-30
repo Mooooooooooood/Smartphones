@@ -22,6 +22,8 @@ function ok(desc: string, cond: boolean) {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (cond: () => boolean) => { for (let i = 0; i < 400 && !cond(); i++) await wait(10); return cond(); };
 
+const kept = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
 Math.random = () => 0; // shortest hesitation (420 ms), same bot moves every run
 const real = globalThis.setInterval;
 globalThis.setInterval = ((f: () => void, ms: number) => real(f, ms / 8)) as typeof setInterval; // the engine's patience, 8 times faster
@@ -59,6 +61,7 @@ class SlowWorker {
 
 const { createEngine } = await import("../src/domain/chess/engineClient.ts");
 const { useGameStore } = await import("../src/state/gameStore.ts");
+const { coach } = await import("../src/lib/choices.ts");
 const store = useGameStore.getState;
 const plies = () => store().snap.history.length;
 
@@ -140,6 +143,14 @@ ok("a hint for an old position is never shown", await until(() => plies() === 2)
   useGameStore.setState({ game: again as never, snap: snapshot(again as never) });
   store().move("d1", "g4");
   ok("the same danger isn't named a second time", await answered());
+
+  coach.set("off");
+  at("pip", HANGS);
+  store().move("d1", "g4");
+  ok("switched off, the coach says nothing", await answered());
+  store().undo();
+  ok("and moves still go back", store().snap.fen === HANGS);
+  coach.set("on");
 
   at("vex", HANGS);
   store().move("d1", "g4");
