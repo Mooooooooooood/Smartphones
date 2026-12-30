@@ -82,9 +82,10 @@ check("package has a cap:sync script", typeof pkg.scripts?.["cap:sync"] === "str
 check("package has a test:a11y script", typeof pkg.scripts?.["test:a11y"] === "string");
 check("Capacitor cli is a dependency", !!(pkg.devDependencies?.["@capacitor/cli"] || pkg.dependencies?.["@capacitor/cli"]));
 
-// ---- ios/android native dirs are gitignored (generated, not source) ----
+// ---- The iPhone project is source: icon, launch picture, routing, tests. What Capacitor copies into it is not, nor is android/ ----
 const ignore = read(".gitignore");
-check("/ios/ is gitignored", /^\/ios\/?$/m.test(ignore));
+check("/ios/ is not gitignored", !/^\/ios\/?$/m.test(ignore));
+check("the web files copied into the iPhone project are gitignored", /^App\/App\/public$/m.test(read("ios/.gitignore")));
 check("/android/ is gitignored", /^\/android\/?$/m.test(ignore));
 
 console.log(`\n${pass} passed, ${fail} failed`);
