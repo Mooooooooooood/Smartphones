@@ -53,7 +53,7 @@ export function TopBar() {
 export function Trouble() {
   const trouble = useProfileStore((s) => s.trouble);
   return trouble ? (
-    <p role="alert" className="box box-bad m-3 p-3">
+    <p role="alert" className="box box-bad m-3 mt-[calc(12px+env(safe-area-inset-top))] p-3">
       {trouble === "read"
         ? "Your saved progress can't be read right now. It is still on this device. Close Pawnquest and open it again; what you do until then isn't saved."
         : "Your progress can't be saved on this device right now."}

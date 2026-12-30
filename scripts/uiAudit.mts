@@ -122,6 +122,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   const clock = parseFloat(getComputedStyle(inset).paddingTop);
   inset.remove();
   const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
+  if (!scrolled) for (const { el, r } of texts) if (r.top < clock) add("under the phone's clock", el, `${Math.round(clock - r.top)} px`);
 
   // Controls
   const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
