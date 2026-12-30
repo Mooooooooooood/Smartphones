@@ -6,7 +6,7 @@
  */
 import { evaluatePosition, MATE_SCORE } from "../src/domain/chess/eval.ts";
 import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts } from "../src/domain/chess/search.ts";
-import { analyzeGame as analyze, keyMoments, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
+import { analyzeGame as analyze, behind, keyMoments, price, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
 import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { LOST_GAME, SAMPLE_GAME } from "./sampleGame.mts";
@@ -91,6 +91,7 @@ const analysis = await analyzeGame(blunderGame, { depth: 2 });
 ok("analysis returns one entry per move", analysis.perMove.length === blunderGame.length);
 ok("the Qxf7+ blunder is flagged mistake/blunder", ["mistake", "blunder"].includes(analysis.perMove[6]?.classification));
 ok("a best-move suggestion exists for the blunder", typeof analysis.perMove[6]?.bestUci === "string" && analysis.perMove[6].bestUci.length >= 4);
+ok("a loss is told in pieces, and a lost pawn is never called nothing", price(120) === "It cost about a pawn." && price(900) === "It cost about a queen." && behind(60) === "Not bad, but there is more here." && behind(130) === "Another move is worth about a pawn more.");
 ok("throwing the queen away is the game's key moment for White, and Black has none", keyMoments(analysis, "w").join() === "6" && keyMoments(analysis, "b").length === 0);
 {
   const lost = new Chess();

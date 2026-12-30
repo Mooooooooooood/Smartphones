@@ -16,7 +16,7 @@ import {
   type OpeningNode,
 } from "../src/content/openings.ts";
 import { searchEval } from "../src/domain/chess/search.ts";
-import { PIECE_NAMES } from "../src/domain/chess/men.ts";
+import { PIECE_NAMES, WORTH } from "../src/domain/chess/men.ts";
 import { offBook } from "../src/domain/training/offBook.ts";
 import { falseClaim } from "./claims.mts";
 
@@ -112,6 +112,10 @@ const CLAIMS: [RegExp, (seen: Seen, ...words: string[]) => boolean][] = [
   [/now you can castle/, ({ now, me }) => new Chess(now.fen().replace(/ [wb] /, ` ${me} `)).moves().includes("O-O")],
   [/^You have the pawn back, and your bishop is out/, ({ m }) => m.piece === "b" && m.captured === "p"],
 ];
+/** What the side to move can take for nothing: nobody takes back. */
+const free = (c: Chess) => c.moves({ verbose: true }).filter((m) => m.captured && !new Chess(m.after).moves({ verbose: true }).some((n) => n.captured && n.to === m.to));
+/** Attacked by something smaller, or attacked and without protection. */
+const inDanger = (c: Chess, square: Square, me: Color) => { const by = c.attackers(square, me === "w" ? "b" : "w"); return by.length > 0 && (!c.attackers(square, me).length || by.some((a) => WORTH[c.get(a)!.type] < WORTH[c.get(square)!.type])); };
 let notes = 0;
 let slips = 0;
 const kinds = new Set<string>();
@@ -128,7 +132,11 @@ const walk = (o: (typeof OPENINGS)[number], path: OpeningNode[], next: OpeningNo
       ok(`${o.id} ${node.san}: "${node.note}" is true`, said.length > 0 && said.every(Boolean));
       ok(`${o.id} ${node.san}: short enough`, node.note!.length <= 75 && !/[\u2013\u2014]/.test(node.note!));
       // Every other move here gets its reason.
-      for (const x of g.moves({ verbose: true })) {
+      const all = g.moves({ verbose: true });
+      const givenAnyway = free(now).map((f) => f.to);
+      // Knights and bishops that still stand at home and can come out without losing anything.
+      const fresh = all.some((f) => /[nb]/.test(f.piece) && new Chess().get(f.from)?.type === f.piece && new Chess().get(f.from)?.color === f.color && falseClaim(g.fen(), f.lan, []) === "no reason");
+      for (const x of all) {
         if (x.san === node.san) continue;
         slips++;
         const why = offBook(o, path, x.lan);
@@ -136,14 +144,21 @@ const walk = (o: (typeof OPENINGS)[number], path: OpeningNode[], next: OpeningNo
         const after = new Chess(x.after);
         const rights = (c: Chess) => { const r = c.getCastlingRights(x.color); return Number(r.k) + Number(r.q); };
         const other = why.match(/^That is the (.+)\. Good too/)?.[1];
+        const gift = why.match(/^\w+'s (\w+) can take your (\w+) on (\w\d), and nothing takes back\.$/);
+        const gifts = free(after).filter((f) => !givenAnyway.includes(f.to));
+        const chased = x.piece !== "p" && inDanger(g, x.from, x.color);
         const fault = why.length > 90 || why.length < 20 ? "length"
           : other ? !OPENINGS.some((p) => p.name === other && enumeratePaths(p.tree).some((l) => [...path.map((n) => n.san), x.san].every((san, i) => l[i]?.san === san)))
           : /^A king that has moved/.test(why) ? x.piece !== "k" || !rights(g) || rights(after) > 0
           : /^With a rook/.test(why) ? x.piece !== "r" || rights(after) >= rights(g)
-          : /has moved before/.test(why) ? home?.type === x.piece && home.color === x.color
+          : gift ? !gifts.some((f) => PIECE_NAMES[f.piece] === gift[1] && PIECE_NAMES[f.captured!] === gift[2] && f.to === gift[3])
+          : gifts.length && falseClaim(g.fen(), x.lan, []) === "no reason" ? `it gives away ${gifts[0].to}`
+          : /^That is an even trade/.test(why) ? !x.captured || WORTH[x.captured] !== WORTH[x.piece] || !after.moves({ verbose: true }).some((n) => n.captured && n.to === x.to)
+          : /^That saves the/.test(why) ? !chased || !why.includes(` ${PIECE_NAMES[x.piece]} `)
+          : /has moved before/.test(why) ? (home?.type === x.piece && home.color === x.color) || chased || Boolean(x.captured) || !fresh
           : /^A pawn at the edge/.test(why) ? x.piece !== "p" || !/[ah]/.test(x.to[0])
           : /^So early/.test(why) ? x.piece !== "q"
-          : /^Nothing is lost/.test(why) ? falseClaim(g.fen(), x.lan, []) !== "no reason"
+          : /^You can play that/.test(why) ? falseClaim(g.fen(), x.lan, []) !== "no reason" || chased
           : falseClaim(g.fen(), x.lan, []);
         kinds.add(why.replace(/[a-h][1-8]/g, "#"));
         if (fault) ok(`${o.id} after ${path.map((n) => n.san).join(" ")}, ${x.san}: "${why}" is true (${fault})`, false);

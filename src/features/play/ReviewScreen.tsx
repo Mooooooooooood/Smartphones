@@ -7,7 +7,7 @@ import type { MatchRow } from "@/data/db";
 import { loadMatch } from "@/data/matchRepository";
 import { nameOf } from "@/content/guides";
 import { opponentById } from "@/content/opponents";
-import { keyMoments, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
+import { behind, keyMoments, price, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
 import { createEngine } from "@/domain/chess/engineClient";
 import { boardOf } from "@/domain/chess/men";
 import { buildReplay, describe, frameUci, moveInWords, type ReplayFrame } from "@/domain/chess/replay";
@@ -45,8 +45,6 @@ export default function ReviewScreen() {
 const NOTATION: Partial<Record<MoveQuality, string>> = { inaccuracy: "?!", mistake: "?", blunder: "??" };
 const VERDICT: Record<MoveQuality, string> = { best: "The best move.", good: "A good move.", inaccuracy: "Not bad, but there was more.", mistake: "A mistake.", blunder: "That cost a lot." };
 const COUNT = ["", "One moment", "Two moments", "Three moments"];
-/** What a slip cost, measured in men. */
-const price = (cp: number) => `It cost about ${cp < 200 ? "a pawn" : cp < 400 ? "a bishop" : cp < 700 ? "a rook" : "a queen"}.`;
 
 /** The whole game to step through. Before each of the player's costliest moves the board stops and asks for a better one. */
 function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
@@ -88,17 +86,18 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
     if (uci === frameUci(frames[ply + 1])) { setSaid("That is the move from the game."); return false; }
     game.move({ from, to, promotion });
     const now = { fen: game.fen(), from, to };
-    const judge = (ok: boolean) => {
+    const judge = (cpLoss: number) => {
+      const ok = cpLoss < 50;
       setTried({ ...now, ok, best: uci === best });
       if (ok) return fx.correct();
       fx.wrong();
       setMisses((n) => n + 1);
-      setSaid(whyNot(frame.fen, uci, [])?.text ?? "Nothing is lost, but there is more here.");
+      setSaid(whyNot(frame.fen, uci, [])?.text ?? behind(cpLoss));
       setTimeout(() => setTried((t) => (t?.fen === now.fen ? null : t)), 900);
     };
     setTried(now);
-    if (uci === best) judge(true);
-    else void engine.run("review", [uci], { depth: 3, timeMs: 450, startFen: frame.fen }).then(({ perMove: [m] }) => judge(m.cpLoss < 50));
+    if (uci === best) judge(0);
+    else void engine.run("review", [uci], { depth: 3, timeMs: 450, startFen: frame.fen }).then(({ perMove: [m] }) => judge(m.cpLoss));
     return true;
   }
 

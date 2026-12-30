@@ -51,6 +51,12 @@ function classify(cpLoss: number, isBest: boolean): MoveQuality {
 /** How likely a side wins, 0 to 100, from its centipawns. The usual curve for games between people. */
 export const winChance = (cp: number) => 100 / (1 + Math.exp(-0.00368 * cp));
 
+const worth = (cp: number) => (cp < 200 ? "a pawn" : cp < 400 ? "a bishop" : cp < 700 ? "a rook" : "a queen");
+/** What a slip cost, in pieces. */
+export const price = (cp: number) => `It cost about ${worth(cp)}.`;
+/** About a try in the review that isn't good enough. */
+export const behind = (cp: number) => (cp < 100 ? "Not bad, but there is more here." : `Another move is worth about ${worth(cp)} more.`);
+
 /** The up to three moves (as plies) that cost a side most of its chances, in the order they were played. */
 export function keyMoments({ perMove }: GameAnalysis, side: "w" | "b"): number[] {
   return perMove

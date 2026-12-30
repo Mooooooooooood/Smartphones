@@ -30,6 +30,9 @@ function after<T>(game: Chess, m: SMove, look: () => T): T {
   return seen;
 }
 const mates = (game: Chess) => legal(game).find((m) => after(game, m, () => game.isCheckmate()));
+const takesBack = (game: Chess, m: SMove) => after(game, m, () => legal(game).some((n) => n.captured && n.to === m.to));
+/** What the side to move can take for nothing. */
+export const free = (game: Chess) => legal(game).filter((m) => m.captured && !takesBack(game, m));
 
 /** Points that the side to move can win by taking, when the other side takes back as well as it can. From `enough` on, more makes no difference. */
 function spoils(game: Chess, depth = 4, enough = Infinity): number {
@@ -86,10 +89,9 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
   const end = boardOf(fen);
   for (const u of line) play(end, u);
   const toMate = line.length > 0 && end.isCheckmate();
-  const takesBack = (m: SMove) => after(game, m, () => legal(game).some((n) => n.captured && n.to === m.to));
   let parry: Reason | undefined;
   if (game.isCheck()) {
-    const taker = answers.filter((m) => m.captured && m.to === move.to).sort((a, b) => WORTH[a.piece] - WORTH[b.piece]).find((m) => !takesBack(m) || WORTH[m.piece] < WORTH[m.captured!]);
+    const taker = answers.filter((m) => m.captured && m.to === move.to).sort((a, b) => WORTH[a.piece] - WORTH[b.piece]).find((m) => !takesBack(game, m) || WORTH[m.piece] < WORTH[m.captured!]);
     const step = answers.find((m) => m.piece === "k" && !m.captured);
     const block = answers.find((m) => m.piece !== "k" && !m.captured);
     if (taker) parry = { text: `Check, but ${them}'s ${NAMES[taker.piece]} takes your ${NAMES[taker.captured!]}.`, reply: uciOf(taker) };
@@ -108,7 +110,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
     if (lost > loss && !after(game, m, () => mates(game))) [loss, worst] = [lost, m];
   }
   if (worst && loss >= 2) {
-    const simple = points(worst) - (takesBack(worst) ? WORTH[worst.promotion ?? worst.piece] : 0) - points(move);
+    const simple = points(worst) - (takesBack(game, worst) ? WORTH[worst.promotion ?? worst.piece] : 0) - points(move);
     if (simple >= 2)
       return {
         reply: uciOf(worst),
