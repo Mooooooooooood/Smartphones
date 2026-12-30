@@ -1,0 +1,4 @@
+GitHub's checks on commit d739fc1 (the judged state plus the repaired puzzle screen), read on 30 Dec 2026
+Vercel Preview Comments	completed	success	2026-12-30T03:15:01Z
+Screens, saved progress, offline, touches and timings in a real browser	completed	success	2026-12-30T03:20:45Z
+Types, lint, builds, security audit and all suites	completed	success	2026-12-30T03:15:32Z
