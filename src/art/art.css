@@ -37,6 +37,8 @@ html[data-time=night] .home-back{background-image:url(./home-night-back.png);bac
 html[data-time=night] .home-shore{background-image:url(./home-night-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
 html[data-time=night] .home-sky{background-image:url(./home-night-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
 html[data-time=night] .home-water{background-image:url(./home-night-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+.a-homes-big{background-image:url(./homes-big.png);background-size:calc(768*var(--px)) calc(384*var(--px))}
+.a-homes{background-image:url(./homes.png);background-size:calc(384*var(--px)) calc(192*var(--px))}
 .a-machine{background-image:url(./machine.png);background-size:calc(42*var(--px)) calc(70*var(--px))}
 .a-marks{background-image:url(./marks.png);background-size:calc(216*var(--px)) calc(37*var(--px))}
 .a-objects-12{background-image:url(./objects-12.png);background-size:calc(312*var(--px)) calc(12*var(--px))}

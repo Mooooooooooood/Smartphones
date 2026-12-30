@@ -27,7 +27,7 @@ function stylesheet(edges) {
 const commonest = (row) => Object.entries(row.reduce((n, c) => ({ ...n, [c]: (n[c] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][0];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [{ castSheet, CHARACTERS, COLOURS, FORMS, heroSheets, MOODS }, { BOARDS, boardSheet, crest, RANKS, SETS, setSheet }, { capsule, draw, gate, MACHINE, OBJECTS, picture, stone }, { glyphs }, { cloud, home, TIMES }, W, { BADGES, MARKS }] = await Promise.all(["cast", "pieces", "objects", "glyphs", "scenes", "worlds", "marks"].map((f) => import(`./${f}.mjs`)));
+  const [{ castSheet, CHARACTERS, COLOURS, FORMS, heroSheets, MOODS }, { BOARDS, boardSheet, crest, RANKS, SETS, setSheet }, { capsule, draw, gate, MACHINE, OBJECTS, picture, stone }, { glyphs }, { cloud, home, TIMES }, W, { BADGES, MARKS }, { homes }] = await Promise.all(["cast", "pieces", "objects", "glyphs", "scenes", "worlds", "marks", "homes"].map((f) => import(`./${f}.mjs`)));
   const only = process.argv[2];
   mkdirSync(OUT, { recursive: true });
   if (!only) for (const f of readdirSync(OUT)) if (f.endsWith(".png")) rmSync(join(OUT, f));
@@ -51,6 +51,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const scale = 2.04; save("machine", trim(draw(MACHINE.map((p) => ({ ...p, shape: (a, b, c) => p.shape(a * scale, b * scale, c * scale) / scale })), 72, { tilt: 10 })));
     save("stones", row([stone("silver"), stone("gold"), stone("jade")])); save("gates", row([gate("silver", "coal"), gate("ivory", "sun")]));
   }
+  if (!only || only === "homes") for (const [name, size] of [["homes", 48], ["homes-big", 96]]) save(name, stack(homes(size).map(row)));
   if (!only || only === "home") {
     const skies = [], edges = {};
     for (const [id, P] of Object.entries(TIMES)) {

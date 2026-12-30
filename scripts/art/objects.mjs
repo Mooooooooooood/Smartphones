@@ -56,11 +56,12 @@ export const MACHINE = [
 ];
 
 const CUTS = [0.2, 0.36, 0.5, 0.66, 0.84];
-/** One object as a picture of size × size art pixels, outline included. */
-export function draw(parts, size, { turn = 0, tilt = 12, line = INK.soft, dx = 0 } = {}) {
+/** One object as a picture of size × size art pixels, outline included; with `looks` one picture for each, in other colours. */
+export function draw(parts, size, { turn = 0, tilt = 12, line = INK.soft, dx = 0, looks } = {}) {
   const names = [...new Set(parts.map((p) => p.ramp))], scale = (size - 2.4) / 24;
   const cells = bake(parts.map((p) => ({ material: names.indexOf(p.ramp), shape: p.shape })), { w: size, h: size, foot: (size - 24 * scale) / 2 + 0.2 - scale * 12 * (1 - Math.cos((tilt * Math.PI) / 180)) * 0, tilt, turn, scale, ss: size < 20 ? 5 : 4, light: [-0.55, 0.68, 0.7], glint: 0.55, cx: size / 2 + dx }, CUTS);
-  return dress(cells, names.map((n) => RAMPS[n]), line);
+  const paint = (look) => dress(cells, names.map((n) => RAMPS[look[n] ?? n]), line);
+  return looks ? looks.map(paint) : paint({});
 }
 /** Shapes whose detail is lost in the small sizes, drawn by hand: outline, shade, body, light. */
 const PUZZLE = `

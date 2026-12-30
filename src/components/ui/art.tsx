@@ -67,6 +67,12 @@ export function Face({ sheet, row, mood = "idle", className }: { sheet: string; 
   return <Sprite sheet={sheet} x={atlas.moods.indexOf(mood) * 48 + 12} y={row * 60 + 18} w={24} h={24} className={className} />;
 }
 
+/** What stands on the map for a lesson, camp to tower; `big` for its own screen. The windows are dark when it waits for a visit. */
+export function Building({ world, stage, dark, big }: { world: number; stage: number; dark?: boolean; big?: boolean }) {
+  const size = big ? 96 : 48;
+  return <Sprite sheet={big ? "homes-big" : "homes"} x={((stage - 1) * 2 + (dark ? 1 : 0)) * size} y={world * size} w={size} h={size} />;
+}
+
 export function PieceSprite({ kind, side, set = "classic", className }: { kind: Kind; side: "w" | "b"; set?: string; className?: string }) {
   return <Sprite sheet={`pieces-${set}`} x={"pnbrqk".indexOf(kind) * 24} y={side === "w" ? 0 : 64} w={24} h={32} className={className} />;
 }
