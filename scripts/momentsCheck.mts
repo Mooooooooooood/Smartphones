@@ -43,6 +43,8 @@ function listen() {
     if (now.includes("transform")) { // the piece is still on its way
       if (visible('[data-mark="check"] > .mark')) felt.early.add("the king's square is red");
       if (visible(".fall")) felt.early.add("the king falls");
+      if (visible(".shade")) felt.early.add("the board darkens");
+      if (document.querySelector("[data-mate]") && getComputedStyle(document.querySelector(".rank")!).backgroundColor === "rgba(0, 0, 0, 0)") felt.early.add("the numbers change");
     }
     requestAnimationFrame(watch);
   })();

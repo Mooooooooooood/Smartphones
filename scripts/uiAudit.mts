@@ -1,7 +1,8 @@
 /**
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
  * player would trip over: console errors, requests that leave the device, sideways scrolling, cut-off
- * or overlapping text, small text, small tap targets, low contrast and controls without a name.
+ * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
+ * that stick out of their buttons and boards that don't fit on the screen.
  *
  *   npx tsx scripts/uiAudit.mts                         every state, summary per state
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
@@ -31,14 +32,15 @@ const textSize = Number(arg("text") ?? 100);
 export const MIN_TEXT = 11; // Apple's minimum for iOS and iPadOS text, in points
 const MIN_TAP = 44;
 
-// Colours and names don't depend on the width, so those two checks run at one width by day and by night.
+// With the strips that the clock and the home indicator take. Names don't depend on the width: checked at one, by day and by night.
 const VIEWS = [
-  { name: "320", width: 320, height: 568 },
-  { name: "390", width: 390, height: 844, colours: true },
-  { name: "430", width: 430, height: 932 },
-  { name: "iPad 820", width: 820, height: 1180 },
-  { name: "iPad 1180", width: 1180, height: 820 },
-  { name: "390 night", width: 390, height: 844, colours: true, night: true },
+  { name: "320", width: 320, height: 568, safe: { top: 20, bottom: 0 } },
+  { name: "SE", width: 375, height: 667, safe: { top: 20, bottom: 0 }, quiet: true }, // the smallest iPhone with iOS 16; measured, not in the pictures
+  { name: "390", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true },
+  { name: "430", width: 430, height: 932, safe: { top: 59, bottom: 34 } },
+  { name: "iPad 820", width: 820, height: 1180, safe: { top: 24, bottom: 20 } },
+  { name: "iPad 1180", width: 1180, height: 820, safe: { top: 24, bottom: 20 } },
+  { name: "390 night", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true, night: true, quiet: true },
 ];
 const TABS = 6; // pages open at once
 
@@ -129,6 +131,15 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
     if (w < minTap - 0.5 || h < minTap - 0.5) add("small tap target", el, `${Math.round(w)}×${Math.round(h)}`);
   }
+  for (const el of controls) {
+    if (el.matches(".stop")) continue; // on the map everything stands on its stone
+    const r = el.getBoundingClientRect();
+    for (const picture of el.querySelectorAll(".sprite")) {
+      const p = shown(picture, picture.getBoundingClientRect());
+      const out = Math.max(r.left - p.left, p.right - r.right, r.top - p.top, p.bottom - r.bottom);
+      if (seen(picture) && !p.empty && out > 5) add("picture sticks out", el, `${Math.round(out)} px`); // up to 5 px of a picture's box are empty
+    }
+  }
   for (let i = 0; i < controls.length; i++)
     for (let j = i + 1; j < controls.length; j++) {
       const [a, b] = [controls[i], controls[j]];
@@ -140,13 +151,18 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
 
   const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
-  const runs = texts.map(({ el, r }) => {
+  const runs = texts.map(({ el, r: { left, top, right, bottom } }) => {
+    // Letters stand in a box that is a little higher than their line: what lies above the line is not behind them.
+    const own = el.getBoundingClientRect();
+    [top, bottom] = [Math.max(top, own.top), Math.min(bottom, own.bottom)];
     const s = getComputedStyle(el);
     let opacity = 1;
     for (let p: Element | null = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
     const px = parseFloat(s.fontSize);
+    const rim = s.textShadow.match(/rgba?\([^)]*\)/g) ?? [];
     return {
-      what: label(el), color: s.color, opacity, box: [r.left, r.top, r.width, r.height],
+      what: label(el), color: s.color, opacity, box: [left, top, right - left, bottom - top],
+      rim: rim.length >= 8 ? rim[0] : null, // outlined all around: read against its outline
       need: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5,
       skip: Boolean(el.closest(":disabled,[aria-disabled=true]")),
     };
@@ -172,7 +188,7 @@ async function contrast({ png, runs }: { png: string; runs: ReturnType<typeof in
     if (run.skip) continue;
     const [x, y, w, h] = run.box.map((v) => Math.round(v * scale));
     if (x < 0 || y < 0 || x + w > image.width || y + h > image.height || w < 1 || h < 1) continue;
-    const data = ctx.getImageData(x, y, w, h).data;
+    const data = run.rim ? rgba(run.rim) : ctx.getImageData(x, y, w, h).data;
     const c = rgba(run.color);
     const alpha = (c[3] / 255) * run.opacity;
     const ratios: number[] = [];
@@ -200,7 +216,9 @@ async function resize(page: Page, width: number, height: number) {
   }), `${width}x${height}`);
 }
 
-async function audit(page: Page, colours?: boolean): Promise<{ problems: Problem[]; square?: number }> {
+const onStage = (page: Page) => page.evaluate(() => Boolean(document.querySelector(".stage")) && !document.querySelector("dialog[open]"));
+
+async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]; square?: number }> {
   // Tall enough to hold the whole page; an iPad on its side only as tall as it is wide, because then it would stand up. The rest is scrolled into view.
   const view = page.viewportSize()!;
   const scroll = (to: number) => page.evaluate((to) => {
@@ -209,9 +227,11 @@ async function audit(page: Page, colours?: boolean): Promise<{ problems: Problem
     box.scrollTo(0, to);
     return Math.max(document.documentElement.scrollHeight, ...windows.map((d) => d.scrollHeight + 24));
   }, to);
-  const tall = Math.max(view.height, Math.min(await scroll(0), view.width > view.height ? view.width - 1 : 4000));
-  await resize(page, view.width, tall);
+  const need = await scroll(0);
+  const tall = Math.max(view.height, Math.min(need, view.width > view.height ? view.width - 1 : 4000));
   const problems: Problem[] = [];
+  if (textSize === 100 && view.width > 320 && need > view.height + 1 && (await onStage(page))) problems.push({ kind: "board doesn't fit on the screen", what: `${need - view.height} px too tall`, detail: "" });
+  await resize(page, view.width, tall);
   let runs: ReturnType<typeof inspect>["runs"] = [], square: number | undefined;
   for (let y = 0, height = await scroll(0); ; y += tall - 160) {
     if (y) await scroll(y);
@@ -221,11 +241,12 @@ async function audit(page: Page, colours?: boolean): Promise<{ problems: Problem
     ({ runs, square } = part);
     if (end) break;
   }
-  if (!colours) { await scroll(0); return { problems, square }; }
   const style = await page.addStyleTag({ content: HIDE_TEXT });
   const png = (await page.screenshot()).toString("base64");
   await style.evaluate((el) => (el as Element).remove());
   problems.push(...(await page.evaluate(contrast, { png, runs })));
+  await scroll(0);
+  if (!names) return { problems, square };
   await page.evaluate(axe);
   const violations = await page.evaluate(async () => {
     const result = await (window as never as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run(document, {
@@ -249,12 +270,16 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
   const results: Result[] = [];
   try {
     await reach(page, url, state);
+    const cdp = await page.context().newCDPSession(page);
     for (const view of VIEWS) {
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: view.safe });
       await resize(page, view.width, view.height);
       await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
       await page.waitForTimeout(200);
-      const found = await audit(page, view.colours); // leaves the window as tall as the page
-      results.push({ ...found, shot: shots && !view.night ? await page.screenshot() : undefined });
+      const found = await audit(page, view.names); // leaves the window as tall as the page
+      const board = await onStage(page);
+      if (board) await resize(page, view.width, view.height); // the landscape above a board grows with the window
+      results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board }) : undefined });
     }
   } catch (e) {
     loading.push({ kind: "could not reach", what: (e as Error).message.split("\n")[0].slice(0, 140), detail: "" });
