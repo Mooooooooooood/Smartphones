@@ -116,14 +116,24 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
     }
 
+  // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip.
+  const inset = document.body.appendChild(document.createElement("i"));
+  inset.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)";
+  const clock = parseFloat(getComputedStyle(inset).paddingTop);
+  inset.remove();
+  const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
+
   // Controls
   const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
     .filter((el) => seen(el) && !el.matches(":disabled,[aria-disabled=true],.skip-link,[type=file]") && !el.closest("[data-square]") && !el.querySelector("[data-square]"))
     .filter((el) => !shown(el.parentElement!, el.getBoundingClientRect()).empty)
-    .filter((el) => { const r = el.getBoundingClientRect(); return r.height > 160 || (r.top >= -0.5 && r.bottom <= innerHeight + 0.5); }); // the rest is looked at when all of it is on screen
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.height > 160 || (r.top >= (scrolled ? clock : 0) - 0.5 && r.bottom <= innerHeight + 0.5); }); // the rest is looked at when all of it is on screen
   for (const el of controls) {
     const r = el.getBoundingClientRect();
     let [w, h] = [r.width, r.height];
+    const [x, part] = [r.left + w / 2, shown(el.parentElement!, r)];
+    const over = x > part.left && x < part.right ? document.elementFromPoint(x, r.top + h / 2) : null; // in a row that moves sideways the last one is cut in half
+    if (over && !el.contains(over) && !over.closest("label")?.contains(el) && !passing(el, over)) add("a tap doesn't reach it", el, `under ${over.tagName.toLowerCase()}.${String(over.getAttribute("class")).split(" ")[0]}`);
     if (w < minTap - 0.5 || h < minTap - 0.5) {
       // The touch area can be larger than the box (a pseudo-element): walk outwards until something else is hit.
       const [cx, cy] = [r.left + w / 2, r.top + h / 2];
@@ -156,12 +166,6 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
 
   const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
-  // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip.
-  const inset = document.body.appendChild(document.createElement("i"));
-  inset.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)";
-  const clock = parseFloat(getComputedStyle(inset).paddingTop);
-  inset.remove();
-  const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
   const runs = texts.filter(({ r }) => !(scrolled && r.top < clock)).map(({ el, r: { left, top, right, bottom } }) => {
     // Letters stand in a box that is a little higher than their line: what lies above the line is not behind them.
     const own = el.getBoundingClientRect();
