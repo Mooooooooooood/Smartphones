@@ -141,6 +141,13 @@ export const SFX_NOTES = {
   wrong: [{ freq: 220, to: 175, dur: 0.12, type: "triangle" }, { freq: 165, to: 130, dur: 0.18, type: "triangle" }],
   coin: [{ freq: 988, dur: 0.06, type: "square", vol: 0.6 }, { freq: 1319, dur: 0.2, type: "square", vol: 0.6 }],
   chest: [{ freq: 523, dur: 0.08, type: "triangle" }, { freq: 659, dur: 0.08, type: "triangle" }, { freq: 784, dur: 0.08, type: "triangle" }, { freq: 1047, dur: 0.2, type: "triangle" }],
+  token: [{ freq: 1568, dur: 0.05, type: "square", vol: 0.5 }, { freq: 2093, dur: 0.1, type: "square", vol: 0.5 }, { freq: 500, dur: 0.05, type: "noise", vol: 0.6 }],
+  click: [{ freq: 2600, dur: 0.02, type: "noise", vol: 0.8 }, { freq: 300, to: 180, dur: 0.03, type: "square", after: 0, vol: 0.35 }],
+  // The four capsules: one note for a pawn, four for a queen.
+  pawn: [{ freq: 784, dur: 0.24, type: "triangle" }],
+  knight: [{ freq: 784, dur: 0.1, type: "triangle" }, { freq: 1047, dur: 0.24, type: "triangle" }],
+  rook: [{ freq: 784, dur: 0.1, type: "triangle" }, { freq: 1047, dur: 0.1, type: "triangle" }, { freq: 1319, dur: 0.28, type: "triangle" }],
+  queen: [{ freq: 784, dur: 0.1, type: "triangle" }, { freq: 1047, dur: 0.1, type: "triangle" }, { freq: 1319, dur: 0.1, type: "triangle" }, { freq: 1568, dur: 0.4, type: "triangle" }],
   streak: [{ freq: 400, dur: 0.25, type: "noise", vol: 0.5 }, { freq: 220, to: 880, dur: 0.25, type: "triangle", after: 0 }, { freq: 1175, dur: 0.18, type: "triangle" }],
   level: [{ freq: 392, dur: 0.09, type: "square", vol: 0.7 }, { freq: 523, dur: 0.09, type: "square", vol: 0.7 }, { freq: 659, dur: 0.09, type: "square", vol: 0.7 }, { freq: 784, dur: 0.09, type: "square", vol: 0.7 }, { freq: 1047, dur: 0.35, type: "square", vol: 0.7 }, { freq: 523, dur: 0.35, type: "triangle", after: 0 }],
   win: [{ freq: 523, dur: 0.12, type: "square", vol: 0.7 }, { freq: 523, dur: 0.06, type: "square", vol: 0.7 }, { freq: 659, dur: 0.12, type: "square", vol: 0.7 }, { freq: 784, dur: 0.12, type: "square", vol: 0.7 }, { freq: 1047, dur: 0.3, type: "square", vol: 0.7 }],

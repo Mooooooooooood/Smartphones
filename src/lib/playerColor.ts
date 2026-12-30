@@ -5,12 +5,13 @@ import { useSyncExternalStore } from "react";
 /** The player's chosen avatar tint, persisted in localStorage (no DB migration). */
 export type PlayerColorId =
   | "gold" | "red" | "blue" | "green" | "purple"
-  | "diamond" | "void" | "lava" | "snow";
+  | "diamond" | "void" | "lava" | "snow"
+  | "rose" | "moss" | "pumpkin" | "mint" | "ash" | "orchid" | "silver";
 
 export interface PlayerColorDef {
   id: PlayerColorId;
   label: string;
-  /** Shop price in coins (0 = free, available from the start). */
+  /** Shop price in coins (0 = free, available from the start; Infinity = only from a capsule). */
   price: number;
 }
 
@@ -25,6 +26,13 @@ export const PLAYER_COLORS: PlayerColorDef[] = [
   { id: "diamond", label: "Diamond", price: 300 },
   { id: "lava", label: "Lava", price: 320 },
   { id: "void", label: "Void", price: 360 },
+  { id: "rose", label: "Rose", price: Infinity },
+  { id: "moss", label: "Moss", price: Infinity },
+  { id: "pumpkin", label: "Pumpkin", price: Infinity },
+  { id: "mint", label: "Mint", price: Infinity },
+  { id: "ash", label: "Ash", price: Infinity },
+  { id: "orchid", label: "Orchid", price: Infinity },
+  { id: "silver", label: "Silver", price: Infinity },
 ];
 
 const FREE_IDS = new Set(PLAYER_COLORS.filter((c) => c.price === 0).map((c) => c.id));

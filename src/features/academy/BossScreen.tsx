@@ -8,7 +8,7 @@ import { drill, type Kit } from "@/domain/academy/drills";
 import { trial, TRIAL } from "@/domain/training/practice";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Character, Count, Hero } from "@/components/ui/art";
+import { Character, Count, Hero, Token } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import Notice, { Waiting } from "@/components/ui/Notice";
@@ -64,7 +64,7 @@ export default function BossScreen({ bossId }: { bossId: string }) {
       <Speech who="vera" title={status === "completed" ? "You again" : early ? "In a hurry?" : "So you made it here"}>
         <p>{TRIAL.tasks} tasks on the board, one try each. Get {TRIAL.pass} right{status === "completed" ? " once more, just for the fun of it." : ` and ${WORLDS[world.tier + 1] ? `the gate to ${worldOf(world.tier + 1).name} opens` : "the Academy has nothing left to test you on"}.`}</p>
         {early ? <p className="mt-1">{total - done === 1 ? "One lesson here still waits" : `${total - done} lessons here still wait`} for you. Show me that you don&apos;t need {total - done === 1 ? "it" : "them"}.</p> : null}
-        {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><Count icon="coin" what="+50 coins">+50</Count></p>}
+        {status === "completed" ? null : <p className="mt-2 flex flex-wrap items-center gap-x-4"><span>+{boss.xpReward} XP</span><Count icon="coin" what="+50 coins">+50</Count><Count icon="token" what="+1 token">+1</Count></p>}
       </Speech>
       <Button tone="gold" onClick={begin}>Begin the trial</Button>
       {status === "completed" || early ? <LinkButton href={next.href}>{next.cta}</LinkButton> : null}
@@ -98,7 +98,7 @@ function Verdict({ boss, missed, right, again }: { boss: BossChallenge; missed: 
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{passed ? "Trial passed" : "Not yet"}</h2>
         <p className="mt-1 text-soft">{right} of {TRIAL.tasks} right{passed ? "" : `. You need ${TRIAL.pass}.`}</p>
-        {passed && first ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{boss.xpReward} XP</span><Count icon="coin" size={16} what="+50 coins">+50</Count></p> : null}
+        {passed && first ? <p className="mt-3 flex flex-wrap justify-center gap-x-6 text-m"><span>+{boss.xpReward} XP</span><Count icon="coin" size={16} what="+50 coins">+50</Count><Token /></p> : null}
       </section>
       {passed ? (
         <div className="grid gap-2">

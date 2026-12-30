@@ -5,6 +5,7 @@ GitHub runs the automatic checks on every pull request (see `README.md`). They u
 ## Feel
 - [ ] First launch: name, first lesson and first solved puzzle in under three minutes, without help.
 - [ ] Capture, check, checkmate, level and streak each sound and vibrate in their own way. Settings can turn both off.
+- [ ] Capsule machine: the handle clicks, the capsule falls, glows and opens in under three seconds, and a tap skips it.
 - [ ] With the ring switch on silent the game is silent.
 - [ ] Pieces follow the finger. A piece dropped on a wrong square goes back.
 - [ ] Nothing stutters while a rival thinks or a match is reviewed.
@@ -19,6 +20,6 @@ GitHub runs the automatic checks on every pull request (see `README.md`). They u
 - [ ] Reduce Motion: nothing moves, nothing is missing.
 
 ## Without a network
-- [ ] Aeroplane mode, then start the app: lessons, puzzles, a match, its review, shop and settings all work.
+- [ ] Aeroplane mode, then start the app: lessons, puzzles, a match, its review, the capsule machine, shop and settings all work.
 - [ ] Close the app in the middle of a lesson and of a match: no progress is lost.
-- [ ] Export, reset, import: level, coins, pieces, openings, name and hero are back.
+- [ ] Export, reset, import: level, coins, pieces, prizes, openings, name and hero are back.

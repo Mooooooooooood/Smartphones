@@ -1,6 +1,7 @@
 /** What the App Store, the press kit and the app say about Pawnquest: within Apple's limits, and true to what is in it. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { ALL_LESSONS, BOSSES, TIERS } from "@/content/academy";
+import { MACHINES, PRIZES } from "@/content/capsules";
 import { loadPuzzles } from "@/content/puzzles";
 import { OPENINGS } from "@/content/openings";
 import { OPPONENTS } from "@/content/opponents";
@@ -40,7 +41,7 @@ ok("nobody is promised a title or a date", !/grandmaster|\bmaster\b|\bpro\b|prof
 /* ---------- the numbers ---------- */
 
 const { puzzles } = await loadPuzzles();
-const THERE: Record<string, number> = { lessons: ALL_LESSONS.length, worlds: TIERS.length, trials: BOSSES.length, rivals: OPPONENTS.length, puzzles: puzzles.length, openings: OPENINGS.length, repertoires: OPENINGS.length };
+const THERE: Record<string, number> = { lessons: ALL_LESSONS.length, worlds: TIERS.length, trials: BOSSES.length, rivals: OPPONENTS.length, puzzles: puzzles.length, openings: OPENINGS.length, repertoires: OPENINGS.length, prizes: PRIZES.length, machines: MACHINES.length };
 const NUMBERS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const claim = new RegExp(`(more than |over )?\\b(\\d[\\d,]*|${NUMBERS.slice(2).join("|")}) (?:(?!${NUMBERS.slice(2).join("|")})[a-z-]+ ){0,2}?(${Object.keys(THERE).join("|")})\\b`, "gi");
 const readme = read("README.md");

@@ -5,11 +5,13 @@ import atlas from "@/art/atlas.json";
 import { achievementViews } from "@/content/achievements";
 import { academyProgress, nextRecommended } from "@/domain/academy/progression";
 import { rankForLevel } from "@/domain/progression/rank";
+import { PRIZES } from "@/content/capsules";
 import { nameOf } from "@/content/guides";
 import { pieceViews } from "@/content/pieceUnlocks";
 import { titleLabel } from "@/content/titles";
 import { worldOf } from "@/content/academy/worlds";
 import { loadFirstTries } from "@/data/puzzleRepository";
+import { tokensLeft } from "@/domain/progression/capsules";
 import { DAYS_OFF, GIFTS } from "@/domain/progression/days";
 import { academyStateFrom, bestRun, daysPlayed, puzzlesSolvedCount, runOf, selectLevel, useProfileStore } from "@/state/profileStore";
 import { setPlayerName, setPlayerPiece, usePlayerName, usePlayerPiece, type BuddyPiece } from "@/lib/playerIdentity";
@@ -24,7 +26,7 @@ import { Week } from "@/features/home/Moments";
 export default function ProfileScreen() {
   const state = useProfileStore();
   const { xp, completed, bossCleared, puzzleRating, solvedPuzzleIds, matches, claimedRewards, claimReward, hydrated } = state;
-  const [run, best, played] = [runOf(state), bestRun(state), daysPlayed(state)];
+  const [run, best, played, tokens] = [runOf(state), bestRun(state), daysPlayed(state), tokensLeft(state)];
   const { form, color } = useHero();
   const name = usePlayerName();
   const title = usePlayerTitle();
@@ -80,6 +82,7 @@ export default function ProfileScreen() {
           <Tile icon="puzzle" value={`${puzzleRating}`} what="strength" />
           <Tile icon="book" value={`${lessons.done}/${lessons.total}`} what="lessons" />
         </ul>
+        <Row href="/capsules" picture={<Icon name="capsule" size={24} />} title="Capsule machine">{PRIZES.filter((p) => state.owned[p.id]).length} of {PRIZES.length} found{tokens ? `, ${tokens} ${tokens === 1 ? "token" : "tokens"} to use` : ""}</Row>
         <section className="box p-3">
           <h2 className="mb-2 text-m">{run > 1 ? `${run} days in a row` : "Your week"}</h2>
           <Week />

@@ -47,14 +47,14 @@ export default function LessonScreen({ lessonId }: { lessonId: string }) {
   if (now === "place") return <Place lesson={lesson} news={news} onPlay={() => setPart("game")} onAgain={() => { setAt(0); setPart("steps"); }} />;
   if (now === "game") {
     const before = stageOf(true, cards[SKILL + lesson.id]);
-    return kit ? <SmallGame lesson={lesson} kit={kit} onDecided={(won) => { setNews({ what: won ? "won" : "rest", before }); void recordSkill(lesson.id, won); }} onEnd={() => setPart("place")} /> : <Waiting />;
+    return kit ? <SmallGame lesson={lesson} kit={kit} onDecided={(won) => void recordSkill(lesson.id, won).then((token) => setNews({ what: won ? "won" : "rest", before, token }))} onEnd={() => setPart("place")} /> : <Waiting />;
   }
 
   const step = lesson.steps[at];
   const next = () => {
     if (at + 1 < lesson.steps.length) return setAt(at + 1);
     lessonAt.set("");
-    setNews(completed[lesson.id] ? null : { what: "camp", before: 0 });
+    setNews(completed[lesson.id] ? null : { what: "camp", before: 0, token: true });
     setPart("place");
     void completeLesson(lesson.id, lesson.xpReward);
   };

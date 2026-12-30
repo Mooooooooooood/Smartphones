@@ -19,8 +19,8 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 
 | Measured on 30 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
-| Types, lint, both builds, 21 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Text too small, too pale, cut off or hard to tap | 0 findings on 95 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Types, lint, both builds, 22 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 110 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
 | Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
@@ -38,7 +38,8 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Reasons | Every wrong move is answered with one sentence, and with the opponent's reply on the board when it loses something |
 | Play | 6 rivals on a built-in chess engine, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
 | Openings | 6 repertoires with 11 lines, played along the lights, then from memory, then again days later |
-| Progress | XP, levels, streaks, coins, shop, achievements, hero pieces, backup export and import |
+| Progress | XP, levels, days in a row, coins, shop, achievements, hero pieces, backup export and import |
+| Capsule machine | 70 prizes in seven machines of ten: friends, boards, chess sets, hero colours and things that fill seven landscapes. Only learning and first wins bring tokens for it. The odds stand on the machine, and nothing comes twice |
 
 ### Known issues
 
@@ -72,7 +73,7 @@ For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 95 screens and states at seven sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 110 screens and states at seven sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases
@@ -92,14 +93,14 @@ checks need Chromium once: `npx playwright install chromium`. For a manual pass 
 src/
   domain/          game logic, mostly pure functions
     chess/         rules over chess.js, engine search and evaluation, bots, replay, analysis
-    progression/   XP levels, ratings, ranks, streaks
+    progression/   XP levels, ratings, ranks, days played, capsules
     academy/       lesson, trial and tier unlocking
     puzzles/       why a move is right or wrong, in one sentence
     training/      tasks on a board, daily quests, Puzzle of the Day, rating ladder, spaced repetition
-  content/         lessons, trials, puzzles, openings, opponents, shop, achievements
+  content/         lessons, trials, puzzles, openings, opponents, shop, capsules, achievements
   data/            db.ts (Dexie v7) + repositories + backup
   state/           gameStore, profileStore (Zustand)
-  features/        screens: home, academy, puzzles, play, openings, profile
+  features/        screens: home, academy, puzzles, play, openings, capsules, profile
   components/      ui/ holds the board, the screens' frame, sprites and controls
   art/             the painted pictures, written by scripts/art (`npm run art`)
   lib/             device settings in localStorage: sound, theme, identity, openings progress
@@ -116,3 +117,4 @@ scripts/           test suites; art/ paints every picture of the game
 - **Puzzle rating:** only the first try at a puzzle counts, and nobody climbs with a hint. A match with help doesn't raise the strength either.
 - **Unlocking:** a world's lessons can be taken in any order, and its trial is open from the start. Passing the trial (8 of 10) opens the next world. Lessons left out stay open.
 - **Coins:** lesson 10, puzzle solved for the first time 5 (ten a day), win 15, draw 10, loss 5 (two matches a day; one given up within ten moves is none), trial 50, opening 40, Puzzle of the Day 20, badge 30. Daily quests add 20 / 15 / 10, and the daily chest adds 25.
+- **Tokens:** one for each finished lesson, each skill that still holds after a week, each trial and the first win over each rival: 70 in all, as many as there are capsules. They can't be bought, not even with coins, and nothing expires.

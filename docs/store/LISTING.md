@@ -50,6 +50,9 @@ What you can do
 • Let Bea warn you before a slip when you play the gentler ones
 • Look through every match afterwards and find the better move yourself
 
+A machine full of capsules
+Lessons, trials, first wins and skills that last a week bring tokens for the capsule machine. It holds 70 prizes: friends for your lake, boards, chess sets, and things that fill its seven landscapes. The odds stand on the machine, nothing comes twice, and a token can only be earned.
+
 Made for short sittings
 Today's training brings back what you are about to forget. What you missed returns after 1, 3, 7, 21 and 60 days. Every session has an end, and the game says so.
 
@@ -72,7 +75,8 @@ How to see it all:
 4. Play: choose a rival, a colour, then Play. Hint shows a good move. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
 5. Openings are on the Puzzles page.
 6. Shop: the coins at the top of Home. Coins are earned by playing and can't be bought. They buy looks (pieces, boards, colours, titles), hints and skips.
-7. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a complete reset.
+7. Capsule machine: it stands at the lake on Home as soon as the first lesson is finished, which also brings the first token. A token opens one capsule. Tokens come only from finished lessons, trials, first wins over a rival and skills that still hold after a week. They can't be bought, neither with money nor with coins. What is inside and how likely it is stands on the machine before a token is used, no prize comes twice, and all 70 prizes are for looks only.
+8. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a complete reset.
 
 The computer rivals think on the device. All pages, pictures and puzzles are inside the app; it loads no website. Most puzzles come from a public-domain collection of positions from real games, and a chess engine confirmed every answer.
 ```

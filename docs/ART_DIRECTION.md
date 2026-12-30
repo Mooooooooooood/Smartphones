@@ -7,13 +7,13 @@ What the game should look and feel like, and the rules that keep it that way. `s
 - **Product:** learn chess, from the first square to strong play, as a quest through painted worlds.
 - **Character:** warm, brave, a little funny.
 - **World:** a chess kingdom of lacquered wood and ivory under an open sky. Its people are the pieces.
-- **Moments:** the painted scene behind each screen, and the five big moments of play (capture, check, checkmate, level, streak).
+- **Moments:** the painted scene behind each screen, and the five big moments of play (capture, check, checkmate, level, streak), and the capsule machine.
 - **Signature:** turned chess pieces with faces. Guides, rivals and the player's own hero are all pieces that could stand on the board.
 
 ## One pixel
 
 - One art pixel is `--px`: 2 points on phones, 3 on iPad. Sprites, frames, shadows and speech tails all use it. Two pixel sizes on one screen look cheap ([Reynolds](https://www.gamedeveloper.com/art/pixel-artist-renounces-pixel-art)).
-- Four exceptions, each with a reason: large iPads show maps and landscapes at 4 or 5 so that they fill the screen; the one big figure of a moment (level, new hero, chest, streak) is drawn at twice the size, alone on its panel; a phone of 320 points gets a board at 1.5, or it would not fit; small pictures of a piece set in the shop list are drawn at 1.
+- Five exceptions, each with a reason: while a capsule falls the camera steps closer, and the whole landscape with it, from 2 to 3 to 4; large iPads show maps and landscapes at 4 or 5 so that they fill the screen; the one big figure of a moment (level, new hero, chest, streak) is drawn at twice the size, alone on its panel; a phone of 320 points gets a board at 1.5, or it would not fit; small pictures of a piece set in the shop list are drawn at 1.
 - Sprites are never scaled, turned or softened. A second size is a second drawing.
 - Light comes from the upper left. Ramps go from dark to light and shift in hue on the way ([Slynyrd](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes)). All colours live in `scripts/art/palettes.mjs`.
 - Figures have a dark outline and a light edge on the lit side, so they stand out on any square and at night. Dithering is for skies only ([Pixel Parmesan](https://pixelparmesan.com/blog/dithering-for-pixel-artists)).
@@ -44,7 +44,7 @@ What the game should look and feel like, and the rules that keep it that way. `s
 ## Movement
 
 - Things move in small steps, like the pictures. Loops are few, start at different times and rest between rounds. The world moves on Home and on the maps; during the player's turn only the coach blinks.
-- The size of a show follows the deed: a move 150 ms, a capture 300, a check 200, checkmate about 2 seconds, a level 1 second. Sound and picture start together ([Vlambeer's order](http://theengineeringofconsciousexperience.com/jan-willem-nijman-vlambeer-the-art-of-screenshake/): sound and hit first, shake last).
+- The size of a show follows the deed: a move 150 ms, a capture 300, a check 200, checkmate about 2 seconds, a level 1 second, a capsule 2.2 to 2.9 seconds from the token to the prize. Sound and picture start together ([Vlambeer's order](http://theengineeringofconsciousexperience.com/jan-willem-nijman-vlambeer-the-art-of-screenshake/): sound and hit first, shake last).
 - Nothing blocks a tap. A tap ends the show.
 - Never more than three flashes a second, and the board itself never flashes or rocks ([WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)).
 - With Reduce Motion nothing moves. The same message arrives as a picture, a sound, a vibration and words ([Apple's criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/reduced-motion-evaluation-criteria/)).
@@ -52,6 +52,7 @@ What the game should look and feel like, and the rules that keep it that way. `s
 ## Adding something
 
 - **A piece set, board or hero colour:** a ramp in `palettes.mjs`, a line in `pieces.mjs` or `cast.mjs`, an entry in `src/content/shop.ts`, then `npm run art` and `npm run test:art`.
+- **A prize for the capsule machine:** a picture in `prizes.mjs`, or a set, board, colour or title as above with the price `Infinity`, then a line in `src/content/capsules.ts`. A machine holds ten, and there are as many prizes as tokens to earn: `npm run test:capsules` counts.
 - **A character:** its solids and face in `cast.mjs`, its words in `src/content/guides.ts` or `opponents.ts`.
 - **A world:** terrain, plants and light in `worlds.mjs`, its name and lessons in `src/content/academy/worlds.ts`.
 - **An icon:** a drawing in `objects.mjs` (coloured) or `glyphs.mjs` (one colour), used through `<Icon>` or `<Sign>`. No emoji, no icon library, no SVG.

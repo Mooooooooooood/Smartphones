@@ -37,6 +37,9 @@ export const Count = ({ icon, size = 12, what, className = "gap-1", children }: 
   <span role="img" aria-label={what} className={`flex items-center ${className}`}><Icon name={icon} size={size} />{children}</span>
 );
 
+/** What opens a capsule, among the other gains. */
+export const Token = () => <Count icon="token" size={16} what="+1 token">+1</Count>;
+
 /** The same in a box of its own, for a row of figures. */
 export const Tile = ({ icon, value, more = "", what }: { icon: string; value: string; more?: string; what: string }) => (
   <li className="box p-2">
@@ -89,6 +92,11 @@ export function Building({ world, stage, dark, big }: { world: number; stage: nu
 
 export function PieceSprite({ kind, side, set = "classic", className }: { kind: Kind; side: "w" | "b"; set?: string; className?: string }) {
   return <Sprite sheet={`pieces-${set}`} x={"pnbrqk".indexOf(kind) * 24} y={side === "w" ? 0 : 64} w={24} h={32} className={className} />;
+}
+/** A friend out of a capsule. It blinks, and hops now and then. */
+export function Friend({ who }: { who: string }) {
+  const x = atlas.friends.indexOf(who) * 36;
+  return <span className="friend" aria-hidden><Sprite sheet="friends" x={x} w={36} h={36} /><span className="eyes"><Sprite sheet="friends" x={x} y={36} w={36} h={36} /></span></span>;
 }
 export function Crest({ tier, className }: { tier: number; className?: string }) {
   return <Sprite sheet="crests" x={tier * 40} w={40} h={40} className={className} />;

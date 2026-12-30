@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { MACHINES, type Prize } from "@/content/capsules";
+import { draw, holds, tokensEarned, tokensLeft } from "@/domain/progression/capsules";
 import { longestRun, nextRun, runNow } from "@/domain/progression/days";
 import { levelInfo, todayKey, type LevelInfo } from "@/domain/progression/leveling";
 import { DEFAULT_PUZZLE_RATING, DEFAULT_PLAY_RATING, eloUpdate, nextRating, provisionalK } from "@/domain/progression/rating";
@@ -61,6 +63,8 @@ export interface BossOutcome {
 export interface MatchReward {
   xpAwarded: number;
   coins: number;
+  /** The first win over this rival brings one for the capsule machine. */
+  token: boolean;
   ratingBefore: number;
   ratingAfter: number;
 }
@@ -130,8 +134,8 @@ interface ProfileState {
   recordMatch: (args: RecordMatchArgs) => Promise<MatchReward>;
   /** Pays once. Says whether this was the time. */
   completeLesson: (lessonId: string, xpReward: number) => Promise<boolean>;
-  /** The small game of a lesson, or its tasks in the day's training. The first win puts the skill among those that come back. */
-  recordSkill: (lessonId: string, clean: boolean) => Promise<void>;
+  /** The small game of a lesson, or its tasks in the day's training. The first win puts the skill among those that come back. Says whether it brought a token. */
+  recordSkill: (lessonId: string, clean: boolean) => Promise<boolean>;
   /** The first miss and the solution of a puzzle, each once. */
   recordPuzzle: (puzzle: Puzzle, how: PuzzleTry) => Promise<PuzzleResult>;
   /** Record a boss attempt. Awards XP only on the first pass. */
@@ -140,12 +144,12 @@ interface ProfileState {
   claimDailyBonus: () => Promise<number>;
   /** What can be taken once: the chest on the map, a badge, a gift for days played. */
   claimReward: (rewardId: string, xp: number, coins?: number) => Promise<void>;
+  /** Takes one capsule out of a machine for one token. The prize is stored before anybody sees it. Null without a token, or when the machine is empty. */
+  openCapsule: (machineId: string) => Promise<Prize | null>;
   /** Add coins to the balance and persist. */
   addCoins: (n: number) => Promise<void>;
   /** Buy a cosmetic by id+price. Returns true if purchased (enough coins & not owned). */
   buyItem: (id: string, price: number) => Promise<boolean>;
-  /** Add N of a consumable to the inventory. */
-  addConsumable: (id: string, n: number) => Promise<void>;
   /** Consume one of a consumable. Returns false if none are available. */
   consumeItem: (id: string) => Promise<boolean>;
   /** Buy a consumable (coin-guarded, repeatable). Returns true if purchased. */
@@ -320,7 +324,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     recordMatch: inTurn(async (m) => {
       const s = get();
       // A match that ends in two tabs, or was closed in the moment of its end, counts once.
-      if (s.matches.some((row) => row.startedAt === m.startedAt && row.pgn === m.pgn)) return { xpAwarded: 0, coins: 0, ratingBefore: s.playRating, ratingAfter: s.playRating };
+      if (s.matches.some((row) => row.startedAt === m.startedAt && row.pgn === m.pgn)) return { xpAwarded: 0, coins: 0, token: false, ratingBefore: s.playRating, ratingAfter: s.playRating };
       const score = m.outcome === "win" ? 1 : m.outcome === "draw" ? 0.5 : 0;
       const xpAwarded =
         m.outcome === "win"
@@ -332,6 +336,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       const rated = eloUpdate(ratingBefore, m.opponentRating, score);
       const ratingAfter = m.helped ? Math.min(ratingBefore, rated) : rated;
       const real = isRealMatch(m);
+      const token = tokensEarned({ ...s, matches: [...s.matches, { opponentId: m.opponentId, result: m.outcome }] }) > tokensEarned(s);
 
       const row: MatchRow = {
         opponentId: m.opponentId,
@@ -356,7 +361,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       const matches = await loadMatches();
       set({ matches });
       if (real) await touchDaily("play");
-      return { xpAwarded, coins, ratingBefore, ratingAfter };
+      return { xpAwarded, coins, token, ratingBefore, ratingAfter };
     }),
 
     completeLesson: inTurn(async (lessonId, xpReward) => {
@@ -379,6 +384,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         await keep(() => saveReviewCard(card));
       }
       await touchDaily("academy");
+      return holds(card) && !holds(cards[id]);
     }),
 
     recordPuzzle: inTurn(async (puzzle, { solved, clean, move }) => {
@@ -474,6 +480,16 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       await keep(() => saveRewardClaim({ id: rewardId, xpAwarded: xp, claimedAt: Date.now() }));
     }),
 
+    openCapsule: inTurn(async (machineId) => {
+      const s = get();
+      const machine = MACHINES.find((m) => m.id === machineId);
+      const prize = machine && tokensLeft(s) > 0 ? draw(machine, s.owned, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) : undefined;
+      if (!prize) return null;
+      set({ owned: { ...s.owned, [prize.id]: true } });
+      await keep();
+      return prize;
+    }),
+
     addCoins: inTurn(async (n) => {
       if (!n) return;
       set({ coins: Math.max(0, get().coins + n) });
@@ -486,13 +502,6 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       set({ coins: s.coins - price, owned: { ...s.owned, [id]: true } });
       await keep();
       return true;
-    }),
-
-    addConsumable: inTurn(async (id, n) => {
-      if (!n) return;
-      const c = get().consumables;
-      set({ consumables: { ...c, [id]: Math.max(0, (c[id] ?? 0) + n) } });
-      await keep();
     }),
 
     consumeItem: inTurn(async (id) => {

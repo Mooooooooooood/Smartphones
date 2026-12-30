@@ -53,7 +53,7 @@ const RICH = {
   ...PLAYER,
   profile: [{
     ...PLAYER.profile[0], xp: 4200, coins: 1240, streak: 12, lastActiveDate: todayKey(),
-    owned: { "board-gold": true }, consumables: { "consumable-hint": 2, "consumable-skip": 1, "consumable-freeze": 1 },
+    owned: { "board-gold": true, "friend-hare": true }, consumables: { "consumable-hint": 2, "consumable-skip": 1, "consumable-freeze": 1 },
   }],
 };
 const before = RICH.profile[0];
@@ -63,7 +63,7 @@ void _freeze;
 const COINS = before.coins + 70;
 /** Nothing that was earned or bought may shrink. */
 const kept = (p?: Profile) =>
-  !!p && p.xp >= before.xp && p.streak >= before.streak && p.bestPuzzleRating >= before.bestPuzzleRating && p.owned["board-gold"] &&
+  !!p && p.xp >= before.xp && p.streak >= before.streak && p.bestPuzzleRating >= before.bestPuzzleRating && p.owned["board-gold"] && p.owned["friend-hare"] &&
   Object.entries(CONSUMABLES).every(([id, n]) => p.consumables[id as keyof typeof before.consumables] >= n) && !("consumable-freeze" in p.consumables);
 
 /* ---------- a player in a browser of their own ---------- */
@@ -240,6 +240,7 @@ const PERSONAL: Record<string, string> = {
   "rang-onboarded": "1", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": todayKey(), "rang-daily-puzzle": "2026-12-01",
   "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }),
   "rang-player-name": "Noor", "rang-player-piece": "knight", "rang-player-side": "black", "rang-player-color": "green", "rang-player-title": "strategist", "rang-coach": "off", "rang-lesson-at": "captures:2",
+  "rang-friend": "hare", "rang-sky": "kite", "rang-burst": "petals",
   "rang-board-skin": "gold", "rang-piece-set": "frost", "rang-openings-learned": JSON.stringify({ italian: true }), "rang-openings-srs": JSON.stringify({ italian: { id: "italian", box: 2, dueAt: 4e12 } }),
 };
 const ALL_TABLES = {

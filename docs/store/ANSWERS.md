@@ -21,8 +21,8 @@ It stays true only as long as nothing is sent. A purchase through Apple needs a 
 | Web access, chat, user content, advertising | No | None of it exists. The hero's name stays on the device |
 | Profanity, horror, alcohol, medical, sexual content, realistic violence, weapons | None | None of it exists |
 | Cartoon or fantasy violence | None | A captured piece falls into small squares of its own colour. No weapon, no blood, nobody is hurt. Whoever sees a fight in it answers "Infrequent", which gives 9+ |
-| Gambling, simulated gambling, contests | None | Nothing is staked and nothing can be lost |
-| Loot boxes: random items for purchase | No | Nothing can be bought |
+| Gambling, simulated gambling, contests | None | Nothing is staked and nothing can be lost. The capsule machine always gives a prize, never the same one twice, and shows no cards, wheels or reels |
+| Loot boxes: random items for purchase | No | What comes out of a capsule is random, but no money reaches it: a token comes only from learning and winning, and there is nothing to buy. The odds stand on the machine all the same |
 
 Expected result: 4+. Not in the Kids category: the game is for beginners of any age and makes no promise about children.
 

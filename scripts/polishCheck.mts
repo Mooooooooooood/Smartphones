@@ -16,15 +16,17 @@ function ok(name: string, cond: boolean) {
 }
 
 // ---- Sound ----
-const sfx: Sfx[] = ["tap", "move", "capture", "check", "mate", "crown", "correct", "wrong", "coin", "chest", "streak", "level", "win", "lose", "draw"];
-ok("SFX_NOTES has all fifteen moments", Object.keys(SFX_NOTES).sort().join() === [...sfx].sort().join() && sfx.every((s) => Array.isArray(SFX_NOTES[s]) && SFX_NOTES[s].length > 0));
+const sfx: Sfx[] = ["tap", "move", "capture", "check", "mate", "crown", "correct", "wrong", "coin", "chest", "token", "click", "pawn", "knight", "rook", "queen", "streak", "level", "win", "lose", "draw"];
+ok("SFX_NOTES has all twenty-one moments", Object.keys(SFX_NOTES).sort().join() === [...sfx].sort().join() && sfx.every((s) => Array.isArray(SFX_NOTES[s]) && SFX_NOTES[s].length > 0));
 ok(
   "every SFX note has a positive freq + dur and an oscillator type",
   sfx.every((s) => SFX_NOTES[s].every((n) => n.freq > 0 && n.dur > 0 && typeof n.type === "string")),
 );
 const moments: Sfx[] = ["capture", "check", "mate", "level", "streak"];
-const own = (table: Record<Sfx, unknown>) => new Set(moments.map((m) => JSON.stringify(table[m]))).size === moments.length;
+const capsules: Sfx[] = ["pawn", "knight", "rook", "queen"];
+const own = (table: Record<Sfx, unknown>, of = moments) => new Set(of.map((m) => JSON.stringify(table[m]))).size === of.length;
 ok("capture, check, checkmate, level-up and streak each sound and feel different", own(SFX_NOTES) && own(HAPTIC_PATTERNS));
+ok("so do the capsules of the four pieces", own(SFX_NOTES, capsules) && own(HAPTIC_PATTERNS, capsules));
 ok("sound is ON by default (no localStorage)", isSoundOn() === true);
 ok("default volume is audible (0.4, not 0)", getVolume() === 0.4);
 

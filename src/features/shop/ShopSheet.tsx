@@ -4,10 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import { canBuy, SHOP_ITEMS, SET_ITEMS, COLOR_ITEMS, CONSUMABLE_ITEMS, type ShopItem, type ShopKind } from "@/content/shop";
 import { TITLE_ITEMS } from "@/content/titles";
-import { useBoardSkinId, setBoardSkinId } from "@/lib/boardSkin";
-import { usePieceSet, setPieceSet } from "@/lib/pieceSet";
-import { usePlayerColor, setPlayerColor, type PlayerColorId } from "@/lib/playerColor";
-import { usePlayerTitle, setPlayerTitle } from "@/lib/playerTitle";
+import { useWardrobe, wear } from "@/lib/wardrobe";
 import { useProfileStore } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
 import { Count, Hero, Icon, PieceSprite, Sign, type Kind } from "@/components/ui/art";
@@ -37,7 +34,7 @@ export function Sample({ skin, set, white, black }: { skin: string; set: string;
 
 export default function ShopSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { coins, owned, consumables, buyItem, buyConsumable } = useProfileStore();
-  const using: Record<ShopKind, string> = { board: useBoardSkinId(), set: usePieceSet(), color: usePlayerColor(), title: usePlayerTitle(), consumable: "" };
+  const using = { ...useWardrobe(), consumable: "" };
   const { form } = useHero();
   const [kind, setKind] = useState<ShopKind>("board");
   const [picked, setPicked] = useState<ShopItem | null>(null);
@@ -45,15 +42,16 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
 
   const item = picked?.kind === kind ? picked : null;
   const mine = (i: ShopItem) => i.price === 0 || Boolean(owned[i.id]);
-  const wear = (i: ShopItem) => ({ board: setBoardSkinId, set: setPieceSet, color: (id: string) => setPlayerColor(id as PlayerColorId), title: setPlayerTitle, consumable: () => {} })[i.kind](i.refId);
+  const put = (i: ShopItem) => { if (i.kind !== "consumable") wear[i.kind](i.refId); };
   const show = (k: ShopKind) => (item?.kind === k ? item.refId : using[k]);
 
   async function buy(i: ShopItem) {
     if (!(i.kind === "consumable" ? await buyConsumable(i.id, i.price, i.grant) : await buyItem(i.id, i.price))) return;
     fx.chest();
-    wear(i);
+    put(i);
     setBought(`${i.label} is yours.`);
   }
+  const inCapsules = GOODS[kind].filter((i) => i.price === Infinity && !mine(i)).length;
   const pick = (i: ShopItem) => { fx.tap(); setPicked(i); setBought(""); };
 
   return (
@@ -73,7 +71,7 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
         </div>
 
         <ul className={`mt-3 grid gap-2 ${kind === "title" || kind === "consumable" ? "" : "grid-cols-2 min-[380px]:grid-cols-3"}`}>
-          {GOODS[kind].map((i) => {
+          {GOODS[kind].filter((i) => i.price < Infinity || mine(i)).map((i) => {
             const chosen = item?.id === i.id;
             return (
               <li key={i.id} aria-label={i.label} className="flex">
@@ -101,10 +99,12 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
           })}
         </ul>
 
+        {inCapsules ? <p className="my-3 text-center text-balance text-soft">{inCapsules} more {inCapsules === 1 ? "waits" : "wait"} in the capsule machine. It takes tokens, not coins.</p> : null}
+
         <div className="sticky bottom-0 z-10 mt-auto bg-page pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
           <p role="status" className="mb-1 min-h-6 text-center text-soft">{bought || (item ? "" : "Tap something to try it on")}</p>
           {!item ? null : item.kind !== "consumable" && mine(item) ? (
-            <Button className="w-[calc(100%-2*var(--px))]" disabled={using[item.kind] === item.refId} onClick={() => wear(item)}>{using[item.kind] === item.refId ? "In use" : "Use it"}</Button>
+            <Button className="w-[calc(100%-2*var(--px))]" disabled={using[item.kind] === item.refId} onClick={() => put(item)}>{using[item.kind] === item.refId ? "In use" : "Use it"}</Button>
           ) : (
             <Button tone="gold" className="w-[calc(100%-2*var(--px))]" disabled={!canBuy(coins, item.kind === "consumable" ? {} : owned, item)} onClick={() => buy(item)}>
               {coins < item.price ? `${item.price - coins} coins to go` : <><Icon name="coin" />Buy for {item.price}</>}

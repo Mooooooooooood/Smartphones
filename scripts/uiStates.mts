@@ -2,6 +2,7 @@
 import { Chess, type Square } from "chess.js";
 import type { Browser, BrowserContextOptions, Page } from "playwright";
 import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
+import { MACHINES, PRIZES } from "@/content/capsules";
 import { HANDMADE, loadPuzzles, type Puzzle } from "@/content/puzzles";
 import { OPENINGS, type Opening } from "@/content/openings";
 import { PIECE_NAMES } from "@/domain/chess/men";
@@ -200,6 +201,12 @@ const daily = dailyPuzzle(book, PLAYER.profile[0].puzzleRating, DAY);
 const slip = book.puzzles.find((p) => wrongTry(p, true) && wrongTry(p, false))!;
 /** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */
 const missed = ({ id, theme, line }: Puzzle) => ({ seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: id, theme, correct: false, attemptedMove: "a1a2", correctMove: line[0], ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL });
+/** Pays with a token and gets number `at` of the capsules that are left. The prize then waits behind the show. */
+export async function useToken(page: Page, at: number, left = 10) {
+  await page.evaluate((number) => { crypto.getRandomValues = <T,>(into: T) => { (into as Uint32Array)[0] = number; return into; }; }, Math.floor(((at + 0.5) / left) * 2 ** 32));
+  await page.getByRole("button", { name: "Use a token" }).click();
+}
+
 export const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
 /** Vera's trial of the first world, from its start: how many of the ten tasks to answer, and which of them wrongly. */
 const inTrial = (name: string, count: number, wrong: (i: number) => boolean, end = false): State => ({ name, path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(tier0) }, local: LOCAL, go: async (page) => {
@@ -235,6 +242,8 @@ const promote = async (page: Page) => {
 };
 
 const player = { seed: PLAYER, local: LOCAL };
+/** The same player, who has taken these prizes out of the capsules. */
+const rich = (ids: string[]) => ({ local: LOCAL, seed: { ...PLAYER, profile: [{ ...PLAYER.profile[0], owned: Object.fromEntries(ids.map((id) => [id, true])) }] } });
 
 export const STATES: State[] = [
   { name: "welcome", path: "/", firstLaunch: true },
@@ -242,6 +251,7 @@ export const STATES: State[] = [
   { name: "home", path: "/", ...player },
   { name: "home-dawn", path: "/", ...player, time: "dawn" },
   { name: "home-dusk", path: "/", ...player, time: "dusk" },
+  { name: "home-guests", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-friend": "chick", "rang-sky": "kite" } },
   { name: "new-hero", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true }) }, go: (p) => p.getByRole("dialog", { name: "A new hero" }).waitFor() },
   { name: "level-up", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-level": "1" }, go: (p) => p.getByRole("dialog", { name: /^Level/ }).waitFor() },
   { name: "gift", path: "/", seed: { ...PLAYER, rewardClaims: ["days-3", "days-7"].map(claim) }, local: LOCAL, go: (p) => p.getByRole("dialog", { name: "A gift for 20 days" }).waitFor() },
@@ -326,6 +336,12 @@ export const STATES: State[] = [
   // The engine's file never arrives, so the review stays in its working state.
   { name: "review-working", path: "/play/review/?id=1", ...player, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
   { name: "review-missing", path: "/play/review/?id=77" },
+  { name: "capsules", path: "/capsules/", ...rich(["color-rose", "thing-sunflowers", "sky-kite", "friend-chick"]) },
+  { name: "capsules-first", path: "/capsules/", seed: { lessonProgress: done([tier0[0]]) } },
+  { name: "capsules-no-token", path: "/capsules/", go: (p) => button(p, "Next machine") },
+  { name: "capsules-empty", path: "/capsules/", ...rich(MACHINES[0].prizes.map((x) => x.id)), go: (p) => button(p, "Previous machine") },
+  { name: "capsules-all", path: "/capsules/", ...rich(PRIZES.map((x) => x.id)) },
+  ...MACHINES[0].prizes.map(({ kind }, i): State => ({ name: `capsule-${kind}`, path: "/capsules/", ...player, go: async (p) => { await useToken(p, i); await p.getByRole("dialog").waitFor(); } })).filter((s, i, all) => all.findIndex((x) => x.name === s.name) === i),
   { name: "openings", path: "/openings/", ...player },
   { name: "opening", path: `/openings/${OPENINGS[0].id}/` },
   { name: "opening-wrong", path: `/openings/${OPENINGS[0].id}/`, go: (p) => play(p, "a2a3") },

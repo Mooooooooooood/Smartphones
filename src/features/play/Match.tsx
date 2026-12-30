@@ -162,6 +162,7 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
     { what: "XP", icon: "star", value: `+${result.xpAwarded}` },
     { what: "Coins", icon: "coin", value: `+${result.coins}` },
     { what: "Strength", icon: "trophy", value: `${result.ratingAfter}`, more: change ? ` (${change > 0 ? "+" : ""}${change})` : "" },
+    ...(result.token ? [{ what: "Token", icon: "token", value: "+1" }] : []),
   ];
   return (
     <Talk

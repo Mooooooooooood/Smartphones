@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useProfileStore, academyStateFrom, runOf } from "@/state/profileStore";
 import { todayKey } from "@/domain/progression/leveling";
 import { nextRecommended } from "@/domain/academy/progression";
+import { tokensEarned, tokensLeft } from "@/domain/progression/capsules";
 import { dailyForToday, dailyBonusClaimable, dailyDoneCount, DAILY_BONUS_COINS, DAILY_BONUS_XP, DAILY_TASK_COINS } from "@/domain/training/daily";
 import { useDailyPuzzleDone } from "@/domain/training/dailyPuzzle";
 import { training } from "@/domain/training/practice";
 import { dueSkills } from "@/domain/training/srs";
 import { fx } from "@/lib/feedback";
-import { Icon, Sign } from "@/components/ui/art";
+import { Icon, Sign, Sprite } from "@/components/ui/art";
 import { TopBar, useHero } from "@/components/ui/bars";
 import { LinkButton } from "@/components/ui/controls";
 import Scene from "@/components/ui/Scene";
@@ -21,6 +22,8 @@ const LEFT = ["", "One quest left today.", "Two quests left today.", "Three smal
 export default function Home() {
   const { xp, completed, bossCleared, cards, attemptedPuzzleIds, daily: stored, claimDailyBonus } = useProfileStore();
   const run = useProfileStore(runOf);
+  const machine = useProfileStore(tokensEarned) > 0; // it comes to the shore with the first lesson
+  const tokens = useProfileStore(tokensLeft);
   // The very first puzzles are the easiest ones, not the one of the day.
   const puzzleOfTheDay = !useDailyPuzzleDone() && Object.keys(attemptedPuzzleIds).length > 0;
   const { form, color } = useHero();
@@ -44,15 +47,25 @@ export default function Home() {
     : today.bonusClaimed ? "All done for today. Well played."
     : `${run > 1 ? `${run} days in a row. ` : ""}${LEFT[3 - done]}`;
 
+  const usual = xp > 0 && !opened && !ready; // the flame and the box below say the same
+
   return (
     <div className="home">
       <Moments />
       <div className="box hud px-2"><TopBar /></div>
       <h1 className="home-title mt-3 text-xl [@media(max-height:640px)]:mt-1 [@media(max-height:640px)]:text-l">Pawnquest</h1>
-      <p role="status" className="box hud mx-auto mt-2 px-3 py-1 text-center">{line}</p>
+      <p role="status" className={`box hud mx-auto mt-2 px-3 py-1 text-center ${usual ? "usual" : ""}`}>{line}</p>
 
       <div className="home-low">
         <Scene form={form} color={color} mood={ready || opened ? "happy" : "idle"} pip={ready ? "shock" : opened ? "happy" : "idle"} />
+        {machine ? (
+          <div className="home-view">
+            <Link href="/capsules" aria-label={`Capsule machine, ${tokens === 1 ? "1 token" : `${tokens} tokens`}`} className="grid -translate-y-full justify-items-center" style={{ "--x": 238, "--y": 269 } as CSSProperties} onClick={fx.tap}>
+              {tokens ? <span className="box box-raised flex items-center gap-1 px-1.5"><Icon name="token" size={12} />{tokens}</span> : null}
+              <Sprite sheet="shore" w={38} h={62} />
+            </Link>
+          </div>
+        ) : null}
         <section className="box hud p-2">
           <div className="flex flex-wrap items-baseline justify-between px-1">
             <h2 className="text-m">Today</h2>

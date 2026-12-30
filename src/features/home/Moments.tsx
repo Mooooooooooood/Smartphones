@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, type CSSProperties, type ReactNode } from "react";
+import atlas from "@/art/atlas.json";
 import { useProfileStore, selectLevel, puzzlesSolvedCount, academyStateFrom, daysPlayed } from "@/state/profileStore";
 import { pieceViews, pieceTitle } from "@/content/pieceUnlocks";
 import { rankForLevel } from "@/domain/progression/rank";
 import { GIFTS, lastDays } from "@/domain/progression/days";
 import { todayKey } from "@/domain/progression/leveling";
 import { useIdentity, getSeenPieces, markPiecesSeen, getSeenLevel, setSeenLevel, getSeenStreak, setSeenStreak, isCelebSeeded, markCelebSeeded, setPlayerPiece } from "@/lib/playerIdentity";
+import { burst } from "@/lib/choices";
 import { fx } from "@/lib/feedback";
 import { Count, Hero, Icon } from "@/components/ui/art";
 import { FORM, useHero } from "@/components/ui/bars";
 import { Button, Sheet } from "@/components/ui/controls";
 
-/** Sparks that fly once and are gone. */
-export function Burst({ colours = ["#ffd25a", "#fff0a8", "#ff9279", "#8cf0ee"], count = 24 }: { colours?: string[]; count?: number }) {
+const SPARKS = ["#ffd25a", "#fff0a8", "#ff9279", "#8cf0ee"];
+/** Sparks that fly once and are gone, or whatever the player has chosen to fly. */
+export function Burst({ count = 24 }: { count?: number }) {
+  const row = atlas.bursts.indexOf(burst.useValue());
   return (
     <span className="burst" aria-hidden>
-      {Array.from({ length: count }, (_, i) => <i key={i} style={{ "--dx": Math.round(Math.cos(i * 2.4) * (70 + (i % 5) * 22)), "--dy": Math.round(Math.sin(i * 2.4) * (60 + (i % 4) * 20) - 40), background: colours[i % colours.length], animationDelay: `${(i % 4) * 40}ms` } as CSSProperties} />)}
+      {Array.from({ length: count }, (_, i) => <i key={i} className={row < 0 ? "" : "bit a-bursts"} style={{ "--x": (i % 3) * 9, "--y": row * 9, "--dx": Math.round(Math.cos(i * 2.4) * (70 + (i % 5) * 22)), "--dy": Math.round(Math.sin(i * 2.4) * (60 + (i % 4) * 20) - 40), backgroundColor: row < 0 ? SPARKS[i % SPARKS.length] : "", animationDelay: `${(i % 4) * 40}ms` } as CSSProperties} />)}
     </span>
   );
 }

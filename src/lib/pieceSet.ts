@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-/** The chess set the player moves, kept on the device like the board skin. */
+/** The chess set the player moves, kept on the device like the board skin. Infinity = only from a capsule. */
 export const PIECE_SETS = [
   { id: "classic", label: "Ivory & Ebony", price: 0 },
   { id: "frost", label: "Frost", price: 150 },
@@ -11,6 +11,13 @@ export const PIECE_SETS = [
   { id: "candy", label: "Candy", price: 220 },
   { id: "royal", label: "Royal", price: 320 },
   { id: "crystal", label: "Crystal", price: 380 },
+  { id: "daisy", label: "Daisy", price: Infinity },
+  { id: "acorn", label: "Acorn", price: Infinity },
+  { id: "maple", label: "Maple", price: Infinity },
+  { id: "gingerbread", label: "Gingerbread", price: Infinity },
+  { id: "volcano", label: "Volcano", price: Infinity },
+  { id: "wisteria", label: "Wisteria", price: Infinity },
+  { id: "starlight", label: "Starlight", price: Infinity },
 ];
 
 const KEY = "rang-piece-set";

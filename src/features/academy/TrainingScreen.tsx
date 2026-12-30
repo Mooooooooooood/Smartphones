@@ -9,7 +9,7 @@ import { training } from "@/domain/training/practice";
 import { dayOf, dueSkills, nextDue, SKILL, STAGES, stageOf } from "@/domain/training/srs";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Character, Hero, Sign } from "@/components/ui/art";
+import { Character, Hero, Sign, Token } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import Notice, { Waiting } from "@/components/ui/Notice";
@@ -35,6 +35,8 @@ function Round({ again }: { again: () => void }) {
   const kit = useKit(order);
   const [tries, setTries] = useState<boolean[]>([]);
   const [at, setAt] = useState(0);
+  /** The skills that have held for a week and brought a token. */
+  const [held, setHeld] = useState<string[]>([]);
   const hero = useHero();
   const next = nextRecommended(academyStateFrom(completed, bossCleared));
   const over = order.length > 0 && at === order.length;
@@ -65,7 +67,7 @@ function Round({ again }: { again: () => void }) {
           setTries([...tries, clean]);
           // One miss, and the skill comes back tomorrow; both right, and it rests longer.
           const other = at < half ? undefined : tries[at - half];
-          if (clean ? other : other !== false) void recordSkill(order[at], clean);
+          if (clean ? other : other !== false) void recordSkill(order[at], clean).then((token) => { if (token) setHeld((ids) => [...ids, order[at]]); });
         }}
       >
         <Button tone="gold" onClick={() => setAt(at + 1)}>{at + 1 < order.length ? "Next" : "How did it go?"}</Button>
@@ -87,7 +89,7 @@ function Round({ again }: { again: () => void }) {
             const good = order.every((o, i) => o !== id || tries[i]);
             return (
               <li key={id} className="flex flex-wrap items-center justify-between gap-x-4">
-                <span className="flex items-center gap-2"><Sign name={good ? "check" : "again"} className={good ? "text-good" : "text-soft"} />{lessonById(id)!.title}{now > then ? <span className="text-gold">Now a {STAGES[now].toLowerCase()}</span> : null}</span>
+                <span className="flex items-center gap-2"><Sign name={good ? "check" : "again"} className={good ? "text-good" : "text-soft"} />{lessonById(id)!.title}{now > then ? <span className="text-gold">Now a {STAGES[now].toLowerCase()}</span> : null}{held.includes(id) ? <Token /> : null}</span>
                 <span className="text-soft">back {dayOf(cards[SKILL + id].dueAt)}</span>
               </li>
             );

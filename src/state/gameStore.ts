@@ -124,7 +124,7 @@ export const useGameStore = create<GameState>((set, get) => {
       hint: null,
       hintThinking: false,
       warning: null,
-      result: { outcome, reason, moves, helped, xpAwarded: 0, coins: 0, ratingBefore: before, ratingAfter: before, pending: true },
+      result: { outcome, reason, moves, helped, xpAwarded: 0, coins: 0, token: false, ratingBefore: before, ratingAfter: before, pending: true },
     });
 
     const opp = opponentById(s.opponentId);

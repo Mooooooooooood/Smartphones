@@ -1,13 +1,14 @@
 /**
  * What a player goes through with the game over several days: the first minutes, a missed puzzle that comes back, a camp
  * that grows into a house, a trial that opens the next world, an opening learned, a whole match with help, a match and a
- * lesson that are closed in the middle. Each in a browser of its own, with the calendar moved on, and every promise on
+ * lesson that are closed in the middle, the capsules that all this opens. Each in a browser of its own, with the calendar moved on, and every promise on
  * the screen compared with what is stored.
  *
  *   npm run build:static && npm run check:journey
  */
 import type { BrowserContextOptions, Page } from "playwright";
 import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
+import { MACHINES } from "@/content/capsules";
 import { WORLDS } from "@/content/academy/worlds";
 import type { Puzzle } from "@/content/puzzles";
 import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
@@ -17,7 +18,7 @@ import { trial, TRIAL } from "@/domain/training/practice";
 import { SKILL, type ReviewCard } from "@/domain/training/srs";
 import { launch, serveOut, stored } from "./browser.mts";
 import { Chess } from "chess.js";
-import { book, die, giveAway, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, resign, solve, solveTask, startMatch, wrongTry, type State } from "./uiStates.mts";
+import { book, die, giveAway, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, resign, solve, solveTask, startMatch, useToken, wrongTry, done as finished, type State } from "./uiStates.mts";
 
 let passed = 0, failed = 0;
 function check(what: string, ok: boolean, seen: unknown = "") {
@@ -343,6 +344,70 @@ async function match(page: Page) {
   check("and every move of it is stored", row.sans.join() === game.history().join(), row.sans);
 }
 
+/* ---------- the capsules ---------- */
+
+/** What the machine's sign says. */
+const sign = async (page: Page) => (await page.getByRole("list", { name: "Capsules left" }).getByRole("img").evaluateAll((all) => all.map((img) => img.getAttribute("aria-label")))).join(", ");
+const prize = (page: Page) => page.getByRole("dialog").getByRole("heading").innerText();
+/** From the token to the prize, in milliseconds. Taken in the page, where the calendar stands still, but events carry the real time. */
+async function show(page: Page, at: number, left: number, skipAfter?: number) {
+  await page.evaluate(() => {
+    let from = 0;
+    addEventListener("click", (e) => { from = e.timeStamp; }, { capture: true, once: true });
+    const watch = new MutationObserver(() => {
+      if (!document.querySelector("dialog[open]")) return;
+      watch.disconnect();
+      Object.assign(window, { took: new Event("won").timeStamp - from });
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  });
+  await useToken(page, at, left);
+  if (skipAfter !== undefined) { await page.waitForTimeout(skipAfter); await button(page, "Show the prize"); }
+  await page.getByRole("dialog").waitFor();
+  return Math.round(await page.evaluate(() => (window as unknown as { took: number }).took));
+}
+async function capsules(page: Page) {
+  const [meadow] = MACHINES;
+  await page.getByRole("link", { name: "Capsule machine, 1 token" }).click();
+  await page.getByRole("heading", { name: meadow.label }).waitFor();
+  check("the sign says what is in the machine", (await sign(page)) === "Pawn: 5 of 10, Knight: 3 of 10, Rook: 1 of 10, Queen: 1 of 10", await sign(page));
+  const names = await page.getByRole("list", { name: "What is inside" }).getByRole("listitem").allInnerTexts();
+  check("and every prize is named before a token is spent", meadow.prizes.every((p, i) => names[i]?.includes(p.label)) && names.length === 10, names);
+  const { me } = await saved(page);
+
+  await useToken(page, 9); // the hare, in the queen's capsule
+  await page.waitForTimeout(400);
+  await page.close(); // in the middle of the show
+  const again = await page.context().newPage();
+  await again.goto(`${server.url}/capsules/`);
+  await again.getByRole("heading", { name: meadow.label }).waitFor();
+  const after = await saved(again);
+  check("whoever closes the app in the middle of the show has the prize", "friend-hare" in (after.me as unknown as { owned: object }).owned && (await sign(again)) === "Pawn: 5 of 9, Knight: 3 of 9, Rook: 1 of 9", [after.me, await sign(again)]);
+  check("a capsule costs no coins, and brings neither XP nor a day played", after.me.coins === (me?.coins ?? 0) && after.me.xp === (me?.xp ?? 0) && !after.tables.dailyTraining.length, after.me);
+  check("without a token the way leads to the next one, and nothing is for sale", (await again.getByRole("button", { name: "Use a token" }).count()) === 0 && (await again.locator("main .btn-gold").innerText()) === "Lesson: Square names" && !/coin|buy/i.test(await says(again)), await says(again));
+
+  await again.getByRole("button", { name: /^Hare/ }).click();
+  await again.getByRole("link", { name: "Leave the machine" }).click();
+  await again.locator(".home-view .friend").waitFor();
+  check("a friend that was chosen stands at the lake, also tomorrow", await wakeUp(again, "2026-12-30").then(() => again.locator(".home-view .friend").count()) === 1);
+}
+/** Four tokens and more: how long each capsule keeps you waiting, and that a tap ends it. */
+async function shows(page: Page, calm: boolean) {
+  // Always the last capsule that is left: queen, rook, then knights and pawns.
+  const [most, least] = calm ? [900, 0] : [3300, 1700];
+  const taken: [string, number][] = [];
+  for (const [at, left] of [[9, 10], [8, 9], [7, 8], [0, 7]]) {
+    const ms = await show(page, at, left);
+    taken.push([await prize(page), ms]);
+    await page.getByRole("dialog").getByRole("button").first().click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  check(`${calm ? "Reduce Motion: " : ""}from the token to the prize it takes ${taken.map(([, ms]) => (ms / 1000).toFixed(1)).join(", ")} s`, taken.map(([what]) => what).join() === "Hare,Daisy,Chick,Daisy Picker" && taken.every(([, ms]) => ms < most && ms > least), taken);
+  if (calm) return;
+  const quick = await show(page, 0, 6, 350);
+  check(`a tap shows the prize at once (${quick} ms after the token)`, quick < 1100, quick);
+}
+
 const started = Date.now();
 await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
@@ -354,6 +419,8 @@ await Promise.all([
   ...[[390, 844], [320, 568]].map(([width, height]) => journey(`the first minutes at ${width} px`, { path: "/", firstLaunch: true }, (page) => firstMinutes(page, width), { viewport: { width, height } })),
   journey("half a lesson", { path: `/academy/${lessonsForTier(0)[0].id}/` }, halfALesson),
   journey("half a match", { path: "/play/" }, halfAMatch),
+  journey("the capsules", { path: "/", seed: { lessonProgress: finished([lessonsForTier(0)[0].id]) } }, capsules),
+  ...[false, true].map((calm) => journey(`the show${calm ? ", calm" : ""}`, { path: "/capsules/", seed: { lessonProgress: finished(lessonsForTier(0).map((l) => l.id)) } }, (page) => shows(page, calm), { reducedMotion: calm ? "reduce" : "no-preference" })),
 ]);
 await browser.close();
 server.close();

@@ -18,6 +18,7 @@
     "test:content": "npx --yes tsx scripts/contentCheck.mts",
     "test:identity": "npx --yes tsx scripts/identityCheck.mts",
     "test:economy": "npx --yes tsx scripts/economyCheck.mts",
+    "test:capsules": "npx --yes tsx scripts/capsuleCheck.mts",
     "test:review": "npx --yes tsx scripts/reviewCheck.mts",
     "test:engine": "npx --yes tsx scripts/engineCheck.mts",
     "test:ladder": "npx --yes tsx scripts/ladderCheck.mts",
