@@ -31,15 +31,16 @@ const server = await serveOut();
 const browser = await launch();
 async function journey(name: string, state: Omit<State, "name">, run: (page: Page) => Promise<void>, options: BrowserContextOptions = {}) {
   const page = await newPage(browser, { name, ...state }, options);
-  const errors: string[] = [];
+  const errors: string[] = [], away: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("request", (r) => { if (!r.url().startsWith(server.url) && !/^(data|blob):/.test(r.url())) away.push(r.url()); });
   try {
     await reach(page, server.url, { name, ...state });
     await run(page);
   } catch (e) {
     check(`${name}: steps ran`, false, [String(e).split("\n").slice(0, 3), page.url(), await page.locator("main").innerText().catch(() => "nothing")]);
   }
-  check(`${name}: the page never broke`, !errors.length, errors);
+  check(`${name}: the page never broke, and asked no other address for anything`, !errors.length && !away.length, [errors, away]);
   await page.context().close();
 }
 
