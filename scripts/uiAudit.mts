@@ -131,8 +131,9 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   for (const el of controls) {
     const r = el.getBoundingClientRect();
     let [w, h] = [r.width, r.height];
-    const [x, part] = [r.left + w / 2, shown(el.parentElement!, r)];
-    const over = x > part.left && x < part.right ? document.elementFromPoint(x, r.top + h / 2) : null; // in a row that moves sideways the last one is cut in half
+    const [x, y, part] = [r.left + w / 2, r.top + h / 2, shown(el.parentElement!, r)];
+    // In a row that moves sideways the last one is cut in half, and the middle of a tall one can be scrolled away.
+    const over = x > part.left && x < part.right && y > (scrolled ? clock : 0) ? document.elementFromPoint(x, y) : null;
     if (over && !el.contains(over) && !over.closest("label")?.contains(el) && !passing(el, over)) add("a tap doesn't reach it", el, `under ${over.tagName.toLowerCase()}.${String(over.getAttribute("class")).split(" ")[0]}`);
     if (w < minTap - 0.5 || h < minTap - 0.5) {
       // The touch area can be larger than the box (a pseudo-element): walk outwards until something else is hit.
