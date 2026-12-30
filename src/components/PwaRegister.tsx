@@ -17,6 +17,10 @@ export default function PwaRegister() {
     primeOnGesture();
     // Safari doesn't focus a button that is tapped, and a window it opens couldn't give the focus back.
     document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>("button, a")?.focus({ preventScroll: true }), true);
+    // The white frame is for keys. Safari draws it around everything that a script gives the focus to, after a tap as well.
+    const tapped = (yes: boolean) => () => document.documentElement.toggleAttribute("data-tapped", yes);
+    document.addEventListener("pointerdown", tapped(true), true);
+    document.addEventListener("keydown", tapped(false), true);
     if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out
     // The native app brings its files along, and the development server's change by the minute.
     if (isNative() || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

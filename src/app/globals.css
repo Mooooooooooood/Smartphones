@@ -142,6 +142,7 @@ html:not([data-font="plain"]) body { -webkit-font-smoothing: none; }
 a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid transparent; }
 :focus-visible { outline: calc(1.5 * var(--px)) solid #fff; outline-offset: var(--px); }
 [tabindex="-1"]:not(button, a):focus-visible { outline: 0; } /* a place to read from, nothing to press */
+[data-tapped] :focus-visible:not(input) { outline: 0; } /* the frame is for keys, see PwaRegister */
 
 @layer components {
   /* ---------- pictures ---------- */

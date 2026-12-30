@@ -149,6 +149,18 @@ await Promise.all([
     const picture = await page.locator(".board").getAttribute("aria-label");
     check("a board to look at is one picture that reads out where everything stands", (await page.locator('.board[role="img"]').count()) === 1 && /White: .*Black: /.test(picture ?? "") && (await page.locator(".board button").count()) === 0, picture);
   })(),
+  (async () => {
+    const page = await context.newPage();
+    await page.goto("/play/");
+    const tab = page.getByRole("navigation").getByRole("link", { name: "Profile" });
+    // Safari draws the keyboard's frame around everything that a script gives the focus to. Chromium does so when it is asked.
+    const framed = () => tab.evaluate((el) => { el.blur(); el.focus({ focusVisible: true } as FocusOptions); return getComputedStyle(el).outlineWidth !== "0px"; });
+    await tab.tap();
+    await page.waitForURL(/profile/);
+    check("a tap leaves no keyboard frame behind", !(await framed()));
+    await page.keyboard.press("Tab");
+    check("a key brings the frame back", await framed());
+  })(),
 ]);
 
 await browser.close();
