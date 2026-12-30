@@ -19,11 +19,15 @@ console.log(get("xcodebuild", "-version"));
 const sdk = get("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version");
 const runtimes = JSON.parse(sim("list", "-j", "runtimes")).runtimes.filter((r) => r.isAvailable && r.name.startsWith("iOS") && Number(r.version.split(".").slice(0, 2).join(".")) <= Number(sdk.split(".").slice(0, 2).join(".")));
 const runtime = runtimes.at(-1);
-const points = ({ bundlePath }) => { const n = (key) => Number(get("plutil", "-extract", key, "raw", `${bundlePath}/Contents/Resources/profile.plist`)); return ["Width", "Height"].map((side) => Math.round(n(`mainScreen${side}`) / n("mainScreenScale"))); };
+/** Width and height in points. A folding phone names its screens in another way: it has no size here. */
+const points = ({ bundlePath }) => {
+  const read = (key) => Number(spawnSync("plutil", ["-extract", key, "raw", `${bundlePath}/Contents/Resources/profile.plist`], { encoding: "utf8" }).stdout);
+  return ["Width", "Height"].map((side) => Math.round(read(`mainScreen${side}`) / read("mainScreenScale")) || 0);
+};
 const types = runtime.supportedDeviceTypes.map((t) => ({ ...t, size: points(t) })).sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1]);
 console.log(`\nSDK ${sdk}, ${runtime.name} runs on:\n${types.map((t) => `  ${t.size.join("×").padEnd(10)} ${t.name}`).join("\n")}`);
-const phones = types.filter((t) => t.productFamily === "iPhone" && !/Duo/.test(t.name));
-const devices = [phones[0], phones.at(-1), types.find((t) => /Duo/.test(t.name)), types.filter((t) => t.productFamily === "iPad").at(-1)].filter(Boolean);
+const phones = types.filter((t) => t.productFamily === "iPhone" && t.size[0]);
+const devices = [phones[0], phones.at(-1), types.find((t) => t.productFamily === "iPhone" && !t.size[0]), types.filter((t) => t.productFamily === "iPad").at(-1)].filter(Boolean);
 
 // ---- Build once ----
 if (!show("bash", "-c", `set -o pipefail; xcodebuild build-for-testing ${PROJECT.join(" ")} -destination 'generic/platform=iOS Simulator' 2>&1 | tee ${OUT}/build.txt | grep -E "error|warning: .*(Info.plist|deprecated)|BUILD|SUCCEEDED|FAILED" | tail -40`)) {
@@ -45,6 +49,9 @@ function withoutNetwork(play) {
   }
 }
 
+/** Gathering evidence must not end the run. */
+const attempt = (what, job) => { try { return job(); } catch (e) { console.log(`Not done: ${what}. ${String(e.stderr || e.message).trim().split("\n")[0]}`); } };
+
 let failed = 0;
 for (const [i, type] of devices.entries()) {
   const name = type.name.replace(/[^\w]+/g, "-").replace(/-$/, "").toLowerCase(), result = `${OUT}/${name}.xcresult`;
@@ -53,20 +60,25 @@ for (const [i, type] of devices.entries()) {
   sim("boot", id);
   sim("bootstatus", id, "-b");
   sim("status_bar", id, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4");
-  const play = () => show("bash", "-c", `set -o pipefail; xcodebuild test-without-building ${PROJECT.join(" ")} -destination id=${id} -resultBundlePath ${result} 2>&1 | tee ${OUT}/${name}.txt | grep -E "error:|Test Case|passed|failed|Executed|TEST" | grep -v "^ *t = "`);
+  const play = () => show("bash", "-c", `set -o pipefail; xcodebuild test-without-building ${PROJECT.join(" ")} -destination id=${id} -resultBundlePath ${result} -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 2>&1 | tee ${OUT}/${name}.txt | grep -E "error:|Test Case|Executed|AUDIT|TEST" | grep -v "^ *t = "`);
   const good = i ? play() : withoutNetwork(play);
   if (!good) failed++;
 
   // Pictures by their own names, and whatever the page wrote to its console.
-  get("xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", `${OUT}/${name}`);
-  for (const { attachments } of JSON.parse(readFileSync(`${OUT}/${name}/manifest.json`, "utf8"))) for (const a of attachments) renameSync(`${OUT}/${name}/${a.exportedFileName}`, `${OUT}/${name}/${a.suggestedHumanReadableName.replace(/_\d+_[\w-]+(?=\.\w+$)/, "")}`);
-  get("xcrun", "xcresulttool", "export", "diagnostics", "--path", result, "--output-path", `${OUT}/${name}/log`);
-  const said = files(`${OUT}/${name}/log`).filter((f) => /StandardOutput.*pawnquest/.test(f) && !/tests/i.test(f)).map((f) => readFileSync(f, "utf8")).join("\n").split("\n").filter((l) => l.includes("⚡️"));
-  console.log(`The app's own log, ${said.length} lines:\n${[...new Set(said)].slice(0, 40).join("\n")}`);
+  mkdirSync(`${OUT}/${name}`);
+  attempt("pictures", () => {
+    get("xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", `${OUT}/${name}`);
+    for (const { attachments } of JSON.parse(readFileSync(`${OUT}/${name}/manifest.json`, "utf8"))) for (const a of attachments) renameSync(`${OUT}/${name}/${a.exportedFileName}`, `${OUT}/${name}/${a.suggestedHumanReadableName.replace(/_\d+_[\w-]+(?=\.\w+$)/, "")}`);
+  });
+  attempt("the app's log", () => {
+    get("xcrun", "xcresulttool", "export", "diagnostics", "--path", result, "--output-path", `${OUT}/${name}/log`);
+    const said = files(`${OUT}/${name}/log`).filter((f) => /StandardOutput/.test(f)).map((f) => readFileSync(f, "utf8")).join("\n").split("\n").filter((l) => l.includes("⚡️"));
+    console.log(`The app's own log, ${said.length} lines:\n${[...new Set(said)].slice(0, 40).join("\n")}`);
+  });
 
   // The first seconds after a tap on the icon, one picture after the other.
-  if (!i) {
-    sim("terminate", id, "app.pawnquest");
+  if (!i) attempt("pictures of the start", () => {
+    spawnSync("xcrun", ["simctl", "terminate", id, "app.pawnquest"]); // says no when it isn't running
     sim("launch", id, "app.pawnquest");
     for (let n = 0, from = Date.now(); n < 10; n++) { sim("io", id, "screenshot", `${OUT}/${name}/start-${n}-${Date.now() - from}ms.png`); wait(100); }
     sim("ui", id, "content_size", "accessibility-extra-extra-extra-large");
@@ -74,7 +86,7 @@ for (const [i, type] of devices.entries()) {
     sim("launch", id, "app.pawnquest");
     wait(4000);
     sim("io", id, "screenshot", `${OUT}/${name}/largest-text.png`);
-  }
+  });
   sim("shutdown", id);
   sim("delete", id);
 }

@@ -92,11 +92,19 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(found.waitForExistence(timeout: seconds), "\(text) never came", line: line)
     }
 
+    /// What the screen shows, what VoiceOver finds on it, and what Apple's own accessibility audit says about it (information, not a verdict).
     private func picture(_ name: String) {
         Thread.sleep(forTimeInterval: 0.8) // until everything has arrived
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
+        for kept in [XCTAttachment(screenshot: XCUIScreen.main.screenshot()), XCTAttachment(string: page.debugDescription)] {
+            kept.name = name
+            kept.lifetime = .keepAlways
+            add(kept)
+        }
+        if #available(iOS 17.0, *) {
+            try? app.performAccessibilityAudit { issue in
+                print("AUDIT \(name): \(issue.compactDescription) \(issue.element?.label ?? "")")
+                return true
+            }
+        }
     }
 }
