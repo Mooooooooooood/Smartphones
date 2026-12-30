@@ -31,7 +31,7 @@ export interface GameAnalysis {
 
 export interface AnalyzeOpts {
   depth?: number;
-  /** Per-ply search budgets — capped tightly so a review never crawls. */
+  /** Per-ply search budgets — capped tightly so a review never crawls. Time that a ply didn't need is left for the later ones. */
   nodeBudget?: number;
   timeMs?: number;
   /** Called with progress 0..1 as plies are analysed. */
@@ -82,12 +82,13 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
   const { depth = 2, nodeBudget = 80000, timeMs = 400, onProgress, startFen } = opts;
   const game = startFen ? new Chess(startFen) : new Chess();
   const perMove: MoveEval[] = [];
+  const start = Date.now();
 
   for (let i = 0; i < moves.length; i++) {
     const uci = moves[i];
     const side = game.turn();
     const fenBefore = game.fen();
-    const { moves: scored } = searchRootMoves(fenBefore, { maxDepth: depth, nodeBudget, timeMs, played: uci });
+    const { moves: scored } = searchRootMoves(fenBefore, { maxDepth: depth, nodeBudget, timeMs: Math.max(timeMs, start + (i + 1) * timeMs - Date.now()), played: uci });
 
     const best = scored[0];
     const played = scored.find((m) => m.uci === uci) ?? scored.find((m) => m.uci.slice(0, 4) === uci.slice(0, 4));

@@ -115,22 +115,25 @@ ok("promoting to a knight instead of a queen is not called best", under.perMove[
     const score = (list: typeof all) => list.find((x) => x.uci === m.lan)!.scoreCp;
     return two.length === all.length && two[0].uci === all[0].uci && two[0].scoreCp === all[0].scoreCp && score(two) === score(all);
   }));
-  // 7,500 positions are what a phone seven times slower than the build machine manages in the 450 ms a review gives a move.
   const uci = moves.map((m) => m.lan);
-  const slow = await analyzeGame(uci, { depth: 3, nodeBudget: 7500 });
   // Playing and taking back moves is most of the work, and counting it can't flake the way timing it would.
   const board = createRequire(import.meta.url)("chess.js").Chess.prototype; // the copy of the library that src/ loads
   const makeMove = board._makeMove;
   let work = 0;
   board._makeMove = function (move: unknown) { work++; makeMove.call(this, move); };
   const full = await analyzeGame(uci, { depth: 3, nodeBudget: Infinity });
-  board._makeMove = makeMove;
   console.log(`moves played on the board for one review: ${work.toLocaleString("en")}`);
   ok("a 30-move review plays at most 600,000 moves on the board", work > 0 && work <= 600_000);
-  const bad = (m: { classification: string }) => ["mistake", "blunder"].includes(m.classification);
-  const flips = slow.perMove.filter((m, i) => bad(m) !== bad(full.perMove[i]));
-  console.log(`verdicts that flip between fine and mistake on a slow phone: ${flips.length} of ${uci.length}`);
-  ok("a slow phone calls the same moves mistakes", flips.length <= 1);
+  // A phone seven times slower than the build machine: its clock runs with the work, 0.045 ms for each move on the board.
+  const now = Date.now;
+  work = 0;
+  Date.now = () => work * 0.045;
+  const slow = await analyze(uci, { depth: 3, timeMs: 450 });
+  Date.now = now;
+  board._makeMove = makeMove;
+  const others = slow.perMove.filter((m, i) => m.classification !== full.perMove[i].classification || m.bestUci !== full.perMove[i].bestUci);
+  console.log(`a slow phone needs ${((work * 0.045) / 1000).toFixed(1)} s and judges ${others.length} of ${uci.length} moves differently`);
+  ok("a phone seven times slower gives the same verdicts within 30 seconds", others.length === 0 && work * 0.045 <= 30_000);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

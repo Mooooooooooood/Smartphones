@@ -97,7 +97,7 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
     };
     setTried(now);
     if (uci === best) judge(0);
-    else void engine.run("review", [uci], { depth: 3, timeMs: 450, startFen: frame.fen }).then(({ perMove: [m] }) => judge(m.cpLoss));
+    else void engine.run("review", [uci], { depth: 3, timeMs: 2000, startFen: frame.fen }).then(({ perMove: [m] }) => judge(m.cpLoss));
     return true;
   }
 
