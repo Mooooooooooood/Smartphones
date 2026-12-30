@@ -202,10 +202,16 @@ const jobs: [string, () => Promise<void>][] = [
     for (; moves < 80; moves++) {
       const turn = await ears.until("whose move it is, or how it ended", async () => {
         const all = await ears.all();
-        return all.find((s) => s.name === "Continue") ?? all.find((s) => s.name === "Your move" || s.name === "You are in check");
+        return all.find((s) => s.name === "Continue" || s.name === "Play on") ?? all.find((s) => s.name === "Your move" || s.name === "You are in check");
       }, 15_000);
       told.push(...(await ears.news()));
       if (turn.name === "Continue") break;
+      if (turn.name === "Play on") { // Bea doubts a move that the search below found good
+        await ears.press("Play on");
+        await ears.until("the end of the warning", async () => !(await ears.all()).some((s) => s.name === "Play on"));
+        moves--;
+        continue;
+      }
       const fen = `${await ears.position()} w - - 0 1`;
       const slip = !warned && new Chess(fen).moves({ verbose: true }).find((m) => m.piece === "q" && warning(fen, m.lan))?.lan;
       if (slip) {
