@@ -20,7 +20,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Measured on 30 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
 | Types, lint, both builds, 22 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Text too small, too pale, cut off or hard to tap | 0 findings on 110 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 114 screens and states at nine sizes, also with text at 200 % and with plain letters | 8,281 on 41 screens (counted on 29 December) |
 | Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
@@ -37,7 +37,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Academy | 30 lessons in 4 worlds. Each ends in a small game with new tasks every time, and stands on the map as a building that grows when the skill still holds after days and weeks. Each world ends in a trial of ten tasks on the board |
 | Puzzles | 8,095 puzzles rated 100 to 2000: 1,200 easy ones made for the first weeks, most others from Lichess's open collection. Sets of ten at the player's level, a Puzzle of the Day from a calendar of its own, and missed ones that come back after 1, 3, 7, 21 and 60 days |
 | Reasons | Every wrong move is answered with one sentence, and with the opponent's reply on the board when it loses something |
-| Play | 6 rivals on a built-in chess engine, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
+| Play | 6 rivals on a built-in chess engine, each 300 to 550 points stronger than the one before and three of them with a favourite piece, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
 | Openings | 6 repertoires with 11 lines, played along the lights, then from memory, then again days later |
 | Progress | XP, levels, runs of days, coins, shop, achievements, hero pieces, backup export and import |
 | Capsule machine | 70 prizes in seven machines of ten: friends, boards, chess sets, hero colours and things that fill seven landscapes. Only learning and first wins bring tokens for it. The odds stand on the machine, and nothing comes twice |
@@ -74,7 +74,7 @@ For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 113 screens and states at nine sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 114 screens and states at nine sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:plain                       # the same with the plain letters from the settings, at 100 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
@@ -87,7 +87,8 @@ npm run check:perf                        # timings with the processor slowed to
 npm run check:answers                     # Stockfish 16 looks at every puzzle and every move the app teaches
 npm run check:iphone                      # on a Mac with Xcode 27: the app on four devices in the Simulator
 ```
-Most take about a minute, and GitHub runs all of them on every pull request. The browser
+Most take about a minute, and GitHub runs all of them on every pull request. By hand, after a change
+in the engine or the rivals: `npm run strength` measures how strong they are (half an hour). The browser
 checks need Chromium once: `npx playwright install chromium`. For a manual pass on a phone, use
 [`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md).
 
