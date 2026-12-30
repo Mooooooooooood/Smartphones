@@ -38,7 +38,7 @@ jobs:
         timeout-minutes: 60
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
-        timeout-minutes: 8
+        timeout-minutes: 15
         with:
           name: ${{ matrix.device }}
           path: |

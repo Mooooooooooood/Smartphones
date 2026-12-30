@@ -6,7 +6,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 const words = process.argv.slice(2), offline = words.includes("offline"), MINUTES = 60_000;
 const OUT = "iphone-output", BUILD = "ios/DerivedData", PROJECT = ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-derivedDataPath", BUILD];
@@ -104,9 +104,12 @@ function play(test, id, dir) {
     for (const { attachments } of JSON.parse(readFileSync(`${dir}/raw-${test}/manifest.json`, "utf8"))) for (const a of attachments) renameSync(`${dir}/raw-${test}/${a.exportedFileName}`, `${dir}/${a.suggestedHumanReadableName.replace(/_\d+_[\w-]+(?=\.\w+$)/, "").replace(/[":<>|*?/]/g, "")}`); // GitHub takes no file with such a name, and then none at all
   });
   attempt("the app's log", () => {
-    get("xcrun", "xcresulttool", "export", "diagnostics", "--path", result, "--output-path", `${dir}/log-${test}`);
-    const said = files(`${dir}/log-${test}`).filter((f) => /StandardOutput/.test(f)).map((f) => readFileSync(f, "utf8")).join("\n").split("\n").filter((l) => l.includes("⚡️"));
+    const dump = `${dir}/log-${test}`;
+    get("xcrun", "xcresulttool", "export", "diagnostics", "--path", result, "--output-path", dump);
+    const said = files(dump).filter((f) => /StandardOutput/.test(f)).map((f) => readFileSync(f, "utf8")).join("\n").split("\n").filter((l) => /⚡️|AUDIT/.test(l));
     console.log(`The app's own log, ${said.length} lines:\n${[...new Set(said)].slice(0, 40).join("\n")}`);
+    for (const f of files(dump).filter((f) => /\.(ips|crash)$/.test(f))) renameSync(f, `${dir}/${test}-${basename(f)}`);
+    rmSync(dump, { recursive: true }); // 16 MB for each test: a Mac that is still busy didn't get them uploaded in 8 minutes
   });
   return good;
 }

@@ -15,12 +15,14 @@ final class PlayTests: XCTestCase {
     func testFirstVisit() {
         open()
         picture("home")
+        turned("home")
         press("Start", .link, begins: true)
         picture("lesson")
         lessonOne()
         picture("camp")
         press("Map", .link)
         picture("academy")
+        turned("academy")
 
         press("Puzzles", .link)
         picture("puzzles")
@@ -32,6 +34,9 @@ final class PlayTests: XCTestCase {
         press("Settings", .button)
         picture("settings")
         press("Close", .button)
+        press("Open shop", .button, ends: true) // "40 coins. Open shop"
+        picture("shop")
+        press("Close", .button)
 
         press("Play", .link)
         wait("Play Pip")
@@ -40,6 +45,7 @@ final class PlayTests: XCTestCase {
         for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] { move(from, to) }
         wait("Your move")
         picture("match")
+        turned("match")
 
         // Called away for a moment: the match is still there.
         XCUIDevice.shared.press(.home)
@@ -170,8 +176,9 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 20), "Home never came")
     }
 
-    private func press(_ name: String, _ kind: XCUIElement.ElementType, begins: Bool = false, line: UInt = #line) {
-        let thing = page.descendants(matching: kind).matching(NSPredicate(format: begins ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
+    private func press(_ name: String, _ kind: XCUIElement.ElementType, begins: Bool = false, ends: Bool = false, line: UInt = #line) {
+        let how = begins ? "BEGINSWITH" : ends ? "ENDSWITH" : "=="
+        let thing = page.descendants(matching: kind).matching(NSPredicate(format: "label \(how) %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
         thing.tap()
     }
@@ -190,6 +197,16 @@ final class PlayTests: XCTestCase {
 
     private func picture(_ name: String) {
         keep(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), name)
+    }
+
+    /// An iPad is held both ways.
+    private func turned(_ name: String) {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        for (way, side) in [(UIDeviceOrientation.landscapeLeft, "-on-its-side"), (.portrait, "-upright-again")] {
+            XCUIDevice.shared.orientation = way
+            Thread.sleep(forTimeInterval: 2)
+            picture(name + side)
+        }
     }
 
     private func look(_ name: String) {

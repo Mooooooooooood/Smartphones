@@ -532,7 +532,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
   const see = (text: string) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 30_000 });
   const tap = (square: string) => page.getByRole("button", { name: new RegExp(`^${square},`) }).first().click();
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i], loop = /^for \((\w+), (\w+)\) in \[(.*)\] \{(?: (.*) \})?$/.exec(line);
+    const line = lines[i].replace(/ \/\/ .*$/, ""), loop = /^for \((\w+), (\w+)\) in \[(.*)\] \{(?: (.*) \})?$/.exec(line);
     if (loop) {
       const end = loop[4] ? i : lines.indexOf("}", i);
       for (const [, a, b] of loop[3].matchAll(/\("(\w+)", "(\w+)"\)/g)) await walk(page, loop[4] ? [loop[4]] : lines.slice(i + 1, end), { [loop[1]]: a, [loop[2]]: b });
@@ -541,7 +541,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
     }
     const [, name, inside] = /^([\w.]+)\((.*)\)$/.exec(line) ?? [], [one, two = "", three] = (inside ?? "").split(", ");
     const role = two.slice(1) as "link" | "button", labels = [...line.matchAll(/label (?:==|CONTAINS) '([^']+)'/g)].map((m) => m[1]);
-    if (name === "press") await page.getByRole(role, { name: three ? new RegExp(`^${word(one)}`) : word(one), exact: !three }).first().click();
+    if (name === "press") await page.getByRole(role, { name: three ? new RegExp(three.startsWith("begins") ? `^${word(one)}` : `${word(one)}$`) : word(one), exact: !three }).first().click();
     else if (name === "wait" && !one.startsWith("for:")) await see(word(one));
     else if (name === "tap") await tap(word(one));
     else if (name === "open") await button(page, "Skip");
@@ -555,7 +555,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
       if (await bea.or(page.getByText("Your move", { exact: true })).first().waitFor().then(() => bea.isVisible())) await bea.click();
     } else if (/^let \w+ = page\./.test(line) && labels.length) await page.getByRole(/page\.(link|button)s/.exec(line)![1] as "link", { name: new RegExp(labels.join("|")) }).first().waitFor({ timeout: 60_000 });
     else if (/staticTexts\["/.test(line)) await see(/staticTexts\["([^"]+)"\]/.exec(line)![1]);
-    else if (!/^$|^\/\/|^(picture|keep|wait|XCTAssertTrue|XCUIDevice\S+|app\.\w+)\(|^(let (answer|sheet|came) =|answer\.|URLSession|if !came )/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
+    else if (!/^$|^\/\/|^(picture|turned|keep|wait|XCTAssertTrue|XCUIDevice\S+|app\.\w+)\(|^(let (answer|sheet|came) =|answer\.|URLSession|if !came )/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
   }
 }
 
