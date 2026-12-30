@@ -66,7 +66,7 @@ const SPECS: OpeningSpec[] = [
     side: "white",
     eco: "C50",
     summary: "Classic 1.e4 opening — quick development and an eye on f7.",
-    idea: "Develop the bishop to c4 aiming at f7, support the centre with c3/d3, then castle. Fast, principled, and great for beginners.",
+    idea: "The bishop on c4 looks at f7. Hold the centre, then castle.",
     guide: "knight",
     lines: [
       // Giuoco Piano — Black plays 3...Bc5.
@@ -105,7 +105,7 @@ const SPECS: OpeningSpec[] = [
     side: "white",
     eco: "D02",
     summary: "A solid, easy-to-learn 1.d4 system you can play on autopilot.",
-    idea: "Build the same sturdy setup every game: Bf4, e3, Nf3, Bd3, c3. Reliable structure, few traps to memorise.",
+    idea: "The same setup every game: Bf4, e3, Nf3, Bd3 and c3.",
     guide: "bishop",
     lines: [
       // Main: Black develops with ...Nf6 and ...e6.
@@ -144,7 +144,7 @@ const SPECS: OpeningSpec[] = [
     side: "black",
     eco: "B01",
     summary: "A direct answer to 1.e4 — challenge the centre at once.",
-    idea: "Strike with 1...d5 immediately. After trades the queen comes out, then retreats safely while you develop quickly.",
+    idea: "Strike with d5 at once, then bring the queen back to safety.",
     guide: "queen",
     lines: [
       // Main: 2.exd5 Qxd5.
@@ -181,7 +181,7 @@ const SPECS: OpeningSpec[] = [
     side: "white",
     eco: "C70",
     summary: "The Spanish — pressure Black's knight and the e5 pawn behind it.",
-    idea: "Pin the c6-knight with Bb5, retreat to a4 when challenged, castle, and build with Re1 and Bb3. A timeless, strategic opening.",
+    idea: "Press the knight on c6, step back when chased, then castle.",
     guide: "bishop",
     lines: [
       [
@@ -191,7 +191,7 @@ const SPECS: OpeningSpec[] = [
         { san: "Nc6" },
         { san: "Bb5", note: "The Spanish bishop — pressure the knight that defends e5." },
         { san: "a6" },
-        { san: "Ba4", note: "Keep the pin alive by retreating along the diagonal." },
+        { san: "Ba4", note: "Step back along the diagonal and keep an eye on the knight." },
         { san: "Nf6" },
         { san: "O-O", note: "Castle into safety before opening the centre." },
         { san: "Be7" },
@@ -208,7 +208,7 @@ const SPECS: OpeningSpec[] = [
     side: "white",
     eco: "D06",
     summary: "Offer the c-pawn to pull Black's centre aside and seize space.",
-    idea: "Play c4 against d5, develop Nc3 and Bg5 to pressure d5, then e3 and Nf3 for a rock-solid, space-grabbing setup.",
+    idea: "Offer the c-pawn, press on d5, and keep a firm centre.",
     guide: "queen",
     lines: [
       // Queen's Gambit Declined.
@@ -245,7 +245,7 @@ const SPECS: OpeningSpec[] = [
     side: "black",
     eco: "B12",
     summary: "A rock-solid answer to 1.e4 with a healthy pawn structure.",
-    idea: "Support ...d5 with ...c6 so your centre never crumbles. Get the light bishop OUTSIDE the chain before ...e6.",
+    idea: "Hold d5 with c6, and let the light bishop out before e6.",
     guide: "rook",
     lines: [
       // Classical: 3.Nc3 dxe4.

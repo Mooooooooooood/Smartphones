@@ -63,7 +63,7 @@ export function Note({ tone, title, children, action }: { tone: keyof typeof TON
     <section ref={(el) => el?.scrollIntoView({ block: "nearest" })} className={`note box ${frame}`} role="status">
       <h2 className={`flex items-center gap-2 text-m ${text}`}><Sign name={sign} />{title}</h2>
       {children ? <div className="mt-1 text-s">{children}</div> : null}
-      {action ? <div className="evenly mt-3 gap-2">{action}</div> : null}
+      {action ? <div className="evenly">{action}</div> : null}
     </section>
   );
 }

@@ -110,12 +110,14 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
             tone="good"
             title="Line complete"
             action={<>
-              {another ? <LinkButton tone="gold" href={`/openings/${another.id}`}>Next: {another.name}</LinkButton> : <LinkButton tone="gold" href="/play">Try it in a match</LinkButton>}
+              {another ? <LinkButton tone="gold" href={`/openings/${another.id}`} aria-label={`Next opening: ${another.name}`}>Next opening</LinkButton> : <LinkButton tone="gold" href="/play">Try it in a match</LinkButton>}
               <Button small onClick={() => onAgain(null)}>{lines > 1 ? "Play another line" : "Once more"}</Button>
             </>}
           >
-            {clean ? "Not one wrong move." : "It comes back tomorrow."}
-            {first ? <span className="mt-1 flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{REWARD} for a new opening</span> : null}
+            <span className="flex flex-wrap items-center gap-x-3">
+              {clean ? "Not one wrong move." : "It comes back tomorrow."}
+              {first ? <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{REWARD}</span> : null}
+            </span>
           </Note>
         )
       ) : (

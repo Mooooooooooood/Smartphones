@@ -168,6 +168,8 @@ export function piece(k, side, [body, trim]) {
   const g = rows(k), at = (x, y) => g[y]?.[x] ?? ".";
   return g.map((r, y) => [...r].map((c, x) => c === "." ? ([at(x - 1, y), at(x + 1, y), at(x, y + 1), at(x, y - 1)].some((v) => v !== ".") ? LINE[side] : null) : c === "x" ? LINE[side] : c === "w" ? "#ffffff" : c >= "a" ? RAMPS[trim][c.charCodeAt(0) - 97] : RAMPS[body][side === "b" && at(x + 1, y) === "." && y < 27 ? 4 : +c]));
 }
+/** What rises above a dark piece's own square gets a thin rim of light: the queen in front of the king is a queen again. */
+const rim = (g, light) => g.map((r, y) => r.map((c, x) => (!c && y < 10 && [g[y + 1][x], r[x - 1], r[x + 1]].some(Boolean) ? light : c)));
 /** Pressed flat for the instant of landing: four rows lower, two columns wider. */
 const squash = (g) => { const keep = g.filter((_, y) => ![14, 18, 22, 25].includes(y)); return [...Array(4).fill(Array(24).fill(null)), ...keep].map((r) => { const m = r.slice(1, 23); return [...m.slice(0, 7), m[7], m[7], ...m.slice(8, 14), m[14], m[14], ...m.slice(15)]; }); };
 /** Doubles a picture and rounds its steps, so that it can be turned without tearing. */
@@ -184,7 +186,7 @@ export const PIECES = "pnbrqk";
 /** 6 pieces across; rows: White, White pressed, Black, Black pressed; below them the two falling kings. */
 export function setSheet(id) {
   const g = canvas(144, 200);
-  ["w", "b"].forEach((side, j) => { [...PIECES].forEach((k, i) => { const p = piece(k, side, SETS[id][side]); stamp(g, p, i * 24, j * 64); stamp(g, squash(p), i * 24, j * 64 + 32); }); fall(piece("k", side, SETS[id][side])).forEach((f, i) => stamp(g, f, i * 48, 128 + j * 36)); });
+  ["w", "b"].forEach((side, j) => { [...PIECES].forEach((k, i) => { const drawn = piece(k, side, SETS[id][side]), p = side === "b" ? rim(drawn, RAMPS[SETS[id].b[1]][5]) : drawn; stamp(g, p, i * 24, j * 64); stamp(g, squash(p), i * 24, j * 64 + 32); }); fall(piece("k", side, SETS[id][side])).forEach((f, i) => stamp(g, f, i * 48, 128 + j * 36)); });
   return g;
 }
 

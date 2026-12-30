@@ -167,7 +167,7 @@ function Scrub({ analysis, side, moments, ply, says, onChange }: { analysis: Gam
         <path d={`M0 50H${total}`} stroke="var(--color-soft)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
         <path d={steps} fill="none" stroke="var(--color-cream)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
-      {moments.map((m) => <i key={m} style={{ left: `calc(${((m + 1) / total) * 100}% - ${((m + 1) / total) * 12 - 2}px)`, top: `calc(${(chances[m] * 48) / 100}px)` }} />)}
+      {moments.map((m) => <i key={m} style={{ left: `calc(${((m + 1) / total) * 100}% - ${((m + 1) / total) * 12 - 2}px)`, top: `calc((var(--high) - 8px) * ${chances[m] / 100})` }} />)}
       <input type="range" min={0} max={total} value={ply} aria-label="Move" aria-valuetext={says} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );

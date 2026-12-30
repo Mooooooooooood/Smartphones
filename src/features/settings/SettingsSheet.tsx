@@ -26,7 +26,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
 
 function Slider({ label, value, onChange, onDone, disabled }: { label: string; value: number; onChange: (v: number) => void; onDone?: () => void; disabled: boolean }) {
   return (
-    <label className="flex min-h-11 items-center gap-3">
+    <label className="flex min-h-11 items-center gap-3 has-disabled:text-soft">
       <span className="w-24 shrink-0">{label}</span>
       <input type="range" min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} style={{ "--part": value } as CSSProperties} onChange={(e) => onChange(Number(e.target.value) / 100)} onPointerUp={onDone} onKeyUp={onDone} />
     </label>

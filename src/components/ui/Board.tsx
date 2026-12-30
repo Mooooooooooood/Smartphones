@@ -210,8 +210,8 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
         {Array.from({ length: 8 }, (_, r) => {
           const mark = markOf(name(0, r));
           const fill = mark ? (MARK_FILL[mark]?.[r % 2] ?? (mark === "capture" ? "#ff8a72" : undefined)) : undefined;
-          const [ground, ink] = fill ? [fill, "#0a0720"] : mate ? ["transparent", "#fff6e0"] : (atlas.boards as Record<string, string[][]>)[skin][r % 2];
-          return <b key={`rank-${r}`} className="rank" aria-hidden style={{ "--r": r, background: ground, color: ink } as CSSProperties}>{name(0, r)[1]}</b>;
+          const [ground, ink] = fill ? [fill, "#0a0720"] : (atlas.boards as Record<string, string[][]>)[skin][r % 2];
+          return <b key={`rank-${r}`} className="rank" aria-hidden style={{ "--r": r, "--ground": ground, "--ink": ink } as CSSProperties}>{name(0, r)[1]}</b>;
         })}
         {over ? <i className="over" style={spot(over)} /> : null}
         {taken ? (
@@ -242,13 +242,19 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
         {Object.entries(marks).map(([sq, m]) => (m === "good" || m === "bad" ? <i key={sq + m} className="badge" style={spot(sq)}><Sprite sheet="marks" x={m === "good" ? 0 : 13} y={24} w={13} h={13} /></i> : null))}
         {crowning ? (
           <span className="crowning" role="dialog" aria-label="Your pawn becomes a new piece">
-            <span className="box box-paper flex items-center">
-              {(["q", "n", "r", "b"] as const).map((k) => (
-                <button key={k} type="button" autoFocus={k === "q"} aria-label={PIECE_NAMES[k]} className="grid h-20 w-16 place-items-center" onClick={() => go(crowning.from, crowning.to, k)}>
-                  <PieceSprite set={set} kind={k} side={game.turn()} />
-                </button>
-              ))}
-              <button type="button" className="icon-btn !text-ink" aria-label="Take the move back" onClick={putDown}><Sign name="close" /></button>
+            <span className="box box-paper">
+              <span className="flex items-center justify-between pl-3">
+                Pick your new piece
+                <button type="button" className="icon-btn !text-ink" aria-label="Take the move back" onClick={putDown}><Sign name="close" /></button>
+              </span>
+              <span className="flex">
+                {(["q", "n", "r", "b"] as const).map((k) => (
+                  <button key={k} type="button" autoFocus={k === "q"} onClick={() => go(crowning.from, crowning.to, k)}>
+                    <PieceSprite set={set} kind={k} side={game.turn()} />
+                    {PIECE_NAMES[k]}
+                  </button>
+                ))}
+              </span>
             </span>
           </span>
         ) : null}
