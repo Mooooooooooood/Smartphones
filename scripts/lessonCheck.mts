@@ -259,13 +259,12 @@ claim("t3-rook-mate", "The kings face each other. Now", "face to face, and check
 
 // ---- Rules that no board of a lesson shows: the words, and a board where the rule decides ----
 const rule = (id: string, words: string, holds: boolean) => ok(`${id}: “${words}”`, holds && lessonById(id)!.steps.some((s) => (s.kind === "talk" ? s.text : s.kind === "demo" ? s.note : s.why ?? "").includes(words)));
-const takes = (fen: string, square: string) => legal(boardOf(fen)).filter((m) => m.captured && m.from === square).map((m) => m.to as string).sort().join();
 rule("how-pieces-move", "He may never step where he could be taken", from("8/8/8/8/8/2pK4/8/7k w - - 0 1", "d3").join() !== "" && !from("8/8/8/8/8/2pK4/8/7k w - - 0 1", "d3").includes("d2"));
 rule("check", "you may not leave him in it", !from("4r2k/8/8/8/8/8/P7/4K3 w - - 0 1", "a2").length);
 rule("check", "nothing can take back", !near(look("check", "Way one").last, "e7", "b"));
 rule("castling", "or would cross an attacked square or land on one", from("7k/8/8/8/8/8/8/4K2R w K - 0 1", "e1").includes("g1") && ["5r1k", "6rk"].every((r) => !from(`${r}/8/8/8/8/8/8/4K2R w K - 0 1`, "e1").includes("g1")));
 rule("promotion", "on the last row a pawn turns into a new piece", legal(boardOf("7k/P7/8/8/8/8/8/K7 w - - 0 1")).filter((m) => m.from === "a7").every((m) => m.promotion));
-rule("t1-pins", "it can only take the piece that pins it", takes("4k3/4r3/3P1P2/8/8/8/8/4R1K1 b - - 0 1", "e7") === "e1" && takes("4k3/4n3/8/3P1P2/8/8/8/4R1K1 b - - 0 1", "e7") === "");
+rule("t1-pins", "It can only move along that line, and take the piece that pins it", from("4k3/4r3/3P1P2/8/8/8/8/4R1K1 b - - 0 1", "e7").sort().join() === "e1,e2,e3,e4,e5,e6" && !from("4k3/4n3/8/3P1P2/8/8/8/4R1K1 b - - 0 1", "e7").length);
 rule("t2-pawn-structure", "protect each other diagonally, one step ahead", near(boardOf("4k3/8/8/3P4/2P1P3/8/8/4K3 w - - 0 1"), "d5", "w") === "c4,e4" && !near(boardOf("4k3/8/8/8/3PP3/8/8/4K3 w - - 0 1"), "d4", "w"));
 ok("lesson one doesn't say that the pawn takes", !/Take a pawn with every/.test(JSON.stringify(ALL_LESSONS[0].steps)));
 

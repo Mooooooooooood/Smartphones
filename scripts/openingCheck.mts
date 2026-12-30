@@ -107,7 +107,7 @@ const CLAIMS: [RegExp, (seen: Seen, ...words: string[]) => boolean][] = [
   [/^The rook comes to the middle/, ({ m }) => m.piece === "r" && /[de]/.test(m.to)],
   [/^Offer this pawn\. If Black takes it, the centre is yours/, ({ now, m }) => now.moves({ verbose: true }).some((x) => x.captured && x.to === m.to)],
   [/attacks (\w\d) a second time/, ({ now, m, me }, at) => hits(now, m.to, at, me) && now.attackers(at as Square, me).length === 2],
-  [/The knight on (\w\d) is pinned now: behind it stands the queen/, ({ now, m, me, them }, at) => { const g = new Chess(now.fen()); return g.remove(at as Square)?.type === "n" && g.board().flat().some((p) => p?.color === them && p.type === "q" && hits(g, m.to, p.square, me)); }],
+  [/^If the knight on (\w\d) moves, your bishop can take the queen behind it\.$/, ({ now, m, me, them }, at) => { const g = new Chess(now.fen()); return g.remove(at as Square)?.type === "n" && g.board().flat().some((p) => p?.color === them && p.type === "q" && hits(g, m.to, p.square, me)); }],
   [/One more piece, and you can castle/, ({ now }) => ["f1", "g1"].filter((s) => now.get(s as Square)).length === 1],
   [/now you can castle/, ({ now, me }) => new Chess(now.fen().replace(/ [wb] /, ` ${me} `)).moves().includes("O-O")],
   [/^You have the pawn back, and your bishop is out/, ({ m }) => m.piece === "b" && m.captured === "p"],

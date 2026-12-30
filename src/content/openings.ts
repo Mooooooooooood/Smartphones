@@ -207,7 +207,7 @@ const SPECS: OpeningSpec[] = [
         { san: "e6" },
         { san: "Nc3", note: "The knight comes out and attacks d5 a second time." },
         { san: "Nf6" },
-        { san: "Bg5", note: "The knight on f6 is pinned now: behind it stands the queen." },
+        { san: "Bg5", note: "If the knight on f6 moves, your bishop can take the queen behind it." },
         { san: "Be7" },
         { san: "e3", note: "This pawn protects d4 and lets the other bishop out." },
         { san: "O-O" },

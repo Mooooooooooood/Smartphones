@@ -34,7 +34,7 @@ export const TACTICS = world(1, 60, [
   {
     id: "t1-pins", title: "Pins", guide: "rook", theme: "pin",
     steps: [
-      { kind: "talk", title: "Stuck to the king", text: "A piece that shields its king may not leave the line. It is pinned: it can't run away, and it can only take the piece that pins it." },
+      { kind: "talk", title: "Stuck to the king", text: "A piece that shields its king may not leave the line: it is pinned. It can only move along that line, and take the piece that pins it." },
       { kind: "demo", ask: "The knight shields its king from the rook.", fen: "4k3/4n3/3P4/8/8/8/8/4R1K1 w - - 0 1", show: ["e7", "e8"], line: ["d6e7"], note: "It couldn't run away, so the pawn took it." },
       { kind: "tap", ask: "One of Black's pieces is pinned to its king. Tap it.", fen: "r1bqk2r/ppp2ppp/2np1n2/1B2p3/4P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 6", squares: ["c6"], no: "That one may go. Which of your pieces looks at the black king?", why: "If the knight left, your bishop would attack the king." },
       { kind: "move", ask: "The rook stands on a line with its king. Pin it.", fen: "8/5k2/2B1r3/p1K3p1/P7/1PP5/8/8 w - - 0 1", show: ["e6", "f7"], line: ["c6d5", "f7e7", "d5e6"] },
