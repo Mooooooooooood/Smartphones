@@ -2,28 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
-export type Rarity = "epic" | "legendary";
-
-/** A board surface. Its picture is src/art/board-<id>.png; light and dark are the colours of that picture's squares. */
-export interface BoardSkin {
-  id: string;
-  label: string;
-  light: string;
-  dark: string;
-  /** Shop price in coins (0 = free/default). */
-  price: number;
-  /** Rarity tier for premium skins (shown as a shop badge). */
-  rarity?: Rarity;
-}
-
-export const BOARD_SKINS: BoardSkin[] = [
-  { id: "classic", label: "Classic", light: "#cdd4f0", dark: "#7681c0", price: 0 },
-  { id: "grass", label: "Grass", light: "#dbe8bd", dark: "#64a274", price: 200, rarity: "epic" },
-  { id: "snow", label: "Snow", light: "#eaf1fb", dark: "#8babd4", price: 250, rarity: "epic" },
-  { id: "gold", label: "Gold", light: "#f2d59a", dark: "#b87a3e", price: 420, rarity: "legendary" },
-  { id: "diamond", label: "Diamond", light: "#d8f3f8", dark: "#66adc8", price: 480, rarity: "legendary" },
-  { id: "lava", label: "Lava", light: "#f0b796", dark: "#a0525e", price: 460, rarity: "legendary" },
-  { id: "void", label: "Void", light: "#beb2ea", dark: "#7867b8", price: 500, rarity: "legendary" },
+/** The board surfaces, painted in src/art/board-<id>.png, with their price in coins (0 = everybody has it). */
+export const BOARD_SKINS = [
+  { id: "classic", label: "Classic", price: 0 },
+  { id: "grass", label: "Grass", price: 200 },
+  { id: "snow", label: "Snow", price: 250 },
+  { id: "gold", label: "Gold", price: 420 },
+  { id: "diamond", label: "Diamond", price: 480 },
+  { id: "lava", label: "Lava", price: 460 },
+  { id: "void", label: "Void", price: 500 },
 ];
 
 const KEY = "rang-board-skin";

@@ -1,6 +1,7 @@
 /**
  * The shop, what can be worn, days in a row with their gifts, and piece titles. `npm run test:economy`
  */
+import atlas from "../src/art/atlas.json" with { type: "json" };
 import { SHOP_ITEMS, COLOR_ITEMS, CONSUMABLE_ITEMS, canBuy, shopItemId } from "../src/content/shop.ts";
 import { BOARD_SKINS } from "../src/lib/boardSkin.ts";
 import { PLAYER_COLORS, colorItemId, isColorOwned } from "../src/lib/playerColor.ts";
@@ -21,8 +22,7 @@ function ok(name: string, cond: boolean) {
 // ---- Board skins ----
 ok("classic skin is free", BOARD_SKINS.find((s) => s.id === "classic")?.price === 0);
 ok("non-classic skins cost coins", BOARD_SKINS.filter((s) => s.id !== "classic").every((s) => s.price > 0));
-ok("every skin has light+dark colours", BOARD_SKINS.every((s) => /^#|rgb/.test(s.light) && /^#|rgb/.test(s.dark)));
-ok("every premium board has a rarity", BOARD_SKINS.filter((s) => s.price > 0).every((s) => s.rarity === "epic" || s.rarity === "legendary"));
+ok("every board and every hero colour is painted", BOARD_SKINS.every((s) => s.id in atlas.boards) && PLAYER_COLORS.every((c) => atlas.colours.includes(c.id)));
 ok("legendary material boards exist", ["gold", "diamond", "void", "grass", "snow", "lava"].every((id) => BOARD_SKINS.some((s) => s.id === id)));
 
 // ---- Shop ----
@@ -41,7 +41,6 @@ ok("premium colours cost coins", COLOR_ITEMS.length > 0 && COLOR_ITEMS.every((i)
 ok("colour item ids use the color- prefix", COLOR_ITEMS.every((i) => i.id === colorItemId(i.refId as never)));
 ok("free colour is owned without purchase", isColorOwned("gold", {}) === true);
 ok("premium colour needs purchase", isColorOwned("diamond", {}) === false && isColorOwned("diamond", { "color-diamond": true }) === true);
-ok("every premium tint has a rarity", PLAYER_COLORS.filter((c) => c.price > 0).every((c) => c.rarity === "epic" || c.rarity === "legendary"));
 
 // ---- Consumables ----
 ok("consumables are repeatable items with a grant", CONSUMABLE_ITEMS.every((i) => i.kind === "consumable" && i.price > 0 && (i.grant ?? 0) >= 1));

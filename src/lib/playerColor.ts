@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Rarity } from "@/lib/boardSkin";
 
 /** The player's chosen avatar tint, persisted in localStorage (no DB migration). */
 export type PlayerColorId =
@@ -11,24 +10,21 @@ export type PlayerColorId =
 export interface PlayerColorDef {
   id: PlayerColorId;
   label: string;
-  swatch: string;
   /** Shop price in coins (0 = free, available from the start). */
   price: number;
-  /** Rarity tier for premium tints (shown as a shop badge). */
-  rarity?: Rarity;
 }
 
 export const PLAYER_COLORS: PlayerColorDef[] = [
-  { id: "gold", label: "Gold", swatch: "#ffd24a", price: 0 },
-  { id: "red", label: "Crimson", swatch: "#ff5468", price: 0 },
-  { id: "blue", label: "Azure", swatch: "#4d8dff", price: 0 },
-  { id: "green", label: "Jade", swatch: "#45d36c", price: 0 },
-  { id: "purple", label: "Amethyst", swatch: "#8a6fe0", price: 0 },
+  { id: "gold", label: "Gold", price: 0 },
+  { id: "red", label: "Crimson", price: 0 },
+  { id: "blue", label: "Azure", price: 0 },
+  { id: "green", label: "Jade", price: 0 },
+  { id: "purple", label: "Amethyst", price: 0 },
   // Premium legendary materials — bought + equipped from the Shop.
-  { id: "snow", label: "Snow", swatch: "#cfeeff", price: 180, rarity: "epic" },
-  { id: "diamond", label: "Diamond", swatch: "#9fe6ff", price: 300, rarity: "legendary" },
-  { id: "lava", label: "Lava", swatch: "#ff6a2a", price: 320, rarity: "legendary" },
-  { id: "void", label: "Void", swatch: "#7b54d6", price: 360, rarity: "legendary" },
+  { id: "snow", label: "Snow", price: 180 },
+  { id: "diamond", label: "Diamond", price: 300 },
+  { id: "lava", label: "Lava", price: 320 },
+  { id: "void", label: "Void", price: 360 },
 ];
 
 const FREE_IDS = new Set(PLAYER_COLORS.filter((c) => c.price === 0).map((c) => c.id));
