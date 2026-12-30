@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { ALL_LESSONS, BOSSES, TIERS } from "@/content/academy";
 import { MACHINES, PRIZES } from "@/content/capsules";
+import { licences } from "@/content/licences";
 import { loadPuzzles } from "@/content/puzzles";
 import { OPENINGS } from "@/content/openings";
 import { OPPONENTS } from "@/content/opponents";
@@ -77,7 +78,23 @@ for (const [title, text] of PRIVACY.parts) ok(`the policy's part “${title}” 
 ok("so does its date", policy.includes(PRIVACY.date));
 const settings = read("src/features/settings/SettingsSheet.tsx");
 ok("it names buttons that exist", [">Export<", ">Reset all progress<"].every((b) => settings.includes(b.slice(0, -1)) || settings.includes(b)));
-ok("the app itself sends nothing", source.every(([f, text]) => !/\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket|new EventSource/.test(text) || f.startsWith("app/sw.js")), source.filter(([, text]) => /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(text)).map(([f]) => f));
+ok("the only file the app loads by itself is its own tune", /const SRC = "\/audio\//.test(read("src/lib/music.ts")) && read("src/lib/music.ts").match(/\bfetch\(/g)?.length === 1 && read("src/lib/music.ts").includes("fetch(SRC)"));
+ok("the app itself sends nothing", source.filter(([f]) => f !== "lib/music.ts").every(([f, text]) => !/\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket|new EventSource/.test(text) || f.startsWith("app/sw.js")), source.filter(([, text]) => /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(text)).map(([f]) => f));
+
+/* ---------- the licences of what others made ---------- */
+
+const swift = [...read("ios/App/CapApp-SPM/Package.swift").matchAll(/path: "[^"]*?(?:symlinks\/|node_modules\/@)capacitor[-/](\w+)"/g)].map(([, name]) => `@capacitor/${name}`);
+const shipped = [...Object.keys(JSON.parse(read("package.json")).dependencies), "@capacitor/core", ...swift];
+const texts = licences();
+ok("the Swift packages are found", swift.length >= 2, swift);
+for (const name of shipped) {
+  const { version } = JSON.parse(read(`node_modules/${name}/package.json`)), named = `${name} ${version}`;
+  const has = texts.find((l) => l.names.includes(named));
+  ok(`${named}: its licence is in the app`, has !== undefined && /copyright/i.test(has.text) && has.text.length > 900, has?.text.length);
+}
+const fonts = [...read("src/app/layout.tsx").matchAll(/= (\w+)\(\{ subsets/g)].map(([, name]) => name.replace("_", " "));
+for (const font of fonts) ok(`${font}: its licence is in the app`, texts.some((l) => l.names.includes(font) && /SIL OPEN FONT LICENSE Version 1\.1/.test(l.text) && /Copyright 2023/.test(l.text)));
+ok("the typeface is found", fonts.length === 2, fonts);
 
 if (!CONTACT) console.log("  … still to come from the owner: an address for questions (src/content/privacy.ts)");
 console.log(`\n${passed} passed, ${failed.length} failed (${claims} numbers compared)`);

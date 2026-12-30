@@ -7,7 +7,7 @@ import { OPENINGS } from "@/content/openings";
 export const dynamic = "force-static";
 
 const PAGES = [
-  "/", "/about", "/academy", "/capsules", "/offline", "/openings", "/play", "/play/review", "/privacy", "/profile", "/puzzles", "/training",
+  "/", "/about", "/academy", "/capsules", "/licences", "/offline", "/openings", "/play", "/play/review", "/privacy", "/profile", "/puzzles", "/training",
   ...ALL_LESSONS.map((l) => `/academy/${l.id}`),
   ...BOSSES.map((b) => `/academy/boss/${b.id}`),
   ...OPENINGS.map((o) => `/openings/${o.id}`),
