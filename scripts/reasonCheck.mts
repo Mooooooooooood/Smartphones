@@ -9,7 +9,7 @@ import { Chess } from "chess.js";
 import { fork } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
-import { does, warning, whyNot } from "../src/domain/puzzles/explain.ts";
+import { barred, does, warning, whyNot } from "../src/domain/puzzles/explain.ts";
 import { HANDMADE, loadPuzzles, type Puzzle } from "../src/content/puzzles/index.ts";
 import { ALL_LESSONS } from "../src/content/academy/index.ts";
 import { answer, begin, type Stand } from "../src/domain/training/task.ts";
@@ -95,6 +95,51 @@ if (process.send) {
     ["4k3/4r3/8/8/4P3/8/8/K2N4 w - - 0 1", "d1c3", "It protects the pawn on e4."],
     ["r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1", "The king goes to safety."],
   ]) ok(`${uci}: ${want || "nothing to say"}`, does(fen, uci) === want, does(fen, uci));
+
+  // ---- Why a piece may not go where it could: its king would be attacked ----
+  const START = new Chess().fen();
+  for (const [what, fen, from, to, want, by] of [
+    ["a square that a pawn attacks", "8/8/8/8/8/2pK4/8/7k w - - 0 1", "d3", "d2", "Not there: the pawn on c3 would attack your king.", "c3"],
+    ["back along the line of a check", "4r2k/8/8/8/4K3/8/8/8 w - - 0 1", "e4", "e3", "Not there: the rook on e8 would attack your king.", "e8"],
+    ["beside the other king", "8/8/3k4/8/3K4/8/8/8 w - - 0 1", "d4", "d5", "Not there: the king on d6 would attack your king.", "d6"],
+    ["taking a protected piece", "7k/8/8/8/2b5/3p4/4K3/8 w - - 0 1", "e2", "d3", "Not there: the bishop on c4 would attack your king.", "c4"],
+    ["a pinned knight", "4r2k/8/8/8/8/4N3/8/4K3 w - - 0 1", "e3", "d5", "Not there: the rook on e8 would attack your king.", "e8"],
+    ["taking in passing opens the row", "7k/8/8/K2Pp2r/8/8/8/8 w - e6 0 1", "d5", "e6", "Not there: the rook on h5 would attack your king.", "h5"],
+    ["a move that doesn't help the king", "4r2k/8/8/8/8/8/P7/4K3 w - - 0 1", "a2", "a4", "First your king: the rook on e8 attacks him.", "e8"],
+    ["castling with a piece in the way", START, "e1", "g1", "First the squares between king and rook must be empty.", undefined],
+    ["castling long, only the knight is in the way", "4k3/8/8/8/8/8/8/RN2K3 w Q - 0 1", "e1", "c1", "First the squares between king and rook must be empty.", undefined],
+    ["castling out of check", "4r2k/8/8/8/8/8/8/4K2R w K - 0 1", "e1", "g1", "The rook on e8 gives check, and a king in check may not castle.", "e8"],
+    ["castling across an attacked square", "5r1k/8/8/8/8/8/8/4K2R w K - 0 1", "e1", "g1", "The rook on f8 attacks f1, and your king may not cross it.", "f8"],
+    ["castling onto an attacked square", "k5r1/8/8/8/8/8/8/4K2R w K - 0 1", "e1", "g1", "Not there: the rook on g8 would attack your king.", "g8"],
+    ["Black castles long across one", "r3k3/8/8/8/8/8/8/3R2K1 b q - 0 1", "e8", "c8", "The rook on d1 attacks d8, and your king may not cross it.", "d1"],
+    ["castling after one of the two has moved", "7k/8/8/8/8/8/8/4K2R w - - 0 1", "e1", "g1", "Your king or this rook has moved before, so you can't castle any more.", undefined],
+    ["no rook, no word about castling", "7k/8/8/8/8/8/8/4K3 w - - 0 1", "e1", "g1", "", undefined],
+    ["a square out of reach", "7k/8/8/8/8/8/8/R3K3 w - - 0 1", "a1", "b3", "", undefined],
+    ["a move that is allowed", "7k/8/8/8/8/8/8/R3K3 w - - 0 1", "a1", "a3", "", undefined],
+  ] as const) { const said = barred(new Chess(fen, { skipValidation: true }), from, to); ok(`not allowed, ${what}`, (said?.text ?? "") === want && said?.by === by, said); }
+  // In positions from real games: whatever chess forbids although the piece moves like that gets a word, and the piece it names does attack the king then.
+  {
+    let refused = 0;
+    const wrong: string[] = [];
+    for (const { fen } of HANDMADE.concat((await loadPuzzles()).puzzles.filter((_, i) => i % 30 === 0))) {
+      const game = new Chess(fen);
+      const me = game.turn();
+      const can = new Set(played(fen).map((m) => m.from + m.to));
+      const king = game.findPiece({ type: "k", color: me })[0];
+      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+        const to = (String.fromCharCode(king.charCodeAt(0) + dx) + (Number(king[1]) + dy)) as typeof king;
+        if (!/^[a-h][1-8]$/.test(to) || game.get(to)?.color === me || can.has(king + to)) continue;
+        refused++;
+        const said = barred(game, king, to);
+        const there = new Chess(fen, { skipValidation: true });
+        there.remove(king);
+        there.remove(to);
+        there.put({ type: "k", color: me }, to);
+        if (!said?.by || !there.attackers(to, me === "w" ? "b" : "w").includes(said.by) || !said.text.includes(` on ${said.by} `)) wrong.push(`${fen} ${king}${to}: ${said?.text}`);
+      }
+    }
+    ok(`${refused} forbidden steps of kings, each with the piece that forbids it`, refused > 200 && !wrong.length, wrong.slice(0, 3));
+  }
 
   // ---- Lessons: every wrong move at every point of a line ----
   let lessonMoves = 0;

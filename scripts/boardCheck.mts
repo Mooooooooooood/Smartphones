@@ -125,6 +125,23 @@ await Promise.all([
     check("it becomes the piece that the player picks", (await name("b8")) === "b8, white knight" && (await said()) === "White pawn from a7 to b8, takes a knight, becomes a knight.", [await name("b8"), await said()]);
   })(),
   (async () => {
+    // The bishop on b4 gives check, and a pawn at the edge doesn't help against that.
+    const { page, middle, name } = await board("e2e4", "e7e5", "d2d4", "f8b4");
+    const sign = page.locator('.board [role="status"]');
+    const tap = async (...squares: string[]) => { for (const square of squares) await page.locator(`[data-square="${square}"]`).click(); };
+    const why = "First your king: the bishop on b4 attacks him.";
+    await tap("a2", "a4");
+    const boxes = await Promise.all([".board [role=status] > *", '[data-square="a4"]', '[data-square="b4"]', '[data-square="e1"]'].map((s) => page.locator(s).boundingBox()));
+    check("a move that the rules forbid says why, and lights the attacker", (await sign.innerText()) === why && (await name("b4")) === "b4, black bishop, marked" && (await name("a2")) === "a2, white pawn, selected", [await sign.innerText(), await name("b4"), await name("a2")]);
+    check("the sign covers none of the squares it is about", boxes.slice(1).every((b) => boxes[0]!.y >= b!.y + b!.height || boxes[0]!.y + boxes[0]!.height <= b!.y), boxes);
+    await sign.getByText(why).click();
+    check("a tap on the sign only puts it away", (await sign.innerText()) === "" && (await name("a4")) === "a4, empty", [await sign.innerText(), await name("a4")]);
+    await swipe(page, middle("a2"), middle("a3"));
+    check("a piece dropped there says it as well", (await sign.innerText()) === why && (await name("a2")) === "a2, white pawn", [await sign.innerText(), await name("a2")]);
+    await tap("c2", "c3");
+    check("the next move takes the sign away", (await sign.innerText()) === "" && (await name("c3")) === "c3, white pawn", [await sign.innerText(), await name("c3")]);
+  })(),
+  (async () => {
     const context = await browser.newContext({ baseURL: server.url, viewport: { width: 390, height: 844 } });
     await returningPlayer(context);
     const page = await context.newPage();

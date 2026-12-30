@@ -298,6 +298,7 @@ export const STATES: State[] = [
   { name: "match-result", path: "/play/", ...player, go: async (p) => { await startMatch(p); await play(p, "e2e4"); await resign(p); await button(p, "Continue"); await p.getByRole("link", { name: "Look through the game" }).waitFor(); } },
   { name: "practice", path: "/play/", go: async (p) => { await button(p, /^Practice board/); for (const uci of ["f2f3", "e7e5", "g2g4", "d8h4"]) await play(p, uci); } },
   { name: "promotion", path: "/play/", go: promote },
+  { name: "forbidden", path: "/play/", go: async (p) => { await button(p, /^Practice board/); for (const uci of ["e2e4", "e7e5", "d2d4", "f8b4"]) await play(p, uci); for (const s of ["a2", "a4"]) await tap(p, s); } },
   { name: "review", path: "/play/review/?id=3", ...player, go: reviewed },
   { name: "review-moment", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); } },
   { name: "review-wrong", path: "/play/review/?id=3", ...player, go: async (p) => {

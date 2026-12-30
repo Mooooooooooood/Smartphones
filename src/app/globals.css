@@ -261,6 +261,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .goal { display: grid; place-items: center; width: var(--sq); height: var(--sq); z-index: 2; }
   .badge > .sprite { position: absolute; left: calc(var(--sq) - 13 * var(--px)); top: calc(-5 * var(--px)); animation: pop 0.18s steps(3); }
   .shade { position: absolute; inset: 0; z-index: 1; background: rgb(12 7 36 / 0.62); animation: appear 0.3s steps(4) var(--travel) backwards; }
+  .barred { position: absolute; z-index: 75; inset-inline: calc(4 * var(--px)); display: grid; place-items: center; min-height: calc(2 * var(--sq)); pointer-events: none; }
+  .barred > .box { padding: 8px 12px; text-align: center; pointer-events: auto; animation: rise 0.18s steps(5); }
   .crowning { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(8 5 24 / 0.6); font: 400 var(--fixed)/1.0714 var(--font-jersey-10); }
   .crowning button:not(.icon-btn) { display: grid; justify-items: center; gap: calc(2 * var(--px)); min-width: calc(32 * var(--px)); padding: 0 calc(2 * var(--px)) calc(5 * var(--px)); text-transform: capitalize; }
   .files { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: var(--px); text-align: center; font: 400 var(--fixed)/1.0714 var(--font-jersey-10); color: var(--color-soft); }

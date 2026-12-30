@@ -67,6 +67,45 @@ export function pinned(game: Chess, side: Color, square: Square): boolean {
   return without.attackers(king, other(side)).length > game.attackers(king, other(side)).length;
 }
 
+/** Why a piece may not go where it could: its king would be attacked, or can't castle. `by` attacks. Nothing for squares it doesn't reach anyway. */
+export function barred(game: Chess, from: Square, to: Square): { text: string; by?: Square } | null {
+  const me = game.turn();
+  const king = kingOf(game, me);
+  const man = game.get(from);
+  if (!king || man?.color !== me) return null;
+  const hunter = (board: Chess, square: Square) => board.attackers(square, other(me))[0] as Square | undefined;
+  const the = (by: Square) => `the ${NAMES[game.get(by)!.type]} on ${by}`;
+  const The = (by: Square) => `The${the(by).slice(3)}`;
+  const move = genMoves(game).find((m) => m.from === from && m.to === to);
+  if (move) {
+    if (isLegal(game, move)) return null;
+    const now = hunter(game, king);
+    if (now && from !== king) return { text: `First your king: ${the(now)} attacks him.`, by: now };
+    const then = boardOf(game.fen());
+    then.remove(from);
+    if (move.captured) then.remove(game.get(to) ? to : ((to[0] + from[1]) as Square)); // in passing the pawn stands beside
+    then.put(man, to);
+    const by = hunter(then, from === king ? to : king)!;
+    return { text: `Not there: ${the(by)} would attack your king.`, by };
+  }
+
+  // Castling, when king and rook stand where a game begins.
+  const row = me === "w" ? "1" : "8";
+  if (from !== king || king !== `e${row}` || !(to === `g${row}` || to === `c${row}`)) return null;
+  const short = to[0] === "g";
+  const rook = game.get(`${short ? "h" : "a"}${row}` as Square);
+  if (rook?.type !== "r" || rook.color !== me) return null;
+  if (!game.getCastlingRights(me)[short ? "k" : "q"]) return { text: "Your king or this rook has moved before, so you can't castle any more." };
+  if ((short ? ["f", "g"] : ["d", "c", "b"]).some((f) => game.get(`${f}${row}` as Square))) return { text: "First the squares between king and rook must be empty." };
+  const now = hunter(game, king);
+  if (now) return { text: `${The(now)} gives check, and a king in check may not castle.`, by: now };
+  const crossed = `${short ? "f" : "d"}${row}` as Square;
+  const by = hunter(game, crossed);
+  if (by) return { text: `${The(by)} attacks ${crossed}, and your king may not cross it.`, by };
+  const there = hunter(game, to);
+  return there ? { text: `Not there: ${the(there)} would attack your king.`, by: there } : null;
+}
+
 /** What is wrong with a legal move that isn't the answer. `line` is the solution from here on; without it only a punishment counts. */
 export function whyNot(fen: string, uci: string, line: string[]): Reason | null {
   const game = boardOf(fen);

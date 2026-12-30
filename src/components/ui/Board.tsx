@@ -5,6 +5,7 @@ import type { Color, PieceSymbol, Square } from "chess.js";
 import atlas from "@/art/atlas.json";
 import { boardOf, follow, PIECE_NAMES, place, say, SIDE_NAMES, type Step } from "@/domain/chess/men";
 import { useBoardSkinId } from "@/lib/boardSkin";
+import { barred } from "@/domain/puzzles/explain";
 import { usePieceSet } from "@/lib/pieceSet";
 import { fx } from "@/lib/feedback";
 import { Icon, PieceSprite, Sign, Sprite } from "./art";
@@ -50,10 +51,12 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
   const [tried, setTried] = useState<{ from: Square; to: Square } | null>(null);
   const [crowning, setCrowning] = useState<{ from: Square; to: Square } | null>(null);
   const [cursor, setCursor] = useState<Square>("e2");
+  const [no, setNo] = useState<{ text: string; by?: Square; to: Square; marks: string } | null>(null);
   if (seen.fen !== fen) {
     setSeen({ ...follow(seen.men, fen), fen, n: seen.n + 1 });
     setSelected(null);
     setCrowning(null);
+    setNo(null);
   }
 
   const game = useMemo(() => boardOf(fen), [fen]);
@@ -85,6 +88,14 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
   function putDown() {
     setSelected(null);
     setCrowning(null);
+    setNo(null);
+  }
+  /** The piece moves like that, but the rules forbid it here: say why. */
+  function refuse(from: Square, to: Square) {
+    const why = barred(game, from, to);
+    setNo(why && { ...why, to, marks: Object.keys(marks).join() });
+    if (why) fx.tap();
+    return Boolean(why);
   }
   function go(from: Square, to: Square, promotion?: PieceSymbol) {
     if (!promotion && manAt(from)?.kind === "p" && /[18]$/.test(to)) return setCrowning({ from, to });
@@ -100,6 +111,8 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
     if (onTap) return onTap(sq);
     if (fresh) return; // the finger going down has already picked it up
     if (selected && targets.includes(sq)) return go(selected, sq);
+    if (selected && !movable(sq) && refuse(selected, sq)) return;
+    setNo(null);
     setSelected(movable(sq) && sq !== selected ? sq : null);
   }
 
@@ -117,6 +130,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
     const sq = (e.target as Element).closest<HTMLElement>("[data-square]")?.dataset.square as Square | undefined;
     if (!sq || e.button || !e.isPrimary || !movable(sq)) return;
     press.current = { id: e.pointerId, sq, x: e.clientX, y: e.clientY, fresh: selected !== sq, dragging: false, over: null };
+    setNo(null);
     setSelected(sq);
   }
   function drag(e: PointerEvent) {
@@ -150,9 +164,10 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
       setTimeout(() => delete man.dataset.dropped, 200);
     }
     if (to && targets.includes(to)) go(p.sq, to);
+    else if (to) refuse(p.sq, to);
   }
   function keys(e: KeyboardEvent) {
-    if (e.key === "Escape" && (selected || crowning)) {
+    if (e.key === "Escape" && (selected || crowning || no)) {
       putDown();
       e.stopPropagation();
     }
@@ -164,12 +179,17 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
     root.current!.querySelector<HTMLElement>(`[data-square="${sq}"]`)?.focus();
   }
 
+  // Help that lights other squares takes the sign's place.
+  const why = no && canMove && no.marks === Object.keys(marks).join() ? no : null;
   const markOf = (sq: Square): Mark | null =>
-    marks[sq] === "good" || marks[sq] === "bad" ? marks[sq] : sq === check ? "check" : sq === selected ? "selected" : targets.includes(sq) ? (manAt(sq) ? "capture" : "target") : (marks[sq] ?? (sq === last?.from ? "from" : sq === last?.to ? "to" : null));
+    marks[sq] === "good" || marks[sq] === "bad" ? marks[sq] : sq === check ? "check" : sq === selected ? "selected" : sq === why?.by ? "show" : targets.includes(sq) ? (manAt(sq) ? "capture" : "target") : (marks[sq] ?? (sq === last?.from ? "from" : sq === last?.to ? "to" : null));
 
   const { taken } = seen;
   const spot = (sq: string): CSSProperties => ({ "--c": col(sq), "--r": row(sq) }) as CSSProperties;
   const moving = tried ?? crowning;
+  // The sign lies on the two rows nearest to the square that show neither it, nor the attacker, nor the king.
+  const about = why ? [why.to, why.by, game.findPiece({ type: "k", color: game.turn() })[0]].flatMap((sq) => (sq ? [row(sq)] : [])) : [];
+  const at = [0, 1, 2, 3, 4, 5, 6].filter((r) => !about.includes(r) && !about.includes(r + 1)).sort((a, b) => Math.abs(a + 0.5 - about[0]) - Math.abs(b + 0.5 - about[0]))[0] ?? 0;
   const Tag = interactive ? "button" : "span";
   return (
     <div className="mx-auto w-(--board)">
@@ -243,6 +263,9 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
         ) : null}
         {check ? <i key={`ring-${seen.n}`} className="ripple" style={spot(check)} /> : null}
         {Object.entries(marks).map(([sq, m]) => (m === "good" || m === "bad" ? <i key={sq + m} className="badge" style={spot(sq)}><Sprite sheet="marks" x={m === "good" ? 0 : 13} y={24} w={13} h={13} /></i> : null))}
+        <div role="status" className="barred" style={at < 4 ? { top: `calc(${at} * var(--sq))` } : { bottom: `calc(${6 - at} * var(--sq))` }}>
+          {why ? <p className="box box-paper" onClick={() => setNo(null)}>{why.text}</p> : null}
+        </div>
         {crowning ? (
           <span className="crowning" role="dialog" aria-label="Your pawn becomes a new piece">
             <span className="box box-paper">
