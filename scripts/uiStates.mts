@@ -70,9 +70,9 @@ export async function solve(page: Page, line: string[]) {
   }
 }
 /** The wrong first move whose reason is the longest: one that the opponent answers on the board, or one that just goes back. */
-export function wrongTry({ fen, line }: Puzzle, answered: boolean): string {
+export function wrongTry({ fen, line }: Puzzle, answered: boolean): string | undefined {
   const said = (uci: string) => whyNot(fen, uci, line)!;
-  return new Chess(fen).moves({ verbose: true }).filter((m) => m.lan !== line[0] && !m.promotion && !m.san.endsWith("#") && Boolean(said(m.lan).reply) === answered).sort((a, b) => said(b.lan).text.length - said(a.lan).text.length)[0].lan;
+  return new Chess(fen).moves({ verbose: true }).filter((m) => m.lan !== line[0] && !m.promotion && !m.san.endsWith("#") && Boolean(said(m.lan).reply) === answered).sort((a, b) => said(b.lan).text.length - said(a.lan).text.length)[0]?.lan;
 }
 /** A legal move that is not the answer. */
 export function wrongMove(fen: string, right: string): string {
@@ -131,6 +131,8 @@ const upTo = (id: string) => ({ lessonProgress: done(tier0.slice(0, tier0.indexO
 const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
 const book = await loadPuzzles();
 const daily = dailyPuzzle(book, DAY);
+/** The day's puzzle may be one where every mistake is of the same kind; this one allows both. */
+const slip = book.puzzles.find((p) => wrongTry(p, true) && wrongTry(p, false))!;
 /** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */
 const missed = ({ id, theme, line }: Puzzle) => ({ seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: id, theme, correct: false, attemptedMove: "a1a2", correctMove: line[0], ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL });
 const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
@@ -192,10 +194,10 @@ export const STATES: State[] = [
   { name: "puzzles-new", path: "/puzzles/" },
   { name: "puzzles", path: "/puzzles/", ...player },
   { name: "puzzle", path: "/puzzles/?daily=1", ...player },
-  { name: "puzzle-wrong", path: "/puzzles/?daily=1", ...player, go: async (p) => { await play(p, wrongTry(daily, true)); await p.getByRole("button", { name: "Take it back" }).waitFor(); } },
-  { name: "puzzle-missed", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, wrongTry(daily, false)) },
+  { name: "puzzle-wrong", path: "/puzzles/?review=1", ...missed(slip), go: async (p) => { await play(p, wrongTry(slip, true)!); await p.getByRole("button", { name: "Take it back" }).waitFor(); } },
+  { name: "puzzle-missed", path: "/puzzles/?review=1", ...missed(slip), go: (p) => play(p, wrongTry(slip, false)!) },
   // The third miss shows the whole way.
-  { name: "puzzle-way", path: "/puzzles/?daily=1", ...player, go: async (p) => { for (let i = 0; i < 3; i++) { await play(p, wrongTry(daily, false)); await p.waitForTimeout(500); } } },
+  { name: "puzzle-way", path: "/puzzles/?review=1", ...missed(slip), go: async (p) => { for (let i = 0; i < 3; i++) { await play(p, wrongTry(slip, false)!); await p.waitForTimeout(500); } } },
   { name: "puzzle-hint", path: "/puzzles/?daily=1", ...player, go: (p) => button(p, /^Hint/) },
   { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: async (p) => { await solve(p, daily.line); await p.getByText("Climb on").waitFor(); } },
   { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
