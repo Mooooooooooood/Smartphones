@@ -3,6 +3,9 @@ import { StageBar } from "@/components/ui/bars";
 import { Character } from "@/components/ui/art";
 import { Speech, Talk } from "@/components/ui/Stage";
 import { APP_VERSION } from "@/lib/version";
+import { CONTACT } from "@/content/privacy";
+
+export const metadata = { title: "About" };
 
 export default function AboutPage() {
   return (
@@ -15,11 +18,13 @@ export default function AboutPage() {
       <section className="box p-4">
         <h2 className="text-m">What Pawnquest keeps</h2>
         <p className="mt-1 text-soft">Your name, your progress and your matches are saved on this device and nowhere else. There are no accounts, no ads and no tracking. Settings has a button that saves a copy for you.</p>
+        <LinkButton small href="/privacy" className="mt-3">Privacy policy</LinkButton>
       </section>
       <section className="box p-4">
         <h2 className="text-m">Made with</h2>
         <p className="mt-1 text-soft">Most puzzles come from real games, out of the open puzzle collection of lichess.org (public domain). The typeface is Jersey by Sarah Cadigan-Fried (SIL Open Font License), the rules of chess come from chess.js by Jeff Hlywa (BSD License). Version {APP_VERSION}.</p>
       </section>
+      {CONTACT ? <section className="box p-4"><h2 className="text-m">Questions</h2><p className="mt-1 text-soft">Write to {CONTACT}.</p></section> : null}
       <LinkButton tone="gold" href="/">Play</LinkButton>
     </Talk>
   );

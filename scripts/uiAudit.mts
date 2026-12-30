@@ -1,6 +1,6 @@
 /**
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
- * player would trip over: no next step or several at once, console errors, requests that leave the device, sideways scrolling, cut-off
+ * player would trip over: no next step or several at once, a screen without a title of its own, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
  * that stick out of their buttons and boards that don't fit on the screen.
  *
@@ -184,6 +184,8 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
 
 /** Runs in the page: one gold button in sight, or a board to play on. On the map it stands where the next lesson is. */
 function lead({ way, sight }: { way?: string; sight: boolean }): Problem[] {
+  // The title is what VoiceOver says when a new screen has come.
+  if (location.pathname !== "/" && !document.title.endsWith("\u00b7 Pawnquest")) return [{ kind: "no title of its own", what: location.pathname, detail: document.title }];
   const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
   const gold = [...root.querySelectorAll(".btn-gold")].filter((el) => el.checkVisibility());
   if (gold.length > 1) return [{ kind: "several next steps", what: gold.map((el) => (el as HTMLElement).innerText).join(" + "), detail: "" }];

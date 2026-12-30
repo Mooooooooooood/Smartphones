@@ -1,0 +1,78 @@
+# App Store page
+
+Drafts to paste into App Store Connect. `npm run test:store` compares every number with the game and every length with Apple's limits.
+Still to come from the owner: the wording's approval, a support address with a contact, the public address of the privacy policy, and whether the name is free (App Store Connect says so when the app is created).
+
+Categories: Games (Board, Puzzle), then Education. Price: see [`MONEY.md`](MONEY.md).
+
+## Name
+
+```
+Pawnquest: Learn Chess
+```
+
+## Subtitle
+
+```
+Pixel lessons that say why
+```
+
+## Promotional text
+
+Can be changed at any time without a review.
+
+```
+Start at the very first square: 30 lessons, more than 8,000 puzzles and six rivals. And whenever a move goes wrong, one plain sentence tells you why.
+```
+
+## Keywords
+
+```
+puzzle,tactics,openings,checkmate,endgame,beginner,offline,coach,trainer,board,strategy,retro
+```
+
+## Description
+
+```
+Pawnquest teaches chess from the very first square, in a small pixel world that grows with what you know.
+
+You begin as a single pawn. Your hero walks through four worlds, and every lesson you finish becomes a camp on the map. When you still know it days and weeks later, the camp grows into a hut, a house and a tower.
+
+Every wrong move gets a reason
+One plain sentence says what the move gives away, and the board shows the answer you didn't see. If you miss again, the right piece lights up. After that you are shown the way, and the puzzle comes back tomorrow.
+
+What you can do
+• Play through 30 lessons on a real board, from how a rook moves to winning endgames
+• Take four trials that open the next world. If you know the rules already, take them early
+• Solve more than 8,000 puzzles at your own strength, and another one every day
+• Learn 6 openings: first shown, then played from memory
+• Play 6 rivals, from Pip, who has only just started, to Onyx
+• Let Bea warn you before a slip when you play the gentler ones
+• Look through every match afterwards and find the better move yourself
+
+Made for short sittings
+Today's training brings back what you are about to forget. What you missed returns after 1, 3, 7, 21 and 60 days. Every session has an end, and the game says so.
+
+Quiet and private
+No account, no advertising, no tracking. The app works without a network, and your progress stays on your device. You can save a copy of it as a file.
+
+For more eyes and hands
+Every square has a name for VoiceOver. Text grows with the size you set on your phone, pixel letters can be swapped for plain ones, movement can be turned down, and colour is never the only sign.
+```
+
+## Review notes
+
+```
+Pawnquest teaches chess to beginners. It needs no account, no network and no permission, and nothing in it can be bought.
+
+How to see it all:
+1. Welcome: type any name or tap Skip.
+2. Academy: all lessons of the first world are open. The first one takes about two minutes. The trial at the end of the path is open as well: ten tasks on the board, eight right open the next world. The other worlds work the same way with other content.
+3. Puzzles: Climb gives a set of ten at the player's strength. The first ones are nearly empty boards. The puzzle of the day changes at midnight.
+4. Play: choose a rival, a colour, then Play. Hint shows a good move. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
+5. Openings are on the Puzzles page.
+6. Shop: the coins at the top of Home. Coins are earned by playing and can't be bought. They buy looks (pieces, boards, colours, titles), hints and skips.
+7. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a complete reset.
+
+The computer rivals think on the device. All pages, pictures and puzzles are inside the app; it loads no website. Most puzzles come from a public-domain collection of positions from real games, and a chess engine confirmed every answer.
+```

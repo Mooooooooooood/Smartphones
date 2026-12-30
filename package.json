@@ -29,6 +29,7 @@
     "test:match": "npx --yes tsx scripts/matchCheck.mts",
     "test:men": "npx --yes tsx scripts/menCheck.mts",
     "test:art": "npx --yes tsx scripts/artCheck.mts",
+    "test:store": "npx --yes tsx scripts/storeCheck.mts",
     "check:ui": "tsx scripts/uiAudit.mts",
     "check:text": "tsx scripts/uiAudit.mts --text 150 && tsx scripts/uiAudit.mts --text 200",
     "check:moments": "tsx scripts/momentsCheck.mts",

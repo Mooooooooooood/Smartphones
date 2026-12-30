@@ -45,7 +45,7 @@ Evidence: `evidence/04/SUMMARY.md`.
 | | Before | After |
 |---|---|---|
 | Rated puzzles | 60, up to 1270 | 8,095, from 100 to 2000 |
-| Answers a strong engine wouldn't choose | at least 14 of 60 puzzles, several lessons and trials | 0 of 7,453, checked on every pull request |
+| Answers a strong engine wouldn't choose | at least 14 of 60 puzzles, several lessons and trials | 0 of 9,053, checked on every pull request |
 | A wrong move | "Try again" | one true sentence, the opponent's answer on the board, help after the second and third miss |
 | The Puzzle of the Day repeats | after 19 days (median) | after 400 |
 | Ten minutes a day | nothing new after 60 puzzles | something new every day, for the quickest beginner until day 100 |

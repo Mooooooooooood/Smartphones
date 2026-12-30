@@ -9,7 +9,7 @@ which can be looked through move by move afterwards. Progress stays on the devic
 | | |
 |---|---|
 | Lessons | 30 in four worlds, each world closed by a trial |
-| Puzzles | more than 6,800, rated 400 to 2000, and one for every day of the year |
+| Puzzles | more than 8,000, rated 100 to 2000, and one for every day of the year |
 | Openings | six, first shown, then played from memory |
 | Rivals | six, from a beginner to a strong club player's level as far as the app's own tests can tell |
 | Accounts, ads, tracking | none |

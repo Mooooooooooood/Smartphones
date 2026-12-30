@@ -328,6 +328,7 @@ export const STATES: State[] = [
   { name: "profile", path: "/profile/", ...player },
   { name: "profile-badge", path: "/profile/", ...player, go: (p) => button(p, /take 30 coins/) },
   { name: "about", path: "/about/", way: "a page to read, with a button at its end" },
+  { name: "privacy", path: "/privacy/", way: "a page to read, with a button at its end" },
   { name: "offline", path: "/offline/" },
   { name: "unsaved", path: "/", expect: /blocked/, way: "the notice comes first and pushes the button down by its own height", go: async (p) => {
     await p.addInitScript(() => { indexedDB.open = () => { throw new Error("blocked"); }; });

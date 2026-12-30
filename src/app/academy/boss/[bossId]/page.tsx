@@ -1,8 +1,12 @@
 import BossScreen from "@/features/academy/BossScreen";
-import { BOSSES } from "@/content/academy";
+import { bossById, BOSSES } from "@/content/academy";
 
 export function generateStaticParams() {
   return BOSSES.map((b) => ({ bossId: b.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ bossId: string }> }) {
+  return { title: bossById((await params).bossId)?.title };
 }
 
 export default async function Page({ params }: { params: Promise<{ bossId: string }> }) {

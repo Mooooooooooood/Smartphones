@@ -151,8 +151,10 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           </Part>
         )}
 
-        <div className="mt-6 flex items-center justify-between text-soft">
-          <Link href="/about" className="flex min-h-11 items-center underline underline-offset-4" onClick={() => { fx.tap(); onClose(); }}>About Pawnquest</Link>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 text-soft">
+          {[["/about", "About Pawnquest"], ["/privacy", "Privacy"]].map(([href, name]) => (
+            <Link key={href} href={href} className="flex min-h-11 items-center underline underline-offset-4" onClick={() => { fx.tap(); onClose(); }}>{name}</Link>
+          ))}
           <span>Version {APP_VERSION}</span>
         </div>
         <Button small tone="bad" className="mt-4 w-[calc(100%-2*var(--px))]" disabled={busy} onClick={() => setAsking("erase")}>Reset all progress</Button>

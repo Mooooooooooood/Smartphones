@@ -19,15 +19,15 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 
 | Measured on 30 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
-| Types, lint, both builds, 20 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Text too small, too pale, cut off or hard to tap | 0 findings on 92 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
-| Puzzles and taught moves where a strong engine knows a better one | 0 of 7,452, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
+| Types, lint, both builds, 21 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 95 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
 | Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
-| On an iPhone | Builds with Xcode 27 on every pull request; not played there yet | Not tried |
+| On an iPhone | Builds with Xcode 27 on every pull request. A simulated iPhone SE plays a whole first visit, and one without any network | Not tried |
 
 ### What's in it
 
@@ -42,15 +42,13 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 
 ### Known issues
 
-1. **Closing the app during a match loses it**, and a half-finished lesson starts
-   again from its first step.
-2. **Nothing leads a newcomer from the first lesson to a first puzzle.**
-3. **The teaching is checked by machines only.** Every move, puzzle and sentence is
+1. **The teaching is checked by machines only.** Every move, puzzle and sentence is
    tested, but no chess player has read the lessons yet.
-4. **VoiceOver works on the board, but not yet in the whole app.** Screens have no
-   titles of their own.
-5. **There is no privacy policy, and nobody has held the app on a real iPhone.**
-6. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
+2. **Nobody has held the app on a real iPhone.** Vibration and VoiceOver can only be
+   judged there.
+3. **The privacy policy and the store texts are drafts** in [`docs/store/`](docs/store/).
+   They need the owner's approval, a contact and a public address.
+4. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
    a 404 error (`DEPLOYMENT_NOT_FOUND`) on 26 December.
 
 [`docs/council/BACKLOG.md`](docs/council/BACKLOG.md) has the full, ranked list.
@@ -74,7 +72,7 @@ For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 92 screens and states at seven sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 95 screens and states at seven sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases
@@ -116,5 +114,5 @@ scripts/           test suites; art/ paints every picture of the game
 - **Streak:** +1 on each new consecutive day with a lesson, solved puzzle or game. Skipping a day resets it unless the player holds a Streak Freeze.
 - **Buildings:** a finished lesson is a camp, its small game won makes it a hut, reviews after 1 and 3 days a house, after 7 and 21 more days a tower. A miss brings the review back tomorrow, but no building ever falls.
 - **Puzzle rating:** only the first try at a puzzle counts, and nobody climbs with a hint. A match with help doesn't raise the strength either.
-- **Unlocking:** each lesson unlocks the next. Finishing a world's lessons unlocks its trial, and passing the trial (8 of 10) opens the next world.
+- **Unlocking:** a world's lessons can be taken in any order, and its trial is open from the start. Passing the trial (8 of 10) opens the next world. Lessons left out stay open.
 - **Coins:** lesson 10, first puzzle solve 5, win 15, draw 5, trial 50, opening 40, Puzzle of the Day 20. Daily quests add 20 / 15 / 10, and the daily chest adds 25.
