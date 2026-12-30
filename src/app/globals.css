@@ -311,7 +311,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .page { max-width: 720px; margin-inline: auto; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(var(--tabs) + 24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   @media (max-width: 359px) { .page { padding-inline: 12px; } }
   /* Everything on one screen: the landscape takes the room that is left. */
-  .page-fill { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(var(--tabs) + 12px + env(safe-area-inset-bottom)); }
+  .page-fill { display: flex; flex-direction: column; max-width: 960px; min-height: 100dvh; padding-bottom: calc(var(--tabs) + 12px + env(safe-area-inset-bottom)); }
   .page-fill > .scenery { flex: 1; max-height: calc(240 * var(--px)); }
   @media (min-width: 840px) and (orientation: landscape) {
     .page-wide { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 32px; max-width: 1120px; }
@@ -319,10 +319,12 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
     .page-wide > :not(header, nav) { container-type: inline-size; }
     .page-wide.page-fill { grid-template-rows: auto 1fr; }
     .page-wide.page-fill > .scenery { align-self: stretch; }
+    .page-wide.page-fill > :last-child { align-self: end; }
+    @container (min-width: 1280px) { .page-fill > .scenery { --px: 4px; } }
   }
 
   /* The widest tablets, held upright. */
-  @media (orientation: portrait) { @container (min-width: 864px) { .stage-view, .talk-figures > .scenery { --px: 4px; } } }
+  @media (orientation: portrait) { @container (min-width: 864px) { .stage-view, .talk-figures > .scenery, .page-fill > .scenery { --px: 4px; } } }
   /* Row 162 of a landscape is the lower edge when there is little room: the clearing beside the path. */
   .scenery { background-repeat: no-repeat; background-position: 50% min(0px, 100% + (var(--tall) - 162) * var(--px)); image-rendering: pixelated; }
 
