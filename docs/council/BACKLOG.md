@@ -14,40 +14,49 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | **6 Reliability** | no console errors | offline | export and import | database upgrade | `npm audit` | checks on every PR | |
 | **7 App Store** | iOS project and Xcode | phones and iPad | feels like an app | privacy policy | listing texts | privacy, age, accessibility answers | screenshots |
 
+## First: what still fails since council round 1
+
+| Rubric line | Missing | Items |
+|---|---|---|
+| 1, gap | Closing the app loses a match | 31 |
+| 2a, 2c | A newcomer finds no way from the first lesson to a first puzzle, and nobody has timed it | 23, 30, 60 |
+| 2b | Every promise checked by a script | 2, 44, 56 |
+| 3a | A chess player reads the teaching | 59 |
+| 4a | Vibration felt on a real iPhone | 61 |
+| 5b | A ruling on 40-point squares at 320 points | 62 |
+| 5e | VoiceOver through whole screens, then on a real iPhone | 22, 28, 61 |
+| 6b, 7a, 7b | The iPhone app plays without a network on the smallest and largest phone | 32, 33 |
+| 7c to 7g | Rest of the iPhone app, privacy policy, store texts, answers and pictures | 25, 3, 11, 12 |
+
+## The whole list
+
 | # | Opportunity | Rubric | Gain | Effort | Gain per effort | Check that proves it | Sprint |
 |---|---|---|---|---|---|---|---|
 | 3 | Privacy policy: draft for approval, page in the app, no data collected | 7d | 5 | S | 5.0 | Page reachable from Settings and About; network audit shows 0 outside requests | 5 |
-| 8 | Puzzle of the Day on a fixed schedule instead of a hash | 3c | 4 | S | 4.0 | `test:content`: 365 days in a row, 365 different puzzles | 4 |
-| 9 | Simulated beginner, 10 minutes a day for 30 days | 3e | 4 | S | 4.0 | `test:day30`: still unseen lessons, puzzles or openings on day 30 | 4 |
+| 59 | A chess player reads every lesson, trial and opening note: programs check moves, not sentences (council, V4) | 3a | 5 | S | 5.0 | Their list of errors, ending at 0 | owner |
 | 11 | `docs/store/`: name, subtitle, keywords, description, reviewer notes, App Privacy, age rating, accessibility labels | 7e | 4 | S | 4.0 | `test:store`: lengths within Apple's limits, every claim linked to a check | 5 |
 | 12 | Store screenshots from the current build at Apple's current sizes, iPad included | 7g | 4 | S | 4.0 | `npm run shots`: five per size, more than half show play | 6 |
-| 43 | "How Pieces Move" shows only the knight: one board step for each piece | 2a | 4 | S | 4.0 | `test:lessons`: a step for all six pieces | 4 |
+| 60 | Time a newcomer from the first start to the first solved puzzle | 2a | 4 | S | 4.0 | Stopwatch: under 3 minutes | owner |
+| 61 | Hold it: vibration, silent switch and VoiceOver on a real iPhone | 4a | 4 | S | 4.0 | `docs/QA_CHECKLIST.md`, filled in | owner |
 | 2 | A script that checks every promise in the app's texts (gems nobody got, "Next world coming soon!", "real players" and web-only tips in the iPhone app went in Sprint 3) | 2b | 3 | S | 3.0 | `test:honest`: no listed phrase left, every reward shown is the reward paid | 5 |
-| 15 | Count misses: a missed opening move or puzzle comes back tomorrow, and the screen says when | 3b | 3 | S | 3.0 | `test:review`: a miss is due next day, a hit moves on | 4 |
 | 44 | Streak, quests and badges count what happened: replays count, days follow the calendar (not 24 hours), two rest days a week cost nothing, a lost streak shows 0, an earned badge stays | 2b | 3 | S | 3.0 | `test:economy`: one case for each | 5 |
-| 21 | A reason for every wrong move, from board facts: undefended piece, mate allowed, fork, better capture missed. The same words in puzzles, lessons, hints and review | 3b | 5 | M | 2.5 | `test:reasons`: every legal wrong move in every puzzle gets a true, specific reason | 4 |
+| 62 | A ruling on board squares of 40 points on screens 320 points wide: eight of 44 don't fit there (council, V7) | 5b | 3 | S | 3.0 | The owner's answer | owner |
 | 22 | The rest of VoiceOver: after a right answer in a lesson the board keeps the place, a lesson, a puzzle and a match can be finished by names alone (squares named and moves announced since Sprint 3) | 5e | 5 | M | 2.5 | `check:voice`: finish a lesson, a puzzle and a match move by keyboard and names only | 5 |
 | 23 | Welcome that ends in a first move and leads into lesson 1, then a first puzzle | 2a | 5 | M | 2.5 | `check:journey`: first launch to first solved puzzle under 3 minutes at 320 and 390 px | 5 |
 | 25 | iOS project in the repo with current Capacitor: page routing, safe areas counted once, status bar, splash, native haptics, backup through the share sheet, zoom, no link previews | 7c | 5 | M | 2.5 | `cap sync ios` passes; `check:shell` runs the bundle at a custom address with the network off | 6 |
-| 40 | Engine check over every puzzle, lesson, trial and opening, and repair what fails: three puzzles where the king can be taken, a puzzle and a lesson that teach losing moves, a trial question with two right answers | 3a | 5 | M | 2.5 | `test:content` and `test:lessons`: no impossible position, no answer the engine refutes, no second right answer refused | 4 |
+| 31 | A match goes on after the app was closed: rival, colour and help are stored with the moves. A lesson goes on at its step | 2a | 5 | M | 2.5 | `test:match`: reload mid-match, resume the same position | 5 |
 | 28 | Pop-ups that hold focus, screens with their own titles, switches that say on or off | 5e | 4 | M | 2.0 | axe: 0 findings; focus check on every pop-up | 5 |
 | 30 | A clear next step on every screen (the end of a match says why since Sprint 3) | 2c | 4 | M | 2.0 | The Outsider names the next step from screenshots alone | 5 |
-| 31 | Offer to resume a match after a reload (Leave and Resign ask since Sprint 3) | 2a | 4 | M | 2.0 | `test:match`: reload mid-match, resume the same position | 5 |
 | 32 | Build and run on the smallest and largest iPhone and an iPad, network off | 7b | 4 | M | 2.0 | Simulator screenshots from a Mac | 6 |
-| 45 | Prove the puzzle flow: the explanation stays, a paid hint survives a miss, the daily puzzle ends with its bonus, "Show me" after two misses (built in Sprint 3) | 2c | 4 | M | 2.0 | `check:journey` walks each case | 4 |
-| 46 | Prove the opening trainer with somebody who doesn't know the line (built in Sprint 3: lit squares first, then from memory; Hint) | 2a | 4 | M | 2.0 | `check:journey`: a new player finishes a line without knowing it | 5 |
-| 54 | Trials on the board: mixed positions without a label, then a part of a game against the rival of that world | 3b | 4 | M | 2.0 | `check:journey` passes and fails a trial | 4 |
-| 55 | Capsule machine (asked for by the owner): paid with coins earned by playing, never for money. Contents and chances printed on it, nothing twice, no timer. An album shows what is still missing, and everything can also be bought directly | 4b | 4 | M | 2.0 | `test:capsules`: 100,000 draws match the printed chances; no way to pay with money in the code | 5 |
+| 55 | Capsule machine (asked for by the owner): opened only with tokens from play, never sold and never swapped for coins. Contents and chances printed on it, nothing twice, no timer, a last capsule. An album shows what is still missing | 4b | 4 | M | 2.0 | `test:capsules`: 100,000 draws match the printed chances; no way to pay with money in the code | 5 |
+| 65 | Puzzles easier than 400, and the way from lesson one straight to them: the weakest simulated beginner solves only a third of what the set offers (review of Sprint 4) | 3e | 4 | M | 2.0 | `test:day30`: every simulated beginner solves at least half | 5 |
 | 33 | Run every command of `docs/PACKAGING.md` once (versions corrected in Sprint 2) | 7a | 2 | S | 2.0 | Every command in it was run, or is marked for the Mac | 6 |
-| 34 | Matches won with hints don't raise the rating | 3d | 2 | S | 2.0 | `test:match`: hinted win pays XP, rating stays | 5 |
 | 57 | One page on how the app could earn money, for the owner's decision | 7e | 2 | S | 2.0 | Read by the owner | 5 |
-| 35 | About 5,000 rated puzzles from 400 to 2000 out of Lichess's public-domain file, with multi-move answers; correct the "original puzzles" wording | 3d | 5 | L | 1.7 | `test:content`: every line legal and confirmed by the engine, count per rating band, a perfect solver reaches 1800 | 4 |
-| 52 | Skills that grow like buildings: a lesson sets up a camp, three right answers in a row a hut, reviews after 1 and 3 days a house, after 21 days a tower. One button, "Today", mixes what is due with something new | 3e | 5 | L | 1.7 | `test:day30`: something new and something due on each of 30 days; staying away costs no level | 4 |
-| 53 | Short exercises on the board that a script can check: collect the stars, take only what is free, find every way out of check, spot the threat, undo the blunder | 3b | 5 | L | 1.7 | `test:content`: every exercise solved by a script, wrong answers get a reason | 4 |
-| 50 | Show which of your pieces can be taken, on for the first opponents, with a switch | 2c | 3 | M | 1.5 | Screenshot, `test:match` | later |
 | 56 | Every source of coins has a daily limit, and prices fit somebody who plays ten minutes a day | 2b | 3 | M | 1.5 | `test:economy`: 90 simulated days | 5 |
-| 38 | More board tasks per lesson: today 29 of 30 lessons have one | 3e | 3 | L | 1.0 | `test:lessons`: at least three board tasks in every lesson | later |
-| 58 | Won endings to bring home against the computer, and "guess the move" with reasons | 3e | 3 | L | 1.0 | `test:content`, `check:journey` | later |
+| 63 | Costly moments of the player's own matches come back as tasks, once Stockfish has confirmed the review's better moves on a sample (council, V5) | 3b | 3 | M | 1.5 | `test:review`, `check:journey` | later |
+| 64 | Six more worlds with about 90 lessons: the way from today's 30 lessons to strong club play | 3e | 4 | L | 1.3 | `test:content`, `test:lessons`, `check:answers` | later |
+| 38 | Longer lessons: every lesson has two to six tasks on the board and an endless small game since Sprint 4 | 3e | 3 | L | 1.0 | `test:lessons`: at least three board tasks in every lesson | later |
+| 58 | "Guess the move" in a great game, with reasons (won endings to bring home are in the lessons since Sprint 4) | 3e | 3 | L | 1.0 | `test:content`, `check:journey` | later |
 | 51 | Measure the six bots against each other so that their ratings are true | 2b | 2 | M | 1.0 | Tournament output | later |
 
 ## Done
@@ -79,6 +88,22 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 42 | Pixel queen and rook that can't be confused, king's cross visible | 4c | 3 | `evidence/03/match.webp` |
 | 47 | One set of pixel icons instead of 34 emoji in 16 files | 4c | 3 | `evidence/03/art.txt`: no emoji |
 | 49 | Choose the piece when promoting | 1a | 3 | `evidence/03/board.txt`: a pawn becomes a knight |
+| 8 | Puzzle of the Day on a fixed schedule instead of a hash | 3c | 4 | `evidence/04/gate.txt` (test:content) |
+| 9 | Simulated beginner, 10 minutes a day for 30 days | 3e | 4 | `evidence/04/gate.txt` (test:day30) |
+| 15 | Count misses: a missed opening move or puzzle comes back tomorrow, and the screen says when | 3b | 4 | `evidence/04/journey.txt` |
+| 21 | A reason for every wrong move, from board facts: undefended piece, mate allowed, fork, better capture missed. The same words in puzzles, lessons, hints and review | 3b | 4 | `evidence/04/gate.txt` (test:reasons) |
+| 34 | Matches won with hints don't raise the rating | 3d | 4 | `evidence/04/journey.txt` |
+| 35 | About 5,000 rated puzzles from 400 to 2000 out of Lichess's public-domain file, with multi-move answers; correct the "original puzzles" wording | 3d | 4 | `evidence/04/answers.txt` |
+| 40 | Engine check over every puzzle, lesson, trial and opening, and repair what fails: three puzzles where the king can be taken, a puzzle and a lesson that teach losing moves, a trial question with two right answers | 3a | 4 | `evidence/04/answers.txt`, `gate.txt` (test:lessons) |
+| 43 | "How Pieces Move" shows only the knight: one board step for each piece | 2a | 4 | `evidence/04/lesson-show.webp` |
+| 45 | Puzzle flow without dead ends: the explanation stays, help after two misses, the end of a set, nothing to review | 2c | 4 | `evidence/04/journey.txt` |
+| 46 | Openings show each move the first time, then ask; a slip or a hint and the line comes back | 2a | 4 | `evidence/04/journey.txt` |
+| 50 | Show which of your pieces can be taken. Built as a coach who speaks up in matches against the three weaker rivals and offers to take the move back | 2c | 4 | `evidence/04/gate.txt` (test:match), `coach.webp` |
+| 52 | Skills that grow like buildings: a lesson sets up a camp, three right answers in a row a hut, reviews after 1 and 3 days a house, after 7 and 21 more days a tower. One button, "Today's training" | 3e | 4 | `evidence/04/journey.txt`, `building-later.webp` |
+| 53 | Short exercises on the board that a script can check: collect the stars, take only what is free, find every way out of check, spot the threat, undo the blunder | 3b | 4 | `evidence/04/gate.txt` (test:drills) |
+| 54 | Trials on the board: mixed positions without a label, then a part of a game against the rival of that world | 3b | 4 | `evidence/04/journey.txt`, `trial-end.webp` |
+| 66 | A tap on a square that the rules forbid does nothing and says nothing (review of Sprint 4). The board names the piece that forbids it | 3b | 4 | `evidence/04/board.txt`, `coach.webp` |
+| 67 | A switch for the coach's warnings in a match (review of Sprint 4) | 4b | 4 | `evidence/04/gate.txt` (test:match) |
 
 ## Where the known issues went
 

@@ -7,25 +7,54 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | | |
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
-| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 3 |
-| Next | Council round 1. Then Sprint 4, learning: 5,000 checked puzzles, a reason for every wrong move, skills that grow. Sprint 5: rewards, first five minutes, privacy, store texts. Sprint 6: the iPhone app |
-| Council rounds held | 0. The first one comes now, after Sprint 3 |
-| Pending on the Mac | iOS project build, Simulator runs, playing with the network off on an iPhone, haptics, everything in rubric lines 7a and 7b. Capacitor 9 needs Xcode 27 and Node 24 there |
+| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 4, council round 1 (`COUNCIL_LOG.md`) |
+| Next | Sprint 5: the first five minutes, a match that survives closing the app, privacy policy and store texts, then the capsule machine and the album. Sprint 6: the rest of the iPhone app and the store pictures. Then council round 2 |
+| Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. The second and third are done |
+| The iPhone app | builds on GitHub's Macs with Xcode 27 on every push (`.github/workflows/checks.yml`, job `iphone`). What it needs a real phone for: vibration and VoiceOver |
+| Waiting for the owner | backlog items marked "owner": a chess player who reads the teaching, a newcomer and a stopwatch, a real iPhone, a ruling on 40-point squares at 320 points |
 
 ## Scores
 
-| Dimension | Quick review after Sprint 1 | After Sprint 2 | After Sprint 3 |
-|---|---|---|---|
-| 1 Chess and responsiveness | 8 | 9 | 9 |
-| 2 First five minutes | 3 | 3 | 4 |
-| 3 Learning value and depth | 3 | 3 | 2 |
-| 4 Delight and feel | 3 | 3 | 5 |
-| 5 Polish and accessibility | 2 | 2 | 4 |
-| 6 Reliability, offline and data | 3 | 5 | 5 |
-| 7 App Store readiness | 1 | 1 | 1 |
-| 8 Player proof | not yet scored | not yet scored | not yet scored |
+| Dimension | Review after Sprint 1 | After Sprint 2 | After Sprint 3 | **Council round 1** | Review after Sprint 4 |
+|---|---|---|---|---|---|
+| 1 Chess and responsiveness | 8 | 9 | 9 | **9** | 9 |
+| 2 First five minutes | 3 | 3 | 4 | **4** | 5 |
+| 3 Learning value and depth | 3 | 3 | 2 | **2** | 7 |
+| 4 Delight and feel | 3 | 3 | 5 | **5** | 7 |
+| 5 Polish and accessibility | 2 | 2 | 4 | **4** | 4 |
+| 6 Reliability, offline and data | 3 | 5 | 5 | **5** | 5 |
+| 7 App Store readiness | 1 | 1 | 1 | **1** | 2 |
+| 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
 
-What the review after Sprint 3 still misses: timings beyond the first moves of a match (1); a timed first run (2, at most 5 without it); every item of 3, and it found wrong chess in lessons, trials and puzzles; vibration on an iPhone (4, at most 5 without it); VoiceOver in use (5, at most 5 without it); the iPhone app without a network (6, at most 5 without it); everything in 7. Its findings on the look were fixed before the council met (`evidence/03/SUMMARY.md`).
+The review after Sprint 4 scored the version before the repairs below. It found false sentences where the checks had not looked, and all of them were true findings. Repaired since, each with a check that was red first:
+
+- seven sentences in lessons that were false or half true, and "men" for pieces, which a beginner reads as people
+- advice in the opening trainer that left an attacked queen standing, and "Nothing is lost" where a pawn was
+- the review of a game calls a lost pawn a lost pawn
+- a tap on a square that the rules forbid did nothing. Now the board says which piece forbids it
+- the coach in matches can be switched off
+
+Then every wrong move in every puzzle was judged once, 396,515 of them. One fault more came out and was repaired: a pawn that becomes a knight was called a queen.
+
+Two findings belong to Sprint 5: a run that breaks when the clock changes, and puzzles that are too hard for the weakest beginners.
+
+## Sprint 4: true content that lasts, a reason for every wrong move, skills that grow
+
+Evidence: `evidence/04/SUMMARY.md`.
+
+| | Before | After |
+|---|---|---|
+| Rated puzzles | 60, up to 1270 | 6,895, from 400 to 2000 |
+| Answers a strong engine wouldn't choose | at least 14 of 60 puzzles, several lessons and trials | 0 of 7,453, checked on every pull request |
+| A wrong move | "Try again" | one true sentence, the opponent's answer on the board, help after the second and third miss |
+| The Puzzle of the Day repeats | after 19 days (median) | after 400 |
+| Ten minutes a day | nothing new after 60 puzzles | something new every day, for the quickest beginner until day 100 |
+| Lessons | one task on the board, text questions | two to six tasks on the board and a small game with new tasks every time |
+| Trials | text questions | ten tasks on the board, eight right to pass |
+| What was learned | never came back | returns after 1, 3, 7, 21 and 60 days; each lesson is a building that grows and never falls |
+| Matches against the three weaker rivals | silent | a coach says what a bad move allows and offers to take it back |
+| A move the rules forbid | nothing happened | a sign on the board says which piece forbids it |
+| Checks | 21 commands, 72 screen states | 25 commands, 93 screen states, whole days with the game (`check:journey`) |
 
 ## Sprint 3: a pixel world worth looking at
 
@@ -70,7 +99,8 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 
 ## How to run things
 
-- `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 1 minute).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (72 screens at seven sizes), `check:text` (the same with larger text), `check:data`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 2 minutes).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (93 screen states at seven sizes), `check:text` (the same with larger text), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.

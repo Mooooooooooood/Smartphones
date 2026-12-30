@@ -1,0 +1,74 @@
+GitHub run 52704162896, commit 777d176, 30 December 2026: a simulated iPhone SE (3rd generation, iOS 27.0) on GitHub's Mac with Xcode 27.1.
+testOffline: every web address refused, the app freshly installed. Every step of the test, seconds since its start on the left.
+
+Test Case '-[Tests.PlayTests testOffline]' started.
+    t =     0.01s Start Test at 2026-12-30 08:01:27.663
+    t =     0.25s Set Up
+    t =   168.80s Tap "Skip" Button
+    t =   168.85s found "Skip" Button
+    t =   174.44s found "Start Lesson: How the pieces move" Link
+    t =   176.30s found "Continue" Button
+    t =   178.05s found "a1, white rook" Button
+    t =   183.36s found "a6, black pawn, possible capture" Button
+    t =   193.47s found "Continue" Button
+    t =   195.22s found "c1, white bishop" Button
+    t =   196.89s found "f4, black pawn, possible capture" Button
+    t =   198.55s found "Continue" Button
+    t =   200.25s found "d1, white queen" Button
+    t =   202.23s found "d5, black pawn, possible capture" Button
+    t =   204.10s found "Continue" Button
+    t =   205.81s found "e3, white king" Button
+    t =   207.88s found "e4, black pawn, possible capture" Button
+    t =   210.29s found "Continue" Button
+    t =   212.24s found "d3, white knight" Button
+    t =   214.26s found "f2, black pawn, possible capture" Button
+    t =   216.12s found "Continue" Button
+    t =   217.90s found "e2, white pawn, marked" Button
+    t =   219.67s found "e4, empty, possible move" Button
+    t =   221.38s found "Continue" Button
+    t =   224.18s found "Map" Link
+    t =   228.48s found "Puzzles" Link
+    t =   230.22s found "Climb Ten puzzles at your level" Link
+    t =   231.95s found "c1, white rook" Button
+    t =   233.84s found "c4, black bishop, possible capture" Button
+    t =   235.67s Added attachment named 'offline-puzzle'
+    t =   236.96s found "Leave the puzzles" Link
+    t =   238.78s found "Play" Link
+    t =   240.57s found "Play Pip" Button
+    t =   244.20s found "e2, white pawn" Button
+    t =   246.04s found "e4, empty, possible move" Button
+    t =   255.78s found "g1, white knight" Button
+    t =   257.59s found "f3, empty, possible move" Button
+    t =   262.86s found "Resign" Button
+    t =   264.52s Tap Button (Element at index 0)
+    t =   264.63s found "Resign" Button
+    t =   266.33s found "Continue" Button
+    t =   266.74s Terminate app.pawnquest:19186
+    t =   303.74s found "Profile" Link
+    t =   305.78s Added attachment named 'offline-profile'
+    t =   307.19s found "Academy" Link
+    t =   308.88s Added attachment named 'offline-academy'
+    t =   308.89s Tear Down
+Test Case '-[Tests.PlayTests testOffline]' passed (309.435 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 309.435 (309.444) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 309.435 (311.476) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 309.435 (311.478) seconds
+
+testFirstVisit, the longer visit with a network: the last steps before the test program got no answer any more.
+
+    t =   136.12s     Wait for app.pawnquest to idle
+    t =   136.13s     Find the Link (First Match)
+    t =   136.24s     Check for interrupting elements affecting "Leave the puzzles" Link
+    t =   136.34s     Synthesize event
+    t =   136.95s     Wait for app.pawnquest to idle
+    t =   138.74s Waiting 20.0s for Link (First Match) to exist
+    t =   139.81s     Checking `Expect predicate `existsNoRetry == 1` for object Link (First Match)`
+    t =   139.81s         Checking existence of `Link (First Match)`
+    t =   160.62s         Capturing element debug description
+    t =   160.78s     Checking existence of `Link (First Match)`
+    t =   192.74s     Checking existence of `Link (First Match)` (retry 1)
+    t =   225.14s     Checking existence of `Link (First Match)` (retry 2)
+    t =   866.92s Tear Down
+    t =      nans Interface orientation changed to Portrait
+** TEST EXECUTE FAILED **
+ios/App/Tests/PlayTests.swift:151: error: -[Tests.PlayTests testFirstVisit] : Failed to get matching snapshots: Timed out while evaluating UI query.
