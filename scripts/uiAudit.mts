@@ -382,8 +382,14 @@ const browser = await launch();
 const states = STATES.filter((s) => !only || only.some((o) => s.name === o || s.name.startsWith(`${o}-`)));
 const results: Result[][] = [];
 const todo = [...states.keys()];
+/** Once in some thousand views the browser never answered again. The state is then opened a second time, and the log says so. */
+const inTime = (state: State) => {
+  let late: NodeJS.Timeout;
+  const limit = new Promise<undefined>((done) => { late = setTimeout(() => { console.log(`${state.name}: no answer for three minutes`); done(undefined); }, 180_000); });
+  return Promise.race([visit(browser, url, state), limit]).finally(() => clearTimeout(late));
+};
 await Promise.all(Array.from({ length: TABS }, async () => {
-  for (let i = todo.shift(); i !== undefined; i = todo.shift()) results[i] = await visit(browser, url, states[i]);
+  for (let i = todo.shift(); i !== undefined; i = todo.shift()) results[i] = (await inTime(states[i])) ?? (await inTime(states[i])) ?? [{ problems: [{ kind: "no answer", what: states[i].path, detail: "" }] }];
 }));
 
 if (shots) {
