@@ -81,6 +81,7 @@ if (process.send) {
   says("a fork was there", "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "e1d2", ["b5c7", "e8d7", "c7a8"], /attacks two pieces at once/);
   says("a free piece was there", "4k3/8/8/3b4/8/4N3/8/4K3 w - - 0 1", "e1d2", ["e3d5"], /left a bishop undefended/);
   says("a rook instead of a queen", "8/P1k2ppp/8/8/8/8/5PPP/6K1 w - - 0 1", "a7a8r", ["a7a8q"], /^A queen is worth more than a rook/);
+  ok("a pawn that becomes a knight isn't called a queen", whyNot("6r1/pppk1pPp/2N1b3/8/2p5/8/PPP2PPP/RN1rR1K1 b - - 0 1", "g8f8", ["d1e1"])?.text === "White's pawn becomes a knight on f8.", whyNot("6r1/pppk1pPp/2N1b3/8/2p5/8/PPP2PPP/RN1rR1K1 b - - 0 1", "g8f8", ["d1e1"]));
   ok("a move without a fault or a goal gets no reason", whyNot("4k3/8/8/8/8/4N3/8/4K3 w - - 0 1", "e1d2", []) === null);
 
   // ---- What a better move does, for Game Review ----

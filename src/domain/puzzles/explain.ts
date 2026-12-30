@@ -154,7 +154,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
       return {
         reply: uciOf(worst),
         cost: loss,
-        text: worst.promotion ? `${them}'s pawn becomes a queen on ${worst.to}.`
+        text: worst.promotion ? `${them}'s pawn becomes a ${NAMES[worst.promotion]} on ${worst.to}.`
           : worst.to === move.to ? `Your ${NAMES[worst.captured!]} isn't safe on ${worst.to}: ${them}'s ${NAMES[worst.piece]} takes it.`
           : `${them}'s ${NAMES[worst.piece]} takes your ${NAMES[worst.captured!]} on ${worst.to}.`,
       };

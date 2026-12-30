@@ -41,7 +41,8 @@ export function falseClaim(fen: string, uci: string, line: string[]): string | n
       game.move(legal);
       return game.isCheckmate() && text.includes(`${NAMES[legal.piece]} to ${legal.to}`) ? null : wrong("no mate");
     }
-    if (/becomes a queen/.test(text)) return legal.promotion === "q" ? null : wrong("no new queen");
+    const grown = text.match(/^\w+'s pawn becomes a (\w+) on (\w\d)\.$/);
+    if (grown) return legal.promotion && NAMES[legal.promotion] === grown[1] && legal.to === grown[2] ? null : wrong("no such new piece");
     const fled = text.match(/^The (\w+) you attack moves away to (\w\d)\./);
     if (fled) return NAMES[legal.piece] === fled[1] && legal.to === fled[2] && game.attackers(legal.from, me).includes(move.to) && !legal.captured ? null : wrong("no such flight");
     if (/slips away to/.test(text)) return legal.piece === "k" && !legal.captured && move.san.includes("+") && text.includes(legal.to) ? null : wrong("no such escape");
