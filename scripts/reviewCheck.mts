@@ -2,7 +2,9 @@
  * What comes back, and when (src/domain/training/srs.ts): missed puzzles and learned skills.
  * Run: npm run test:review
  */
-import { BOX_DAYS, dueIds, isDue, newCard, nextDue, review, STAGES, stageOf } from "../src/domain/training/srs.ts";
+import { TIERS } from "../src/content/academy/index.ts";
+import { inARow, toWin, training, trial, TRIAL } from "../src/domain/training/practice.ts";
+import { BOX_DAYS, dayOf, dueIds, isDue, newCard, nextDue, review, SKILL, STAGES, stageOf, toGrow } from "../src/domain/training/srs.ts";
 
 let pass = 0;
 let fail = 0;
@@ -40,11 +42,37 @@ ok("due: overdue cards first, then old misses without one", dueIds(cards, { a: t
 ok("skills have a queue of their own", dueIds(cards, {}, {}, at(5), "skill:").join() === "skill:forks");
 ok("a solved puzzle with a due card comes back too", dueIds({ s: { id: "s", box: 1, dueAt: at(2) } }, { s: true }, { s: true }, at(5)).join() === "s");
 ok("it can say when the next one is due", nextDue(cards, at(5)) === at(9) && nextDue({}, at(5)) === null);
+ok("for skills on their own", nextDue(cards, at(5), SKILL) === null && nextDue(cards, at(0), SKILL) === at(1));
 
 // What a skill looks like on the map.
 ok("a finished lesson is a camp", stageOf(true, undefined) === 1 && stageOf(false, undefined) === 0);
 ok("hut, house, tower", [0, 1, 2, 3, 4].map((box) => stageOf(true, { id: "", box, dueAt: 0 })).join() === "2,2,3,3,4" && STAGES[4] === "Tower");
 ok("a building never falls", stageOf(true, { id: "", box: 0, dueAt: 0, best: 4 }) === 4 && review({ id: "", box: 4, dueAt: 0 }, false, at(1)).best === 4);
+
+// The promise on the lesson's page: so many reviews without a miss, and it grows. Played through from every state.
+for (const card of [0, 1, 2, 3].flatMap((box) => [undefined, 2, 3].map((best) => ({ id: "", box, dueAt: 0, ...(best && best > box ? { best } : {}) })))) {
+  const before = stageOf(true, card);
+  let [now, wins] = [card, 0];
+  while (stageOf(true, now) === before) [now, wins] = [review(now, true, now.dueAt), wins + 1];
+  ok(`box ${card.box}, best ${"best" in card ? card.best : card.box}: grows after ${wins}`, toGrow(before, card) === wins, toGrow(before, card));
+}
+ok("a tower is the highest", toGrow(4, { id: "", box: 0, dueAt: 0, best: 4 }) === 0);
+
+// When something comes back, in words.
+const said = [[5, 4, 23], [9, 4, 12], [26, 24, 1], [29, 4, 12]].map(([then, day, hour]) => dayOf(at(then, 0), at(day, hour)));
+ok("tomorrow, a weekday, a date", said.join() === "tomorrow,on Friday,on Monday,on 29 October", said);
+
+// How long one sits at it.
+ok("right ones in a row are counted from the last miss", [[], [true, true], [true, true, false], [false, true, true, true]].map(inARow).join() === "0,2,0,3");
+ok("three in a row, or one whole ending", toWin({ kind: "win", ask: "", fen: "" }) === 1 && toWin({ kind: "win", only: true, ask: "", fen: "" }) === 3 && toWin({ kind: "trail", stars: [], ask: "", fen: "" }) === 3);
+ok("training: two tasks each for the five skills that waited longest, all of them once before the second round", training([..."abcdefg"]).join("") === "abcdeabcde" && training(["a"]).join("") === "aa");
+for (const { title, lessons } of TIERS) {
+  const ids = lessons.map((l) => l.id);
+  const trials = Array.from({ length: 200 }, () => trial(ids, Math.random));
+  const times = (order: string[]) => ids.map((id) => order.filter((o) => o === id).length);
+  ok(`${title}: a trial asks ${TRIAL.tasks} things, from every lesson once or twice`, trials.every((t) => t.length === TRIAL.tasks && times(t).every((n) => n === 1 || n === 2)));
+  ok(`${title}: no two trials in the same order`, new Set(trials.map(String)).size > 190);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

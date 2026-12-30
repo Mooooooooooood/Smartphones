@@ -1,14 +1,18 @@
 /** The screens and key states that the UI audit opens, each with the steps that lead there. */
 import { Chess, type Square } from "chess.js";
 import type { Browser, BrowserContextOptions, Page } from "playwright";
-import { TIER0_BOSS, lessonById, lessonsForTier } from "@/content/academy";
+import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
 import { HANDMADE, loadPuzzles, type Puzzle } from "@/content/puzzles";
 import { OPENINGS, type Opening } from "@/content/openings";
 import { PIECE_NAMES } from "@/domain/chess/men";
 import { whyNot } from "@/domain/puzzles/explain";
-import { lessonSteps } from "@/domain/academy/lessonRun";
-import type { LessonStep } from "@/domain/academy/lessonSteps";
+import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
+import { drill, NEEDS, type Kit } from "@/domain/academy/drills";
+import { knows, learn, solve as workOut, strongest } from "@/domain/academy/endgames";
 import { dailyPuzzle } from "@/domain/training/dailyPuzzle";
+import { trial, TRIAL, training } from "@/domain/training/practice";
+import { SKILL } from "@/domain/training/srs";
+import { answer, begin, way, type Task } from "@/domain/training/task";
 import { returningPlayer, seed } from "./browser.mts";
 import { LOST_GAME } from "./sampleGame.mts";
 
@@ -31,9 +35,11 @@ const DAY = "2026-12-29"; // the audit runs on this fixed date
 
 /* ---------- rows for a player with some history ---------- */
 
-const done = (ids: string[]) => ids.map((lessonId) => ({ lessonId, status: "completed", stars: 3, score: 3, completedAt: 1 }));
-const tier0 = lessonsForTier(0).map((l) => l.id);
-const boss = { bossId: TIER0_BOSS.id, tier: 0, passed: true, score: 5, total: 5, xpAwarded: 50, completedAt: 1 };
+const done = (ids: string[]) => ids.map((lessonId) => ({ lessonId, status: "completed", completedAt: 1 }));
+const [tier0, tier1] = [0, 1].map((t) => lessonsForTier(t).map((l) => l.id));
+const boss = { bossId: BOSSES[0].id, tier: 0, passed: true, score: 9, total: 10, xpAwarded: 150, completedAt: 1 };
+/** The card of a learned skill, due in so many days. */
+const skill = (lesson: string, box: number, days: number, best?: number) => ({ id: SKILL + lesson, box, dueAt: new Date(`${DAY}T00:00:00`).getTime() + days * 86_400_000, ...(best ? { best } : {}) });
 const GAME = ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#"];
 const match = (id: number, opponentId: string, opponentName: string, result: string) => ({
   id, opponentId, opponentName, result, reason: "checkmate", userColor: "w", moves: 4, pgn: "", sans: GAME,
@@ -44,8 +50,10 @@ const PLAYER = {
     id: "me", xp: 1240, coins: 365, streak: 5, lastActiveDate: DAY, puzzleRating: 742, bestPuzzleRating: 760, playRating: 560,
     owned: {}, consumables: { "consumable-hint": 2, "consumable-skip": 1 }, updatedAt: 1,
   }],
-  lessonProgress: done([...tier0, ...lessonsForTier(1).slice(0, 3).map((l) => l.id)]),
+  lessonProgress: done([...tier0, ...tier1.slice(0, 3)]),
   bossResults: [boss],
+  // Towers, houses, huts, two of them dark, and a camp.
+  reviewState: [skill(tier0[0], 4, 40), skill(tier0[1], 4, 12), skill(tier0[2], 3, 9), skill(tier0[3], 0, 0, 2), skill(tier0[4], 2, 5), skill(tier0[5], 1, 2), skill(tier0[6], 0, 1), skill(tier1[0], 1, -1), skill(tier1[1], 0, 1)],
   matches: [match(1, "pip", "Pip the Pawn", "win"), match(2, "bramble", "Bramble the Rook", "win"), { ...match(3, "gallop", "Gallop the Knight", "loss"), moves: 24, sans: LOST_GAME.match(/[A-Za-z][\w+#=-]+/g) }],
   puzzleAttempts: HANDMADE.slice(0, 12).map((p, i) => ({
     puzzleId: p.id, theme: p.theme, correct: i % 4 !== 3, attemptedMove: p.line[0], correctMove: p.line[0],
@@ -74,11 +82,6 @@ export function wrongTry({ fen, line }: Puzzle, answered: boolean): string | und
   const said = (uci: string) => whyNot(fen, uci, line)!;
   return new Chess(fen).moves({ verbose: true }).filter((m) => m.lan !== line[0] && !m.promotion && !m.san.endsWith("#") && Boolean(said(m.lan).reply) === answered).sort((a, b) => said(b.lan).text.length - said(a.lan).text.length)[0]?.lan;
 }
-/** A legal move that is not the answer. */
-export function wrongMove(fen: string, right: string): string {
-  const m = new Chess(fen).moves({ verbose: true }).find((v) => v.from + v.to !== right.slice(0, 4) && !v.promotion && !v.san.endsWith("#"))!;
-  return m.from + m.to;
-}
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name }).first().click();
 
 /** From the Play tab into a match with White. */
@@ -105,27 +108,68 @@ export async function finishOpening(page: Page, opening: Opening) {
   }
 }
 
-export async function solveStep(page: Page, step: LessonStep) {
-  if (step.type === "tap-square" || step.type === "tap-piece") await tap(page, step.targets[0]);
-  else if (step.type === "make-move") await play(page, [step.correctUci].flat()[0]);
-  else if (step.type === "multiple-choice") await page.getByText(step.choices[step.correctIndex], { exact: true }).click();
-  else if (step.type === "true-false") await button(page, step.answer ? /True/ : /False/);
+/* ---------- questions on a board ---------- */
+
+/** A loaded die: whatever takes up `Math.random` in the page starts this same sequence, so a check rolls the same tasks. */
+const die = () => { let s = 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
+/** Makes the tasks that a page makes, in the same order. */
+export function maker(how: Partial<Kit> = {}): (lesson: string) => Task {
+  const kit: Kit = { random: die(), book, rating: DEFAULT_PUZZLE_RATING, ...how };
+  return (lesson) => {
+    const table = NEEDS[lesson];
+    if (table && !knows(table)) learn(table, workOut(table));
+    return drill(lesson, kit);
+  };
 }
-export async function playLesson(page: Page, id: string, stopBefore = Infinity) {
-  const steps = lessonSteps(lessonById(id)!);
-  for (const [i, step] of steps.entries()) {
-    if (i >= stopBefore) return;
-    await solveStep(page, step);
-    await button(page, /^(Continue|Finish)/);
+/** Answers a task to its end, each move as soon as the board takes it. */
+export async function solveTask(page: Page, task: Task) {
+  for (let stand = begin(task), over = false; !over;) {
+    const said = task.kind === "pick" ? String(task.choices.findIndex((c) => !c.no)) : task.kind === "tap" ? way(task, stand)[0] : task.kind === "win" ? strongest(stand.fen)! : stand.rest[0];
+    if (task.kind === "pick") await page.locator("main").getByText(task.choices[+said].say, { exact: true }).click();
+    else if (task.kind === "tap") await tap(page, said);
+    else { await page.locator(".board [data-grab]").first().waitFor(); await play(page, said); }
+    const verdict = answer(task, stand, said);
+    if (verdict.then) await page.locator(`.board:has([data-grab]) [data-square="${verdict.then.last!.slice(2, 4)}"][data-mark="to"]`).waitFor();
+    [stand, over] = [verdict.then ?? verdict.stand, Boolean(verdict.done)];
   }
 }
-const lessonAt = (id: string, step: number, then?: (page: Page) => Promise<void>, seed?: State["seed"]): State => ({
-  name: `lesson-${lessonSteps(lessonById(id)!)[step].type}`,
-  path: `/academy/${id}/`,
-  seed,
-  go: async (page) => { await playLesson(page, id, step); await then?.(page); },
-});
-const upTo = (id: string) => ({ lessonProgress: done(tier0.slice(0, tier0.indexOf(id))) });
+/** A wrong answer: one that the opponent punishes on the board, or one that is only told why. */
+export async function missTask(page: Page, task: Task, answered?: boolean) {
+  if (task.kind === "pick") return page.locator("main").getByText(task.choices.find((c) => c.no)!.say, { exact: true }).click();
+  if (task.kind === "tap") return tap(page, ["a1", "h8", "a8", "h1", "d4", "e5"].find((s) => !task.squares.includes(s))!);
+  const wrong = new Chess(task.fen, { skipValidation: true }).moves({ verbose: true }).filter((m) => !m.promotion).map((m) => ({ uci: m.lan, ...answer(task, begin(task), m.lan) })).find((v) => !v.right && (answered === undefined || Boolean(v.then) === answered))!;
+  await play(page, wrong.uci);
+}
+export async function playLesson(page: Page, id: string, stopBefore = Infinity) {
+  for (const step of lessonById(id)!.steps.slice(0, stopBefore)) {
+    if (step.kind !== "talk" && step.kind !== "demo") await solveTask(page, step);
+    await button(page, /^Continue/);
+  }
+}
+/** The small game of a lesson whose place is on the screen: all right, or a hint in every task. */
+export async function playGame(page: Page, id: string, won = true) {
+  const make = maker();
+  await button(page, /^(Play the game|Play again|Once more)/);
+  for (let more = true; more;) {
+    const task = make(id);
+    if (!won) await (task.kind === "pick" ? missTask(page, task) : button(page, "Hint"));
+    await solveTask(page, task);
+    const on = page.getByRole("button", { name: /^(Next|Continue)$/ });
+    more = (await on.textContent()) === "Next";
+    await on.click();
+  }
+}
+const lessonAt = (id: string, step: number, name?: string, then?: (page: Page, task: Task) => Promise<unknown>): State => {
+  const { kind } = lessonById(id)!.steps[step];
+  const before = lessonsForTier(lessonById(id)!.tier).map((l) => l.id);
+  return {
+    name: `lesson-${name ?? kind}`,
+    path: `/academy/${id}/`,
+    seed: { ...(before.includes(tier0[0]) ? {} : { bossResults: BOSSES.map((b) => ({ ...boss, bossId: b.id, tier: b.tier })) }), lessonProgress: done(before.slice(0, before.indexOf(id))) },
+    go: async (page) => { await playLesson(page, id, step); await then?.(page, lessonById(id)!.steps[step] as Task); },
+  };
+};
+const place = (name: string, card?: object, go?: State["go"]): State => ({ name, path: `/academy/${tier0[2]}/`, seed: { lessonProgress: done(tier0.slice(0, 3)), ...(card ? { reviewState: [card] } : {}) }, go });
 
 /** A player with some history, whose name is as long as the app allows. */
 const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
@@ -136,15 +180,27 @@ const slip = book.puzzles.find((p) => wrongTry(p, true) && wrongTry(p, false))!;
 /** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */
 const missed = ({ id, theme, line }: Puzzle) => ({ seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: id, theme, correct: false, attemptedMove: "a1a2", correctMove: line[0], ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL });
 const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
-const trial = `/academy/boss/${TIER0_BOSS.id}/`;
-const answer = (page: Page, q: (typeof TIER0_BOSS.questions)[number], right: boolean) => page.getByText(q.choices[right ? q.correctIndex : (q.correctIndex + 1) % q.choices.length], { exact: true }).click();
-const wholeTrial = (right: boolean) => async (page: Page) => {
+/** Vera's trial of the first world, from its start: how many of the ten tasks to answer, and which of them wrongly. */
+const inTrial = (name: string, count: number, wrong: (i: number) => boolean, end = false): State => ({ name, path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(tier0) }, local: LOCAL, go: async (page) => {
   await button(page, "Begin the trial");
-  for (const q of TIER0_BOSS.questions) {
-    await answer(page, q, right);
-    await button(page, /Next question|Finish trial/);
+  const make = maker({ short: true });
+  for (const [i, lesson] of trial(tier0, die()).slice(0, count).entries()) {
+    const task = make(lesson);
+    if (!wrong(i)) await solveTask(page, task);
+    else { await missTask(page, task); await page.getByText("Not this time").waitFor(); }
+    if (i + 1 < count || end) await button(page, /Next task|Finish the trial/);
   }
-};
+} });
+/** The day's training, to its end; the first task goes wrong. */
+export async function train(page: Page, lessons: string[], rating = PLAYER.profile[0].puzzleRating) {
+  const make = maker({ short: true, rating });
+  for (const [i, lesson] of training(lessons).entries()) {
+    const task = make(lesson);
+    if (!i) await (task.kind === "pick" ? missTask(page, task) : button(page, "Hint"));
+    await solveTask(page, task);
+    await button(page, /^(Next|How did it go)/);
+  }
+}
 const reviewed = (page: Page) => page.getByRole("button", { name: /First moment|Done/ }).waitFor({ timeout: 40_000 });
 const promote = async (page: Page) => {
   await button(page, /^Practice board/);
@@ -171,26 +227,38 @@ export const STATES: State[] = [
   { name: "academy-locked", path: "/academy/", ...player, go: async (p) => { if (await p.getByRole("button", { name: "World after this one" }).isVisible()) await button(p, "World after this one"); await p.locator("button.stop").first().click(); } },
   { name: "academy-chest", path: "/academy/", seed: { lessonProgress: done(tier0.slice(0, 4)) }, go: (p) => button(p, /^Chest/) },
   { name: "academy-trial", path: "/academy/", seed: { lessonProgress: done(tier0) } },
-  { ...lessonAt("coordinates", 0) },
-  { ...lessonAt("coordinates", 1) },
-  { ...lessonAt("coordinates", 2) },
-  { ...lessonAt("coordinates", 2, (p) => solveStep(p, lessonSteps(lessonById("coordinates")!)[2])), name: "lesson-right" },
-  { ...lessonAt("captures", 2, async (p) => {
-    const step = lessonSteps(lessonById("captures")!)[2];
-    if (step.type === "make-move") await play(p, wrongMove(step.fen, [step.correctUci].flat()[0]));
-  }, upTo("captures")), name: "lesson-wrong-move" },
-  { ...lessonAt("captures", 2, (p) => button(p, "Hint"), upTo("captures")), name: "lesson-hint" },
-  { ...lessonAt("coordinates", 4, (p) => button(p, /a1, a dark/)), name: "lesson-wrong-choice" },
-  { ...lessonAt("stalemate", 3, undefined, upTo("stalemate")) },
-  { name: "lesson-done", path: "/academy/coordinates/", go: (p) => playLesson(p, "coordinates") },
+  lessonAt("how-pieces-move", 0),
+  lessonAt("coordinates", 1),
+  lessonAt("captures", 3, "demo-over", (p) => p.locator(".hush").first().waitFor({ state: "detached" })),
+  lessonAt("coordinates", 2),
+  lessonAt("coordinates", 2, "tap-wrong", missTask),
+  lessonAt("coordinates", 4),
+  lessonAt("coordinates", 4, "pick-wrong", missTask),
+  lessonAt("captures", 1),
+  lessonAt("captures", 1, "right", solveTask),
+  lessonAt("captures", 1, "wrong", missTask),
+  lessonAt("captures", 1, "hint", (p) => button(p, "Hint")),
+  lessonAt("t3-king-activity", 3),
+  lessonAt("t3-king-pawn", 2),
+  // The tent after the last step, its small game, and what the game builds.
+  { name: "camp-built", path: `/academy/${tier0[0]}/`, go: (p) => playLesson(p, tier0[0]) },
+  place("game", undefined, (p) => button(p, "Play the game")),
+  place("game-right", undefined, async (p) => { await button(p, "Play the game"); await solveTask(p, maker()(tier0[2])); }),
+  place("hut-built", undefined, (p) => playGame(p, tier0[2])),
+  place("game-rest", undefined, (p) => playGame(p, tier0[2], false)),
+  place("house-dark", skill(tier0[2], 0, 0, 2)),
+  place("tower", skill(tier0[2], 4, 30)),
   { name: "lesson-locked", path: "/academy/checkmate/" },
   { name: "lesson-nowhere", path: "/academy/", go: async (p) => { await p.goto(p.url() + "no-such-lesson/"); }, expect: /404/ },
-  { name: "trial-locked", path: trial },
-  { name: "trial-start", path: trial, seed: { lessonProgress: done(tier0) } },
-  { name: "trial", path: trial, seed: { lessonProgress: done(tier0) }, go: async (p) => { await button(p, "Begin the trial"); await answer(p, TIER0_BOSS.questions[0], true); } },
-  { name: "trial-wrong", path: trial, seed: { lessonProgress: done(tier0) }, go: async (p) => { await button(p, "Begin the trial"); await answer(p, TIER0_BOSS.questions[0], false); } },
-  { name: "trial-passed", path: trial, seed: { lessonProgress: done(tier0) }, go: wholeTrial(true) },
-  { name: "trial-failed", path: trial, seed: { lessonProgress: done(tier0) }, go: wholeTrial(false) },
+  { name: "trial-locked", path: `/academy/boss/${BOSSES[0].id}/` },
+  { name: "trial-start", path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(tier0) } },
+  inTrial("trial", 1, () => false),
+  inTrial("trial-wrong", 1, () => true),
+  inTrial("trial-passed", TRIAL.tasks, (i) => i < 2, true),
+  inTrial("trial-failed", TRIAL.tasks, (i) => i < 5, true),
+  { name: "training", path: "/training/", ...player },
+  { name: "training-over", path: "/training/", ...player, go: (p) => train(p, [tier1[0], tier0[3]]) },
+  { name: "training-none", path: "/training/", seed: { lessonProgress: done(tier0.slice(0, 3)), reviewState: [skill(tier0[2], 2, 5)] } },
   { name: "puzzles-new", path: "/puzzles/" },
   { name: "puzzles", path: "/puzzles/", ...player },
   { name: "puzzle", path: "/puzzles/?daily=1", ...player },
@@ -244,7 +312,7 @@ export const STATES: State[] = [
 /** An empty page in a browser of its own, at ten in the morning of the fixed day. */
 export async function newPage(browser: Browser, state: State, options: BrowserContextOptions) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light", reducedMotion: "reduce", hasTouch: true, serviceWorkers: "block", ...options });
-  await context.addInitScript("globalThis.__name = (f) => f"); // tsx wraps named functions with this helper
+  await context.addInitScript(`globalThis.__name = (f) => f; Object.defineProperty(Math, "random", { get: ${die} })`); // tsx wraps named functions with that helper
   if (!state.firstLaunch) await returningPlayer(context);
   await context.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
   const page = await context.newPage();

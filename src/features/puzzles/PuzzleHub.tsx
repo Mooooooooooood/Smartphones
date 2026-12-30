@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { loadPuzzles, PUZZLE_THEMES, THEME_LABELS, type PuzzleBook } from "@/content/puzzles";
 import { DAILY_PUZZLE_BONUS, useDailyPuzzleDone } from "@/domain/training/dailyPuzzle";
 import { ratingTier } from "@/domain/training/ladder";
-import { dueIds, nextDue } from "@/domain/training/srs";
+import { dayOf, dueIds, nextDue } from "@/domain/training/srs";
 import { useProfileStore } from "@/state/profileStore";
 import { Character, Crest, Icon, scenery, Sign } from "@/components/ui/art";
 import { TopBar } from "@/components/ui/bars";
@@ -26,12 +26,10 @@ export function Standing({ change = 0 }: { change?: number }) {
   );
 }
 
-/** When the next missed puzzle comes back: "tomorrow", "on Friday", "on 14 February". Nothing when none is waiting. */
+/** When the next missed puzzle comes back. Nothing when none is waiting. */
 export function useNextDue(): string | null {
   const at = nextDue(useProfileStore((s) => s.cards));
-  if (!at) return null;
-  const days = Math.round((at - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
-  return days < 2 ? "tomorrow" : `on ${new Date(at).toLocaleDateString("en-GB", days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" })}`;
+  return at ? dayOf(at) : null;
 }
 
 /** Where the player stands, and the ways to go on: at their level, today's puzzle, old mistakes, one idea at a time. */

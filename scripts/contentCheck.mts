@@ -1,12 +1,6 @@
-/**
- * Sprint 16 content checks — Tier 1 boss, upgraded Tier 1 lessons, achievement
- * progress, and streak-calendar date logic. Run: npx tsx scripts/contentCheck.mts
- */
-import { Chess } from "chess.js";
-import { TIER0_BOSS, TIER1_BOSS } from "../src/content/academy/boss.ts";
-import { tierMeta, lessonById, ALL_LESSONS, BOSSES } from "../src/content/academy/index.ts";
-import { TIER1_LESSONS } from "../src/content/academy/tier1.ts";
-import { hasBoardInteraction, type LessonStep } from "../src/domain/academy/lessonSteps.ts";
+/** Lessons as a whole, trials, achievement progress and the days of the streak calendar. `npm run test:content` */
+import { ALL_LESSONS, BOSSES, lessonsForTier } from "../src/content/academy/index.ts";
+import { TRIAL } from "../src/domain/training/practice.ts";
 import { achievementViews } from "../src/content/achievements.ts";
 import { streakCalendar, isTodayActive } from "../src/domain/progression/streak.ts";
 import type { AcademyState } from "../src/domain/academy/progression.ts";
@@ -18,55 +12,14 @@ function ok(name: string, cond: boolean) {
   else { fail++; console.error("✗", name); }
 }
 
-// ---- Tier 1 Boss ----
-ok("Tier 1 boss id is tier-1", TIER1_BOSS.id === "tier-1");
-ok("Tier 1 boss has 5 questions", TIER1_BOSS.questions.length === 5);
-ok("Tier 1 boss pass threshold is 4/5", TIER1_BOSS.passScore === 4);
-for (const b of BOSSES) ok(`${b.title}: a lesson of this world stands behind every question`, b.lessons.length === b.questions.length && b.lessons.every((id) => lessonById(id)?.tier === b.tier));
-ok(
-  "every Tier 1 boss question has a valid correctIndex",
-  TIER1_BOSS.questions.every((q) => q.correctIndex >= 0 && q.correctIndex < q.choices.length),
-);
-ok("Tier meta wires the Tier 1 boss", tierMeta(1)?.boss?.id === "tier-1");
-ok("Tier 0 + Tier 1 bosses are distinct", TIER0_BOSS.id !== TIER1_BOSS.id);
+// ---- Trials ----
+ok("a trial for each world", BOSSES.length === 4 && BOSSES.every((b, i) => b.id === `tier-${i}` && b.tier === i));
+ok("a trial has a task from every lesson of its world, and none more than twice", BOSSES.every((b) => lessonsForTier(b.tier).length <= TRIAL.tasks && lessonsForTier(b.tier).length * 2 >= TRIAL.tasks));
 
-// pass/fail threshold logic
-ok("score 4/5 passes", 4 >= TIER1_BOSS.passScore);
-ok("score 3/5 fails", !(3 >= TIER1_BOSS.passScore));
-
-// ---- Upgraded Tier 1 lessons ----
-const upgraded = TIER1_LESSONS.filter((l) => Array.isArray(l.steps) && l.steps.length > 0);
-ok("at least 2 Tier 1 lessons are interactive", upgraded.length >= 2);
-for (const lesson of upgraded) {
-  const steps = lesson.steps as LessonStep[];
-  ok(`${lesson.id}: opens with an intro`, steps[0]?.type === "intro");
-  ok(`${lesson.id}: has a board interaction`, hasBoardInteraction(steps));
-  ok(
-    `${lesson.id}: ends with a checkpoint`,
-    ["multiple-choice", "true-false"].includes(steps[steps.length - 1].type),
-  );
-  // validate make-move steps are legal + actually capture/fork
-  for (const step of steps) {
-    if (step.type === "make-move") {
-      const uci = Array.isArray(step.correctUci) ? step.correctUci[0] : step.correctUci;
-      const game = new Chess(step.fen);
-      const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: "q" });
-      ok(`${lesson.id}: make-move ${uci} is legal`, mv !== null);
-    }
-  }
-}
-
-// ---- Answer-position balance (no "always B") ----
-const answerIdx: number[] = [];
-for (const l of ALL_LESSONS) {
-  answerIdx.push(l.quiz.correctIndex);
-  for (const s of l.steps ?? []) if (s.type === "multiple-choice") answerIdx.push(s.correctIndex);
-}
-for (const b of BOSSES) for (const q of b.questions) answerIdx.push(q.correctIndex);
-const counts = [0, 1, 2, 3].map((i) => answerIdx.filter((x) => x === i).length);
-const totalQ = answerIdx.length;
-ok(`answer positions: all four A–D are used (got ${counts.join("/")})`, counts.every((c) => c > 0));
-ok(`no answer position exceeds 40% (got ${counts.join("/")} of ${totalQ})`, counts.every((c) => c <= totalQ * 0.4));
+// ---- Lessons: the right answer isn't always in the same place ----
+const places = ALL_LESSONS.flatMap((l) => l.steps).flatMap((s) => (s.kind === "pick" ? [s.choices.findIndex((c) => !c.no)] : []));
+const counts = [0, 1, 2].map((i) => places.filter((x) => x === i).length);
+ok(`first, second and third answer are right at times, and none in more than half of the questions (got ${counts.join("/")})`, counts.every((c) => c > 0 && c <= places.length / 2));
 
 // ---- Achievements progress ----
 const emptyState: AcademyState = { completedLessonIds: {}, bossCleared: {} };

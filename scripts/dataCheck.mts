@@ -190,12 +190,12 @@ const lessonWhileUnread = () =>
         return get.call(this, key);
       };
     });
-    await page.goto("/academy/coordinates/"); // the one lesson an unread profile leaves open
-    await page.evaluate(() => new Promise((done) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => { const tx = open.result.transaction("lessonProgress", "readwrite"); tx.objectStore("lessonProgress").delete("coordinates"); tx.oncomplete = () => { open.result.close(); done(0); }; }; }));
+    await page.goto("/academy/how-pieces-move/"); // the one lesson an unread profile leaves open
+    await page.evaluate(() => new Promise((done) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => { const tx = open.result.transaction("lessonProgress", "readwrite"); tx.objectStore("lessonProgress").delete("how-pieces-move"); tx.oncomplete = () => { open.result.close(); done(0); }; }; }));
     await page.reload();
-    await playLesson(page, "coordinates");
+    await playLesson(page, "how-pieces-move");
     await page.waitForTimeout(500);
-    check("a lesson finished while the profile can't be read can be done again for its XP", !(await stored(page)).tables.lessonProgress.some((l) => l.lessonId === "coordinates"));
+    check("a lesson finished while the profile can't be read can be done again for its XP", !(await stored(page)).tables.lessonProgress.some((l) => l.lessonId === "how-pieces-move"));
   });
 
 /** Storage refuses the lesson but takes the profile. */

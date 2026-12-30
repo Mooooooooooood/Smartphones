@@ -60,8 +60,6 @@ export interface MatchRow {
 export interface LessonProgressRow {
   lessonId: string;
   status: "completed";
-  stars: number;
-  score: number;
   completedAt: number;
 }
 

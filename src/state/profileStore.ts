@@ -28,13 +28,8 @@ import { loadRewardClaims, saveRewardClaim } from "@/data/rewardRepository";
 import { loadMatches, saveMatch } from "@/data/matchRepository";
 import type { BossResultRow, MatchResult, MatchRow } from "@/data/db";
 import type { Puzzle } from "@/content/puzzles";
-import { newCard, review, type ReviewCard } from "@/domain/training/srs";
+import { newCard, review, SKILL, type ReviewCard } from "@/domain/training/srs";
 
-export interface CompletedLesson {
-  stars: number;
-  score: number;
-}
-type CompletedMap = Record<string, CompletedLesson>;
 type IdSet = Record<string, true>;
 
 export interface PuzzleResult {
@@ -83,7 +78,7 @@ interface ProfileState {
   xp: number;
   streak: number;
   lastActiveDate: string | null;
-  completed: CompletedMap;
+  completed: IdSet;
 
   // Sprint 3 — puzzle progress
   puzzleRating: number;
@@ -121,7 +116,10 @@ interface ProfileState {
   hydrate: () => Promise<void>;
   /** Record a finished bot match: awards XP, updates play rating, marks daily play. */
   recordMatch: (args: RecordMatchArgs) => Promise<MatchReward>;
-  completeLesson: (lessonId: string, xpReward: number, stars: number) => Promise<boolean>;
+  /** Pays once. Says whether this was the time. */
+  completeLesson: (lessonId: string, xpReward: number) => Promise<boolean>;
+  /** The small game of a lesson, or its tasks in the day's training. The first win puts the skill among those that come back. */
+  recordSkill: (lessonId: string, clean: boolean) => Promise<void>;
   /** The first miss and the solution of a puzzle, each once. */
   recordPuzzle: (puzzle: Puzzle, how: PuzzleTry) => Promise<PuzzleResult>;
   /** Record a boss attempt. Awards XP only on the first pass. */
@@ -204,8 +202,8 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       loadReviewCards(),
     ]);
 
-    const completed: CompletedMap = {};
-    for (const row of progress) completed[row.lessonId] = { stars: row.stars, score: row.score };
+    const completed: IdSet = {};
+    for (const row of progress) completed[row.lessonId] = true;
 
     const solvedPuzzleIds: IdSet = {};
     const attemptedPuzzleIds: IdSet = {};
@@ -349,20 +347,27 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       return { xpAwarded, ratingBefore, ratingAfter };
     }),
 
-    completeLesson: inTurn(async (lessonId, xpReward, stars) => {
+    completeLesson: inTurn(async (lessonId, xpReward) => {
       const { completed, xp, streak, lastActiveDate, coins } = get();
       if (completed[lessonId]) return false; // already done — never award twice
 
       const today = todayKey();
-      const newStreak = bumpStreak(lastActiveDate, streak, today);
-      const newXp = xp + xpReward;
-      const newCompleted: CompletedMap = { ...completed, [lessonId]: { stars, score: stars } };
+      set({ xp: xp + xpReward, coins: coins + 10, streak: bumpStreak(lastActiveDate, streak, today), lastActiveDate: today, completed: { ...completed, [lessonId]: true } });
 
-      set({ xp: newXp, coins: coins + 10, streak: newStreak, lastActiveDate: today, completed: newCompleted });
-
-      await keep(() => saveLessonProgress({ lessonId, status: "completed", stars, score: stars, completedAt: Date.now() }));
+      await keep(() => saveLessonProgress({ lessonId, status: "completed", completedAt: Date.now() }));
       await touchDaily("academy");
       return true;
+    }),
+
+    recordSkill: inTurn(async (lessonId, clean) => {
+      const { cards } = get();
+      const id = SKILL + lessonId;
+      const card = cards[id] ? review(cards[id], clean) : clean ? newCard(id) : undefined;
+      if (card) {
+        set({ cards: { ...cards, [id]: card } });
+        await keep(() => saveReviewCard(card));
+      }
+      await touchDaily("academy");
     }),
 
     recordPuzzle: inTurn(async (puzzle, { solved, clean, move }) => {

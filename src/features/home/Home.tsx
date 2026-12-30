@@ -7,6 +7,8 @@ import { todayKey } from "@/domain/progression/leveling";
 import { nextRecommended } from "@/domain/academy/progression";
 import { dailyForToday, dailyBonusClaimable, dailyDoneCount, DAILY_BONUS_COINS, DAILY_BONUS_XP, DAILY_TASK_COINS } from "@/domain/training/daily";
 import { useDailyPuzzleDone } from "@/domain/training/dailyPuzzle";
+import { training } from "@/domain/training/practice";
+import { dueSkills } from "@/domain/training/srs";
 import { fx } from "@/lib/feedback";
 import { Icon, Sign } from "@/components/ui/art";
 import { TopBar, useHero } from "@/components/ui/bars";
@@ -17,18 +19,20 @@ import Moments from "./Moments";
 const LEFT = ["", "One quest left today.", "Two quests left today.", "Three small quests today."];
 
 export default function Home() {
-  const { xp, streak, completed, bossCleared, daily: stored, claimDailyBonus } = useProfileStore();
+  const { xp, streak, completed, bossCleared, cards, daily: stored, claimDailyBonus } = useProfileStore();
   const puzzleOfTheDay = !useDailyPuzzleDone();
   const { form, color } = useHero();
   const [opened, setOpened] = useState(false);
   useEffect(() => { void useProfileStore.getState().hydrate(); }, []);
 
-  const step = nextRecommended(academyStateFrom(completed, bossCleared));
+  // What was learned is kept in shape before something new comes on top.
+  const due = training(dueSkills(cards)).length;
+  const step = due ? { kind: "training", href: "/training", cta: `${due} short tasks from your lessons` } : nextRecommended(academyStateFrom(completed, bossCleared));
   const today = dailyForToday(stored, todayKey());
   const done = dailyDoneCount(today);
   const ready = dailyBonusClaimable(today);
   const quests = [
-    { name: "Learn", what: "finish a lesson", icon: "book", href: step.kind === "done" ? "/academy" : step.href, done: today.academyTaskDone, coins: DAILY_TASK_COINS.academy },
+    { name: "Learn", what: due ? "today's training" : "finish a lesson", icon: "book", href: step.kind === "done" ? "/academy" : step.href, done: today.academyTaskDone, coins: DAILY_TASK_COINS.academy },
     { name: "Solve", what: "solve a puzzle", icon: "puzzle", href: puzzleOfTheDay ? "/puzzles?daily=1" : "/puzzles?climb=1", done: today.puzzleTaskDone, coins: DAILY_TASK_COINS.puzzle },
     { name: "Play", what: "play a match", icon: "swords", href: "/play", done: today.playTaskDone, coins: DAILY_TASK_COINS.play },
   ];
@@ -77,7 +81,7 @@ export default function Home() {
           </ul>
         </section>
         <LinkButton tone="gold" href={step.href} className="mt-3 !min-h-16 flex-col !gap-0">
-          {step.kind === "done" ? "Keep training" : xp === 0 ? "Start" : "Continue"}
+          {step.kind === "training" ? "Today's training" : step.kind === "done" ? "Keep training" : xp === 0 ? "Start" : "Continue"}
           <span className="font-s text-s">{step.cta}</span>
         </LinkButton>
       </div>

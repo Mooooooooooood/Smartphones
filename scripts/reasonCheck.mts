@@ -11,6 +11,7 @@ import { availableParallelism } from "node:os";
 import { whyNot, whyRight } from "../src/domain/puzzles/explain.ts";
 import { HANDMADE, loadPuzzles, type Puzzle } from "../src/content/puzzles/index.ts";
 import { ALL_LESSONS } from "../src/content/academy/index.ts";
+import { answer, begin, type Stand } from "../src/domain/training/task.ts";
 
 const other = (c: "w" | "b") => (c === "w" ? "b" : "w");
 /** Would the king of this man be attacked if the man weren't there? */
@@ -249,18 +250,20 @@ if (process.send) {
   says("a rook instead of a queen", "8/P1k2ppp/8/8/8/8/5PPP/6K1 w - - 0 1", "a7a8r", ["a7a8q"], /^A queen is worth more than a rook/);
   ok("a move without a fault or a goal gets no reason", whyNot("4k3/8/8/8/8/4N3/8/4K3 w - - 0 1", "e1d2", []) === null);
 
-  // ---- Lessons: every wrong move on a "make the move" board ----
+  // ---- Lessons: every wrong move at every point of a line ----
   let lessonMoves = 0;
   for (const lesson of ALL_LESSONS) {
     for (const step of lesson.steps) {
-      if (step.type !== "make-move") continue;
-      const right = [step.correctUci].flat();
-      for (const m of played(step.fen)) {
-        if (right.includes(m.lan) || (m.promotion && m.promotion !== "q")) continue;
-        lessonMoves++;
-        const said = whyNot(step.fen, m.lan, []);
-        if (said) ok(`${lesson.id} ${m.san}: true`, !falseClaim(step.fen, m.lan, []), said.text);
-        else ok(`${lesson.id} ${m.san}: the step says what to do instead`, step.failureText.length >= 20, step.failureText);
+      if (step.kind !== "move") continue;
+      for (let stand: Stand | undefined = begin(step); stand; stand = answer(step, stand, stand.rest[0]).then) {
+        for (const m of played(stand.fen)) {
+          const { right, why } = answer(step, stand, m.lan);
+          if (right || (m.promotion && m.promotion !== "q")) continue;
+          lessonMoves++;
+          const line = step.no ? [] : stand.rest;
+          if (whyNot(stand.fen, m.lan, line)?.text === why) ok(`${lesson.id} ${m.san}: true`, !falseClaim(stand.fen, m.lan, line), falseClaim(stand.fen, m.lan, line));
+          else ok(`${lesson.id} ${m.san}: the step says what to do instead`, (why ?? "").length >= 20 && why!.length <= TWO_LINES, why);
+        }
       }
     }
   }

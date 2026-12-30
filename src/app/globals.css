@@ -249,7 +249,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .fall-left { left: calc(50% - 38 * var(--px)); transform: scaleX(-1); }
   .fall .sprite { position: static; animation: fall 0.42s steps(1) calc(var(--travel) + 0.12s) backwards; }
 
-  .shards, .ripple, .over, .badge { position: absolute; left: 0; top: 0; pointer-events: none; transform: translate(calc(var(--c) * var(--sq)), calc(var(--r) * var(--sq))); }
+  .shards, .ripple, .over, .badge, .goal { position: absolute; left: 0; top: 0; pointer-events: none; transform: translate(calc(var(--c) * var(--sq)), calc(var(--r) * var(--sq))); }
   .shards { z-index: 50; }
   .shards > i { position: absolute; left: calc(var(--sq) / 2 - 1.5 * var(--px)); top: calc(var(--sq) / 2); width: calc(3 * var(--px)); height: calc(3 * var(--px)); box-shadow: 0 0 0 var(--px) #0a0720; opacity: 0; animation: shard 0.4s steps(6) var(--travel); }
   .shards > i:nth-child(3n) { width: calc(2 * var(--px)); height: calc(2 * var(--px)); background: #fff !important; box-shadow: none; }
@@ -258,6 +258,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .ripple::before { animation: ripple 0.42s steps(6) var(--travel); }
   .over { width: var(--sq); height: var(--sq); z-index: 1; box-shadow: inset 0 0 0 calc(2 * var(--px)) #fff; }
   .badge { z-index: 55; }
+  .goal { display: grid; place-items: center; width: var(--sq); height: var(--sq); z-index: 2; }
   .badge > .sprite { position: absolute; left: calc(var(--sq) - 13 * var(--px)); top: calc(-5 * var(--px)); animation: pop 0.18s steps(3); }
   .shade { position: absolute; inset: 0; z-index: 1; background: rgb(12 7 36 / 0.62); animation: appear 0.3s steps(4) var(--travel) backwards; }
   .crowning { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(8 5 24 / 0.6); font: 400 var(--fixed)/1.0714 var(--font-jersey-10); }
@@ -355,8 +356,9 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .talk { isolation: isolate; display: flex; flex-direction: column; min-height: 100dvh; padding-top: env(safe-area-inset-top); overflow: clip; }
   .talk-figures { position: relative; flex: 1 1 calc(80 * var(--px)); min-height: calc(80 * var(--px)); }
   /* The ground stays under their feet, and goes on behind the words. */
+  .talk-figures:has(.a-homes-big) { min-height: calc(108 * var(--px)); }
   .talk-figures > .scenery { position: absolute; z-index: -1; inset-inline: 0; top: min(0px, 100% - 162 * var(--px)); height: calc(var(--tall) * var(--px)); background-position: 50% 0; }
-  .talk-figures > div { position: absolute; inset-inline: 0; top: min(100% - 71 * var(--px), 94 * var(--px)); display: flex; justify-content: center; }
+  .talk-figures > div { position: absolute; inset-inline: 0; bottom: max(11 * var(--px), 100% - 154 * var(--px)); display: flex; justify-content: center; align-items: flex-end; }
   .talk-foot { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: calc(24 * var(--fixed)); margin-inline: auto; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
   .speech { margin-top: calc(-6 * var(--px)); padding: 16px 12px 12px; }
   .speech > span.box:first-child { position: absolute; left: 12px; bottom: calc(100% - 8px); margin: 0; padding: 0 8px; color: var(--color-cream); line-height: 1.286; }
@@ -390,8 +392,9 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .stop[data-side="left"] { right: calc(50% + (126 - var(--x)) * var(--px)); flex-direction: row-reverse; }
   .stop[data-side="right"] { left: calc(50% + (var(--x) - 162) * var(--px)); }
   .stop:has(.a-gates) { top: calc((var(--y) - 34) * var(--px)); }
-  .stop[data-side="left"]:has(.a-gates) { right: calc(50% + (120 - var(--x)) * var(--px)); }
-  .stop[data-side="right"]:has(.a-gates) { left: calc(50% + (var(--x) - 168) * var(--px)); }
+  .stop:has(.a-homes) { top: calc((var(--y) - 39) * var(--px)); }
+  .stop[data-side="left"]:has(.a-gates, .a-homes) { right: calc(50% + (120 - var(--x)) * var(--px)); }
+  .stop[data-side="right"]:has(.a-gates, .a-homes) { left: calc(50% + (var(--x) - 168) * var(--px)); }
   .stop:active .sprite { transform: translateY(var(--px)); }
   .plate { position: relative; z-index: 3; display: grid; justify-items: start; padding: 2px 8px; background: rgb(18 14 42 / 0.9); --room: calc(50cqw - 16px + (var(--x) - 162) * var(--px)); max-width: min(var(--room), 13em); }
   .stop[data-side="right"] > .plate { --room: calc(50cqw - 16px - (var(--x) - 126) * var(--px)); }
@@ -417,7 +420,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   @media (min-width: 840px) and (orientation: landscape) {
     .academy { display: grid; grid-template-columns: minmax(360px, 13em) 1fr; }
     .academy > .page { container-type: inline-size; position: sticky; top: 0; align-self: start; width: 100%; }
-    .academy > .toast { grid-column: 1 / -1; }
+    .academy > .toast { grid-column: 2; }
   }
 
   .notice { display: grid; justify-items: center; align-content: center; gap: 12px; width: min(100%, 21 * var(--fixed)); min-height: 100dvh; margin-inline: auto; padding: 24px 16px calc(var(--tabs) + 24px + env(safe-area-inset-bottom)); text-align: center; }

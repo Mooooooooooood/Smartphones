@@ -85,7 +85,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: "tactician",
     name: "Tactician",
     icon: "swords",
-    description: "Pass the First Tactics trial.",
+    description: "Pass the Tactics trial.",
     progress: (s) => ({ current: bossStatus("tier-1", s.academy) === "completed" ? 1 : 0, target: 1 }),
   },
   {

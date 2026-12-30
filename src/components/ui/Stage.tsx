@@ -56,13 +56,13 @@ export function Speech({ who, title, children }: { who?: string; title?: string;
 export const Caption = ({ className = "", children }: { className?: string; children: ReactNode }) => <div className={`box caption ${className}`}>{children}</div>;
 
 const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text-bad", "close"], hint: ["box-gold", "text-gold", "bulb"] } as const;
-/** What came of the player's last move, below the board. Scrolls into view when it is new. `gains`: what it brought, beside the title. */
-export function Note({ tone, title, gains, children, action }: { tone: keyof typeof TONES; title: string; gains?: ReactNode; children?: ReactNode; action?: ReactNode }) {
+/** What came of the player's last move, below the board. Scrolls into view when it is new. `gains`: what it brought, beside the title. Without a title the sign stands before the words. */
+export function Note({ tone, title, gains, children, action }: { tone: keyof typeof TONES; title?: string; gains?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   const [frame, text, sign] = TONES[tone];
   return (
     <section ref={(el) => el?.scrollIntoView({ block: "nearest" })} className={`note box ${frame}`} role="status">
-      <div className="flex flex-wrap items-center gap-x-4"><h2 className={`flex items-center gap-2 text-m ${text}`}><Sign name={sign} />{title}</h2>{gains}</div>
-      {children ? <div className="mt-1 text-s">{children}</div> : null}
+      {title ? <div className="flex flex-wrap items-center gap-x-4"><h2 className={`flex items-center gap-2 text-m ${text}`}><Sign name={sign} />{title}</h2>{gains}</div> : null}
+      {children ? <div className={title ? "mt-1 text-s" : "flex gap-2 text-s"}>{title ? null : <Sign name={sign} className={text} />}<div>{children}</div></div> : null}
       {action ? <div className="evenly">{action}</div> : null}
     </section>
   );

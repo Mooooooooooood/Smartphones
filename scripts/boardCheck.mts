@@ -7,7 +7,7 @@
  */
 import type { Page } from "playwright";
 import { launch, returningPlayer, serveOut } from "./browser.mts";
-import { play, STATES } from "./uiStates.mts";
+import { play, reach, STATES } from "./uiStates.mts";
 
 let failed = 0, count = 0;
 function check(name: string, ok: boolean, seen?: unknown) {
@@ -128,9 +128,7 @@ await Promise.all([
     const context = await browser.newContext({ baseURL: server.url, viewport: { width: 390, height: 844 } });
     await returningPlayer(context);
     const page = await context.newPage();
-    const { path, go } = STATES.find((s) => s.name === "lesson-board-demo")!;
-    await page.goto(path);
-    await go?.(page);
+    await reach(page, server.url, STATES.find((s) => s.name === "lesson-demo-over")!);
     const picture = await page.locator(".board").getAttribute("aria-label");
     check("a board to look at is one picture that reads out where everything stands", (await page.locator('.board[role="img"]').count()) === 1 && /White: .*Black: /.test(picture ?? "") && (await page.locator(".board button").count()) === 0, picture);
   })(),

@@ -12,6 +12,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright";
+import { ALL_LESSONS } from "@/content/academy";
 import { OPENINGS } from "@/content/openings";
 import { loadPuzzles } from "@/content/puzzles";
 import { climbSet } from "@/domain/training/ladder";
@@ -108,12 +109,18 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
   const nav = (label: string) => page.getByRole("navigation").getByRole("link", { name: label }).click();
   const board = () => page.locator('[data-square="e4"]').first().waitFor();
 
+  const first = ALL_LESSONS[0];
   await step("the open tab goes on to the Academy and finishes lesson 1", async () => {
     await nav("Academy");
-    await page.locator('a[href^="/academy/coordinates"]').first().click();
-    await page.getByRole("heading", { name: "Every square has a name" }).waitFor();
-    await playLesson(page, "coordinates");
-    await page.getByText(/Lesson mastered|earned/).first().waitFor();
+    await page.locator(`a[href^="/academy/${first.id}"]`).first().click();
+    await page.getByRole("heading", { name: first.title }).waitFor();
+    await playLesson(page, first.id);
+    await page.getByText("Camp built").waitFor();
+  });
+  await step("its small game", async () => {
+    await page.getByRole("button", { name: "Play the game" }).click();
+    await page.getByRole("heading", { name: "Three in a row" }).waitFor();
+    await board();
   });
   await step("a puzzle", async () => {
     await page.goto("/puzzles?climb=1");

@@ -1,3 +1,4 @@
+import { solve, type Helper } from "@/domain/academy/endgames";
 import { analyzeGame, type AnalyzeOpts } from "./analysis";
 import { chooseOpponentMove, type BotStrength } from "./bot";
 import { searchBestMove, type SearchOpts } from "./search";
@@ -9,6 +10,7 @@ export const ENGINE_TASKS = {
   move: (fen: string, strength: BotStrength) => chooseOpponentMove(fen, strength),
   hint: (fen: string, opts: SearchOpts) => searchBestMove(fen, opts),
   review: (moves: string[], opts: Omit<AnalyzeOpts, "onProgress">, onProgress?: Progress) => analyzeGame(moves, { ...opts, onProgress }),
+  endgame: (kind: Helper) => solve(kind),
 };
 
 export type EngineTask = keyof typeof ENGINE_TASKS;

@@ -7,10 +7,12 @@ import atlas from "@/art/atlas.json";
 import { WORLDS, worldOf } from "@/content/academy/worlds";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { bossStatus, isTierUnlocked, lessonStatus, nextRecommended, tierProgress } from "@/domain/academy/progression";
+import { training } from "@/domain/training/practice";
+import { dueSkills, SKILL, STAGES, stageOf } from "@/domain/training/srs";
 import { fx } from "@/lib/feedback";
-import { Hero, Icon, Sign, Sprite } from "@/components/ui/art";
+import { Building, Hero, Icon, Sign, Sprite } from "@/components/ui/art";
 import { TopBar, useHero } from "@/components/ui/bars";
-import { Button, LinkButton, Meter, Sheet } from "@/components/ui/controls";
+import { Button, LinkButton, Meter, Row, Sheet } from "@/components/ui/controls";
 import { Waiting } from "@/components/ui/Notice";
 import { Burst } from "@/features/home/Moments";
 
@@ -28,7 +30,7 @@ export function AcademyTabs() {
 }
 
 export default function AcademyScreen() {
-  const { completed, bossCleared, claimedRewards, claimReward, hydrated } = useProfileStore();
+  const { completed, bossCleared, cards, claimedRewards, claimReward, hydrated } = useProfileStore();
   const hero = useHero();
   const state = academyStateFrom(completed, bossCleared);
   const next = nextRecommended(state);
@@ -46,7 +48,9 @@ export default function AcademyScreen() {
 
   const { stops } = atlas.worlds[world.art as keyof typeof atlas.worlds];
   const { done, total, pct } = tierProgress(world.tier, state);
-  const stars = world.lessons.reduce((sum, l) => sum + (completed[l.id]?.stars ?? 0), 0);
+  const due = dueSkills(cards);
+  const stage = (id: string) => stageOf(Boolean(completed[id]), cards[SKILL + id]);
+  const towers = world.lessons.filter((l) => stage(l.id) === 4).length;
   const open = isTierUnlocked(world.tier, state);
   const trial = world.boss ? bossStatus(world.boss.id, state) : "locked";
   const claimed = Boolean(claimedRewards[CHEST.id]);
@@ -59,11 +63,12 @@ export default function AcademyScreen() {
         <TopBar />
         <AcademyTabs />
         <h1 className="sr-only">Academy</h1>
+        {due.length ? <div className="mt-3"><Row href="/training" picture={<Icon name="lamp" size={24} />} title="Today's training">{training(due).length} short tasks from your lessons</Row></div> : null}
         <section aria-label="World" className="box mt-3 flex items-center py-2 wide:hidden">
           <button type="button" className={`icon-btn ${world.tier ? "" : "hush"}`} aria-label="World before this one" onClick={() => turn(-1)}><Sign name="back" /></button>
           <div className="min-w-0 flex-1 text-center">
             <h2 className="text-m big:text-s">{world.name}</h2>
-            <p className="mb-2 text-soft">{open ? <>{done} of {total} lessons, {stars} of {total * 3} stars</> : "Not open yet"}</p>
+            <p className="mb-2 text-soft">{open ? <>{done} of {total} lessons{towers ? `, ${towers} tower${towers > 1 ? "s" : ""}` : ""}</> : "Not open yet"}</p>
             <Meter value={pct} fill="var(--color-good)" />
           </div>
           <button type="button" className={`icon-btn ${world.tier + 1 < WORLDS.length ? "" : "hush"}`} aria-label="World after this one" onClick={() => turn(1)}><Sign name="next" /></button>
@@ -92,9 +97,9 @@ export default function AcademyScreen() {
               const before = world.lessons[i - 1]?.title;
               return (
                 <li key={l.id} ref={status === "available" ? here : undefined}>
-                  <Stop at={stops[i]} href={status === "locked" ? undefined : `/academy/${l.id}`} onLocked={() => why(`Finish “${before}” first.`)} picture={<Sprite sheet="stones" x={status === "locked" ? 0 : status === "completed" ? 72 : 36} w={36} h={28} />}>
+                  <Stop at={stops[i]} href={status === "locked" ? undefined : `/academy/${l.id}`} onLocked={() => why(`Finish “${before}” first.`)} picture={status === "completed" ? <Building world={world.tier} stage={stage(l.id)} dark={due.includes(l.id)} /> : <Sprite sheet="stones" x={status === "locked" ? 0 : 36} w={36} h={28} />}>
                     <span className={status === "locked" ? "text-soft" : ""}>{l.title}</span>
-                    {status === "completed" ? <span className="flex" role="img" aria-label={`, ${completed[l.id].stars} of 3 stars`}>{[1, 2, 3].map((n) => <Icon key={n} name="star" size={12} className={n <= completed[l.id].stars ? "" : "unlit"} />)}</span> : null}
+                    {status === "completed" ? <span className={due.includes(l.id) ? "text-gold" : "text-soft"}><span className="sr-only">, </span>{STAGES[stage(l.id)]}{due.includes(l.id) ? ", dark" : ""}</span> : null}
                     {status === "available" ? <span className="btn btn-gold btn-small">Start</span> : null}
                   </Stop>
                   {status === "available" ? <Traveller at={stops[i]}><Hero {...hero} /></Traveller> : null}

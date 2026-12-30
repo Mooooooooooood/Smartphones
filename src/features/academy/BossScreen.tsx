@@ -1,87 +1,88 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { bossById, lessonById, type BossChallenge } from "@/content/academy";
 import { WORLDS, worldOf } from "@/content/academy/worlds";
-import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { bossStatus, nextRecommended } from "@/domain/academy/progression";
+import { drill, type Kit } from "@/domain/academy/drills";
+import { trial, TRIAL } from "@/domain/training/practice";
+import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
 import { Character, Hero, Icon } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import Notice, { Waiting } from "@/components/ui/Notice";
-import { Lamps, Note, readFromTop, SAYS, Speech, Talk } from "@/components/ui/Stage";
+import { Lamps, readFromTop, SAYS, Speech, Talk } from "@/components/ui/Stage";
+import TaskStage from "@/components/ui/TaskStage";
 import Moments, { Burst } from "@/features/home/Moments";
-import { Choices } from "./LessonScreen";
+import { useKit } from "./useKit";
 
 const map = <LinkButton href="/academy">To the map</LinkButton>;
 
-/** Vera's trial at the end of a world: a few questions, one answer each. */
+/** Vera's trial at the end of a world: ten new tasks from all its lessons, one try each. */
 export default function BossScreen({ bossId }: { bossId: string }) {
   const { completed, bossCleared, hydrated } = useProfileStore();
-  const [at, setAt] = useState(-1); // -1: before the first question
-  const [answers, setAnswers] = useState<number[]>([]);
-  useEffect(() => {
-    if (at >= 0) readFromTop();
-  }, [at]);
-
   const boss = bossById(bossId);
+  const world = worldOf(boss?.tier ?? 0);
+  const lessons = world.lessons.map((l) => l.id);
+  const kit = useKit(lessons);
+  const [order, setOrder] = useState<string[] | null>(null); // which lesson each task comes from, once the trial has begun
+  const [tries, setTries] = useState<boolean[]>([]);
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (order) readFromTop();
+  }, [at, order]);
+
   if (!boss) return <Notice who="vera" title="No trial here" action={<LinkButton tone="gold" href="/academy">To the Academy</LinkButton>}>Every world ends with a trial, but none has this address.</Notice>;
   if (!hydrated) return <Waiting />;
-  const world = worldOf(boss.tier);
-  const total = boss.questions.length;
   const state = academyStateFrom(completed, bossCleared);
   const status = bossStatus(bossId, state);
-  if (status === "locked") {
-    const next = nextRecommended(state);
-    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>Come back when you have finished all {world.lessons.length} lessons of {world.name}. Then we will see.</Notice>;
-  }
+  const next = nextRecommended(state);
+  if (status === "locked")
+    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>Come back when you have finished all {lessons.length} lessons of {world.name}. Then we will see.</Notice>;
 
-  const right = answers.filter((a, i) => a === boss.questions[i].correctIndex).length;
-  const again = () => { setAnswers([]); setAt(0); };
-  if (at >= total) return <Verdict boss={boss} answers={answers} right={right} again={again} />;
-
+  const begin = () => { setOrder(trial(lessons, Math.random)); setTries([]); setAt(0); };
+  const right = tries.filter(Boolean).length;
+  if (order && at === TRIAL.tasks) return <Verdict boss={boss} missed={[...new Set(order.filter((_, i) => !tries[i]))]} right={right} again={begin} />;
+  if (order && !kit) return <Waiting />;
   const bar = (
     <StageBar exit="/academy" exitLabel="Leave the trial">
       <h1>{boss.title}</h1>
-      {at >= 0 ? <Lamps label={`Question ${at + 1} of ${total}, ${right} right so far`} states={boss.questions.map((q, i) => (i < answers.length ? (answers[i] === q.correctIndex ? "good" : "bad") : i === at ? "now" : "next"))} /> : null}
+      {order ? <Lamps label={`Task ${at + 1} of ${TRIAL.tasks}, ${right} right so far`} states={order.map((_, i) => (i < tries.length ? (tries[i] ? "good" : "bad") : i === at ? "now" : "next"))} /> : null}
     </StageBar>
   );
-  if (at < 0)
+  if (order)
     return (
-      <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={status === "completed" ? "happy" : "smug"} />}>
-        <Speech who="vera" title={status === "completed" ? "You again" : "So you made it here"}>
-          <p>{total} questions, one answer each. Get {boss.passScore} right{status === "completed" ? " once more, just for the fun of it." : ` and ${world.tier + 1 < WORLDS.length ? `the gate to ${worldOf(world.tier + 1).name} opens` : "the Academy has nothing left to test you on"}.`}</p>
-          {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+50</span></p>}
-        </Speech>
-        <Button tone="gold" onClick={() => setAt(0)}>Begin the trial</Button>
-        {status === "completed" ? <LinkButton href={nextRecommended(state).href}>{nextRecommended(state).cta}</LinkButton> : null}
-      </Talk>
+      <Exam key={at} lesson={order[at]} kit={kit!} bar={bar} onAnswer={(good) => setTries([...tries, good])}>
+        <Button tone="gold" onClick={() => setAt(at + 1)}>{at + 1 < TRIAL.tasks ? "Next task" : "Finish the trial"}</Button>
+      </Exam>
     );
-
-  const question = boss.questions[at];
-  const answer = answers[at];
-  const given = answer !== undefined;
-  const good = answer === question.correctIndex;
   return (
-    <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={!given ? "idle" : good ? "happy" : "think"} />}>
-      <Speech who="vera"><p className={question.question.length > 90 ? "" : "text-m"}>{question.question}</p></Speech>
-      <Choices choices={question.choices} done={given ? String(question.correctIndex) : null} misses={given && !good ? [String(answer)] : []} onPick={(i) => { setAnswers([...answers, i]); (i === question.correctIndex ? fx.correct : fx.wrong)(); }} />
-      {given ? <Note tone={good ? "good" : "bad"} title={good ? "Right" : "Not this time"} action={<Button tone="gold" onClick={() => setAt(at + 1)}>{at + 1 < total ? "Next question" : "Finish trial"}</Button>} /> : null}
+    <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={status === "completed" ? "happy" : "smug"} />}>
+      <Speech who="vera" title={status === "completed" ? "You again" : "So you made it here"}>
+        <p>{TRIAL.tasks} tasks on the board, one try each. Get {TRIAL.pass} right{status === "completed" ? " once more, just for the fun of it." : ` and ${WORLDS[world.tier + 1] ? `the gate to ${worldOf(world.tier + 1).name} opens` : "the Academy has nothing left to test you on"}.`}</p>
+        {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+50</span></p>}
+      </Speech>
+      <Button tone="gold" onClick={begin}>Begin the trial</Button>
+      {status === "completed" ? <LinkButton href={next.href}>{next.cta}</LinkButton> : null}
     </Talk>
   );
 }
 
-function Verdict({ boss, answers, right, again }: { boss: BossChallenge; answers: number[]; right: number; again: () => void }) {
+function Exam({ lesson, kit, bar, onAnswer, children }: { lesson: string; kit: Kit; bar: ReactNode; onAnswer: (right: boolean) => void; children: ReactNode }) {
+  const [task] = useState(() => drill(lesson, { ...kit, short: true }));
+  return <TaskStage trial task={task} bar={bar} art="stage-stones" who="vera" action={children} onMiss={() => onAnswer(false)} onDone={() => onAnswer(true)} />;
+}
+
+function Verdict({ boss, missed, right, again }: { boss: BossChallenge; missed: string[]; right: number; again: () => void }) {
   const { bossCleared, completeBoss } = useProfileStore();
   const hero = useHero();
   const [first] = useState(!bossCleared[boss.id]);
-  const total = boss.questions.length;
-  const passed = right >= boss.passScore;
+  const passed = right >= TRIAL.pass;
   const next = WORLDS[boss.tier + 1];
   useEffect(() => {
     (passed ? fx.win : fx.lose)();
-    void completeBoss(boss.id, passed, right, total);
+    void completeBoss(boss.id, passed, right, TRIAL.tasks);
     readFromTop();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the trial ends
   }, []);
@@ -93,7 +94,7 @@ function Verdict({ boss, answers, right, again }: { boss: BossChallenge; answers
     >
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{passed ? "Trial passed" : "Not yet"}</h2>
-        <p className="mt-1 text-soft">{right} of {total} right{passed ? "" : `. You need ${boss.passScore}.`}</p>
+        <p className="mt-1 text-soft">{right} of {TRIAL.tasks} right{passed ? "" : `. You need ${TRIAL.pass}.`}</p>
         {passed && first ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" label="Coins" />+50</span></p> : null}
       </section>
       {passed ? (
@@ -106,7 +107,7 @@ function Verdict({ boss, answers, right, again }: { boss: BossChallenge; answers
           <section className="box p-3">
             <h3 className="text-soft">Look at these again</h3>
             <ul className="mt-1 grid">
-              {boss.lessons.filter((_, i) => answers[i] !== boss.questions[i].correctIndex).map((id) => <li key={id}><LinkButton small href={`/academy/${id}`} className="!justify-start">{lessonById(id)!.title}</LinkButton></li>)}
+              {missed.map((id) => <li key={id}><LinkButton small href={`/academy/${id}`} className="!justify-start">{lessonById(id)!.title}</LinkButton></li>)}
             </ul>
           </section>
           <div className="grid gap-2"><Button tone="gold" onClick={again}>Try again</Button>{map}</div>

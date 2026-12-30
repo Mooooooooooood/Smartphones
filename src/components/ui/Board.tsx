@@ -216,7 +216,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
           return <b key={`rank-${r}`} className="rank" aria-hidden style={{ "--r": r, "--ground": ground, "--ink": ink } as CSSProperties}>{name(0, r)[1]}</b>;
         })}
         {over ? <i className="over" style={spot(over)} /> : null}
-        {stars.map((sq) => <i key={`star-${sq}`} className="star" style={spot(sq)}><Icon name="star" size={16} /></i>)}
+        {stars.map((sq) => <i key={`star-${sq}`} className="goal" style={spot(sq)}><Icon name="star" size={16} /></i>)}
         {taken ? (
           <span key={`taken-${seen.n}`} className="man taken" style={{ ...spot(taken.at), zIndex: row(taken.at) * 2 + 1 }}>
             <PieceSprite set={set} kind={taken.kind} side={taken.side} />

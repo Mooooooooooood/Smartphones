@@ -41,9 +41,18 @@ export function dueIds(cards: Cards, attempted: Record<string, unknown>, solved:
   return [...due.map((c) => c.id), ...(kind ? [] : Object.keys(attempted).filter((id) => !solved[id] && !cards[id]))];
 }
 
-/** When the next puzzle card is due, or null. */
-export function nextDue(cards: Cards, now: number = Date.now()): number | null {
-  const later = Object.values(cards).filter((c) => !isSkill(c.id) && !isDue(c, now)).map((c) => c.dueAt);
+/** The lessons whose skill is due, the longest waiting first. */
+export const dueSkills = (cards: Cards, now?: number) => dueIds(cards, {}, {}, now, SKILL).map((id) => id.slice(SKILL.length));
+
+/** A day in words: "tomorrow", "on Friday", "on 14 February". */
+export function dayOf(at: number, now: number = Date.now()): string {
+  const days = Math.round((at - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  return days < 2 ? "tomorrow" : `on ${new Date(at).toLocaleDateString("en-GB", days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" })}`;
+}
+
+/** When the next card is due, or null. */
+export function nextDue(cards: Cards, now: number = Date.now(), kind = ""): number | null {
+  const later = Object.values(cards).filter((c) => isSkill(c.id) === (kind === SKILL) && !isDue(c, now)).map((c) => c.dueAt);
   return later.length ? Math.min(...later) : null;
 }
 
@@ -55,3 +64,5 @@ export function stageOf(done: boolean, card: ReviewCard | undefined): number {
   const best = Math.max(card.box, card.best ?? 0);
   return best >= 4 ? 4 : best >= 2 ? 3 : 2;
 }
+/** How many more reviews without a miss until it grows. A tower doesn't. */
+export const toGrow = (stage: number, card: ReviewCard) => (stage > 3 ? 0 : (stage - 1) * 2 - card.box);
