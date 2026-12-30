@@ -101,6 +101,11 @@ ok("gifts for days played come further and further apart, each larger than the l
   await getState().claimReward("days-3", 0, 30);
   await getState().claimReward("days-3", 0, 30);
   ok("a gift is paid once and makes no day played", getState().coins === 30 && getState().streak === 0 && !getState().days.length);
+  newDay();
+  setState({ completed: { captures: true } });
+  const known = getState().xp;
+  const again = [await getState().completeLesson("captures", 40), await getState().completeLesson("captures", 40)];
+  ok("a lesson played again brings no XP a second time, but it is the day's lesson, once", !again.includes(true) && getState().xp === known && getState().daily?.academyTaskDone === true && getState().streak === 1 && getState().days.join() === todayKey() && getState().coins === DAILY_TASK_COINS.academy);
 }
 
 // ---- Piece titles ----

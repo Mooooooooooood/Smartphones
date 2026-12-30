@@ -368,8 +368,10 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
     completeLesson: inTurn(async (lessonId, xpReward) => {
       const { completed, xp, coins } = get();
-      if (completed[lessonId]) return false; // already done — never award twice
-
+      if (completed[lessonId]) {
+        await touchDaily("academy"); // learning it again pays no XP twice, but it is the day's lesson
+        return false;
+      }
       set({ xp: xp + xpReward, coins: coins + 10, completed: { ...completed, [lessonId]: true } });
 
       await keep(() => saveLessonProgress({ lessonId, status: "completed", completedAt: Date.now() }));

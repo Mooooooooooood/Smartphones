@@ -36,25 +36,28 @@ ok(`first, second and third answer are right at times, and none in more than hal
 
 // ---- Achievements progress ----
 const emptyState: AcademyState = { completedLessonIds: {}, bossCleared: {} };
-const noneStats = { wins: 0, solved: 0, bestRun: 0, accGames: 0, accPct: 0, academy: emptyState };
+const noneStats = { wins: 0, solved: 0, bestRun: 0, firstTries: 0, academy: emptyState };
 const winStats = { ...noneStats, wins: 1 };
 
-const noneViews = achievementViews(noneStats);
-const winViews = achievementViews(winStats);
+const noneViews = achievementViews(noneStats, {});
+const winViews = achievementViews(winStats, {});
 ok("fresh profile unlocks nothing", noneViews.every((a) => !a.unlocked));
 ok("first-win unlocks after one win", winViews.find((a) => a.id === "first-win")?.unlocked === true);
 ok(
   "puzzle-master shows partial progress (3/10)",
   (() => {
-    const v = achievementViews({ ...noneStats, solved: 3 }).find((a) => a.id === "puzzle-master");
+    const v = achievementViews({ ...noneStats, solved: 3 }, {}).find((a) => a.id === "puzzle-master");
     return v?.current === 3 && v?.target === 10 && !v?.unlocked;
   })(),
 );
 ok(
   "trial champion unlocks when tier-0 boss cleared",
-  achievementViews({ ...noneStats, academy: { completedLessonIds: {}, bossCleared: { "tier-0": true } } })
+  achievementViews({ ...noneStats, academy: { completedLessonIds: {}, bossCleared: { "tier-0": true } } }, {})
     .find((a) => a.id === "first-trial")?.unlocked === true,
 );
+const fan = (firstTries: number, taken = {}) => achievementViews({ ...noneStats, firstTries }, taken).find((a) => a.id === "tactics-fan")!;
+ok("tactics-fan counts what was right at the first try, a number that no later miss can lower", fan(24).current === 24 && !fan(24).unlocked && fan(25).unlocked && fan(90).current === 25);
+ok("a badge whose coins were taken stays, whatever it takes today", fan(3, { "ach-tactics-fan": true }).unlocked && !fan(3, { "ach-scholar": true }).unlocked);
 const texts = JSON.stringify([guides, OPENINGS, OPPONENTS, PIECE_UNLOCKS, THEME_INTROS, THEME_LABELS, SHOP_ITEMS, ALL_LESSONS, BOSSES, noneViews]);
 ok(`players read of pieces, never of "men" (${texts.match(/.{0,30}\bm[ae]n\b.{0,30}/)?.[0] ?? "nothing found"})`, !/\bm[ae]n\b/i.test(texts));
 ok("every achievement has name + description", noneViews.every((a) => a.name.length > 0 && a.description.length > 0));

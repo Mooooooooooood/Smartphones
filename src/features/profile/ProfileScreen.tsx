@@ -11,7 +11,7 @@ import { pieceViews } from "@/content/pieceUnlocks";
 import { titleLabel } from "@/content/titles";
 import { worldOf } from "@/content/academy/worlds";
 import type { MatchRow } from "@/data/db";
-import { loadFirstTries } from "@/data/puzzleRepository";
+import { countFirstTries } from "@/data/puzzleRepository";
 import { tokensLeft } from "@/domain/progression/capsules";
 import { DAYS_OFF, GIFTS } from "@/domain/progression/days";
 import { academyStateFrom, bestRun, daysPlayed, puzzlesSolvedCount, runOf, selectLevel, useProfileStore } from "@/state/profileStore";
@@ -60,8 +60,8 @@ export default function ProfileScreen() {
   const [heroSeen, lookAtHero] = useState<BuddyPiece | null>(null);
   const [older, showOlder] = useState(false);
   const [badgeSeen, lookAtBadge] = useState<{ id: string; coins?: number } | null>(null);
-  const [first, setFirst] = useState({ tried: 0, right: 0 });
-  useEffect(() => { if (hydrated) void loadFirstTries().then(setFirst); }, [hydrated, solvedPuzzleIds]);
+  const [firstTries, setFirstTries] = useState(0);
+  useEffect(() => { if (hydrated) void countFirstTries().then(setFirstTries); }, [hydrated, solvedPuzzleIds]);
 
   const level = selectLevel(xp);
   const academy = academyStateFrom(completed, bossCleared);
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
   const solved = puzzlesSolvedCount(solvedPuzzleIds);
   const heroes = pieceViews({ solved, wins, academy });
   const hero = heroes.find((h) => h.piece === (heroSeen ?? worn))!;
-  const badges = achievementViews({ wins, solved, bestRun: best, accGames: first.tried, accPct: first.tried ? first.right / first.tried : 0, academy });
+  const badges = achievementViews({ wins, solved, bestRun: best, firstTries, academy }, claimedRewards);
   const badge = badges.find((b) => b.id === badgeSeen?.id);
   if (!hydrated) return <Waiting />;
 

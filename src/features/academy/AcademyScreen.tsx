@@ -133,7 +133,7 @@ export default function AcademyScreen() {
       </div>
       {open ? <p role="status" className={said ? "toast box box-paper" : "sr-only"}>{said}</p> : (
         <div className="toast box box-paper grid justify-items-center gap-2 text-center">
-          <p>The way here leads through Vera&apos;s trial in {worldOf(frontier).name}.</p>
+          <p>{world.tier - frontier > 1 ? `${world.tier - frontier} trials lead here. The next one waits` : "The way here leads through Vera's trial"} in {worldOf(frontier).name}.</p>
           <LinkButton tone="gold" small href={`/academy/boss/${worldOf(frontier).boss.id}`}>Take the trial</LinkButton>
         </div>
       )}

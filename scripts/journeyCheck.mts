@@ -200,6 +200,7 @@ async function puzzles(page: Page) {
   await page.getByText("Solved", { exact: true }).waitFor();
   const two = await saved(page);
   check("solved after all: XP and coins, but no rating", two.me.puzzleRating === one.me.puzzleRating && two.me.coins === first.me.coins + 5 && two.me.xp > first.me.xp, two.me);
+  check("the note says what the miss has cost", (await says(page)).includes(`strength ${one.me.puzzleRating - first.me.puzzleRating}`), await says(page));
   await next();
 
   await button(page, /^Hint/);
@@ -227,6 +228,7 @@ async function skipping(page: Page) {
   await solve(page, HANDMADE[1].line);
   await button(page, "How did it go?");
   const { me, cards } = await saved(page);
+  check("the button names as many as still wait", (await page.getByRole("button", { name: "One more", exact: true }).count()) === 1, await says(page));
   check("a puzzle left out costs a skip, makes no card, and nobody says that it comes back tomorrow", me.consumables["consumable-skip"] === 2 && !cards[HANDMADE[0].id] && /1 of 2 at first sight/.test(await says(page)) && !/tomorrow|not one miss/i.test(await says(page)), [me.consumables, cards, await says(page)]);
 }
 
@@ -565,8 +567,11 @@ async function shut(page: Page) {
   const says = async (what: string | RegExp) => page.getByText(what).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
   await button(page, /^Chest with/);
   check("the chest says when it opens", await says(/^This chest holds \d+ XP\. It opens after \d lessons\.$/));
-  await button(page, "World after this one");
-  check("a world that is shut names the trial that opens it", await says(`The way here leads through Vera's trial in ${WORLDS[0].name}.`));
+  for (const [i, { name }] of WORLDS.slice(1).entries()) {
+    await button(page, "World after this one");
+    await page.getByRole("heading", { name }).first().waitFor();
+    check(`${name} is shut, and says how many trials lead there and which one is next`, await says(i ? `${i + 1} trials lead here. The next one waits in ${WORLDS[0].name}.` : `The way here leads through Vera's trial in ${WORLDS[0].name}.`));
+  }
   await page.goto(server.url + "/puzzles/?climb=1");
   await button(page, /^Hint/);
   check("without hints the player hears that help comes by itself", await says("No hints left") && await says(/After two misses the right piece lights up/));
@@ -585,8 +590,11 @@ async function lookingBack(page: Page) {
   await games.nth(6).waitFor();
   check("the profile shows five matches, and all seven when asked", few === 5 && (await games.count()) === 7, [few, await games.count()]);
   check("a bought title stands under the name", (await says(page)).includes("Gambiteer"));
+  check("a badge whose coins were taken is still earned", (await page.getByRole("button", { name: "Tactics Fan, earned" }).count()) === 1);
   await button(page, /Open shop/);
   await page.getByRole("radio", { name: "Titles" }).click();
+  await button(page, /^The Strategist/);
+  check("a price that is out of reach says how far", (await page.getByRole("dialog").getByRole("button", { name: "80 coins to go" }).count()) === 1);
   await button(page, /^Your rank/);
   await button(page, "Use it");
   await button(page, "Close");
@@ -615,7 +623,7 @@ await Promise.all([
   journey("half a lesson", { path: `/academy/${lessonsForTier(0)[0].id}/` }, halfALesson),
   journey("half a match", { path: "/play/" }, halfAMatch),
   journey("what is shut or used up", { path: "/academy/", seed: { profile: [{ id: "me", xp: 0, coins: 0, streak: 0, lastActiveDate: null, puzzleRating: 400, bestPuzzleRating: 400, playRating: 400, owned: {}, consumables: { "consumable-hint": 0, "consumable-skip": 0 }, updatedAt: 1 }] } }, shut),
-  journey("looking back", { path: "/profile/", local: { "rang-player-title": "gambiteer" }, seed: { profile: [{ id: "me", xp: 0, coins: 0, streak: 0, lastActiveDate: null, puzzleRating: 400, bestPuzzleRating: 400, playRating: 400, owned: { "title-gambiteer": true }, consumables: {}, updatedAt: 1 }], matches: Array.from({ length: 7 }, (_, i) => aMatch(i + 1, "pip", "Pip the Pawn", "win")) } }, lookingBack),
+  journey("looking back", { path: "/profile/", local: { "rang-player-title": "gambiteer" }, seed: { profile: [{ id: "me", xp: 0, coins: 0, streak: 0, lastActiveDate: null, puzzleRating: 400, bestPuzzleRating: 400, playRating: 400, owned: { "title-gambiteer": true }, consumables: {}, updatedAt: 1 }], rewardClaims: [{ id: "ach-tactics-fan", xpAwarded: 0, claimedAt: 1 }], matches: Array.from({ length: 7 }, (_, i) => aMatch(i + 1, "pip", "Pip the Pawn", "win")) } }, lookingBack),
   journey("the capsules", { path: "/", seed: { lessonProgress: finished([lessonsForTier(0)[0].id]) } }, capsules),
   ...[false, true].map((calm) => journey(`the show${calm ? ", calm" : ""}`, { path: "/capsules/", seed: { lessonProgress: finished(lessonsForTier(0).map((l) => l.id)) } }, (page) => shows(page, calm), { reducedMotion: calm ? "reduce" : "no-preference" })),
 ]);

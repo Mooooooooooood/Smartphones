@@ -38,6 +38,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
   const [index, setIndex] = useState(0);
   const [tries, setTries] = useState<(boolean | null)[]>([]); // right at the first try, for every puzzle so far; null: left out
   const [result, setResult] = useState<PuzzleResult & { bonus: number } | null>(null);
+  const [lost, setLost] = useState(0); // the strength that the first miss of this puzzle took
   useEffect(() => {
     let gone = false;
     void Promise.all([loadPuzzles(), useProfileStore.getState().hydrate()]).then(([book]) => {
@@ -68,15 +69,16 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
       markDailyPuzzleDone();
       void addCoins(bonus);
     }
-    void recordPuzzle(puzzle, { solved, clean, move }).then((r) => { if (solved) setResult({ ...r, bonus }); });
+    void recordPuzzle(puzzle, { solved, clean, move }).then((r) => { if (solved) setResult({ ...r, bonus }); else setLost((n) => n + r.ratingAfter - r.ratingBefore); });
   };
   const next = () => {
     if (tries.length === index) setTries([...tries, null]);
     setIndex(index + 1);
     setResult(null);
+    setLost(0);
   };
   const coins = result ? result.coins + result.bonus : 0;
-  const change = result ? result.ratingAfter - result.ratingBefore : 0;
+  const change = result ? result.ratingAfter - result.ratingBefore + lost : 0;
   return (
     <>
       <TaskStage
@@ -94,7 +96,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
         gains={result ? (
           <span className="flex flex-wrap items-center gap-x-3">
             {result.xpAwarded ? <span>+{result.xpAwarded} XP</span> : null}
-            {change ? <span>rating {signed(change)}</span> : null}
+            {change ? <span>strength {signed(change)}</span> : null}
             {coins ? <Count icon="coin" what={`+${coins} coins`}>+{coins}</Count> : null}
           </span>
         ) : null}
@@ -127,7 +129,7 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
   const hero = useHero();
   const right = tries.filter(Boolean).length;
   const well = right * 2 >= tries.length;
-  const more = mode !== "review" || dueIds(cards, attemptedPuzzleIds, solvedPuzzleIds).length > 0;
+  const more = mode === "review" ? dueIds(cards, attemptedPuzzleIds, solvedPuzzleIds).length : SET;
   useEffect(() => { if (well) fx.win(); }, [well]);
   return (
     <Talk
@@ -144,7 +146,7 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
       <Standing change={puzzleRating - from} />
       <div className="evenly gap-2">
         <LinkButton href="/puzzles">Stop here</LinkButton>
-        {more ? <Button onClick={again}>Ten more</Button> : <LinkButton href="/puzzles?climb=1">Climb</LinkButton>}
+        {more ? <Button onClick={again}>{more >= SET ? "Ten" : more === 1 ? "One" : more} more</Button> : <LinkButton href="/puzzles?climb=1">Climb</LinkButton>}
       </div>
       <Moments />
     </Talk>

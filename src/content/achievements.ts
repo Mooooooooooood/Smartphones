@@ -11,8 +11,8 @@ export interface AchievementStats {
   solved: number;
   /** The longest run of days ever: a badge that was earned stays earned. */
   bestRun: number;
-  accGames: number;
-  accPct: number;
+  /** Puzzles that came out right at the first try. */
+  firstTries: number;
   academy: AcademyState;
 }
 
@@ -55,8 +55,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: "tactics-fan",
     name: "Tactics Fan",
     icon: "target",
-    description: "Get 8 out of 10 puzzles right at the first try, over at least 5.",
-    progress: (s) => ({ current: s.accGames >= 5 && s.accPct >= 0.8 ? 1 : 0, target: 1 }),
+    description: "Solve 25 puzzles at the first try.",
+    progress: (s) => ({ current: Math.min(s.firstTries, 25), target: 25 }),
   },
   {
     id: "weekly-warrior",
@@ -101,11 +101,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
 ];
 
-/** Resolve every achievement against the player's stats. */
-export function achievementViews(stats: AchievementStats): AchievementView[] {
+/** Resolve every achievement against the player's stats. One whose coins were taken stays, even if it took less then. */
+export function achievementViews(stats: AchievementStats, claimed: Record<string, true>): AchievementView[] {
   return ACHIEVEMENTS.map((a) => {
     const { current, target } = a.progress(stats);
-    const unlocked = current >= target;
+    const unlocked = current >= target || Boolean(claimed[`ach-${a.id}`]);
     return { ...a, current, target, unlocked, pct: target ? Math.min(1, current / target) : 0, coins: a.coinReward ?? 30 };
   });
 }
