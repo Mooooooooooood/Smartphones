@@ -533,6 +533,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
   const word = (w: string) => /^"(.*)"$/.exec(w)?.[1] ?? names[w];
   const see = (text: string) => page.getByText(text, { exact: true }).or(page.getByRole("img", { name: text, exact: true })).first().waitFor({ timeout: 30_000 });
   const tap = (square: string) => page.getByRole("button", { name: new RegExp(`^${square},`) }).first().click();
+  const turn = page.getByText(/^(Your move|You are in check)$/); // Pip opens with a check now and then
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/ \/\/ .*$/, ""), loop = /^for \((\w+), (\w+)\) in \[(.*)\] \{(?: (.*) \})?$/.exec(line);
     if (loop) {
@@ -550,11 +551,12 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
     else if (name === "app.launch") await page.goto(server.url);
     else if (name === "lessonOne" || name === "firstPuzzle") await walk(page, linesOf(name), { way: one ? word(one.replace("by: ", "")) : "Climb" });
     else if (name === "giveUp") { await resign(page); await button(page, "Continue"); }
+    else if (name === "myTurn") await turn.first().waitFor();
     else if (name === "move") {
-      await see("Your move");
+      await turn.first().waitFor();
       for (const square of [one, two]) await tap(word(square));
       const bea = page.getByRole("button", { name: "Play on" });
-      if (await bea.or(page.getByText("Your move", { exact: true })).first().waitFor().then(() => bea.isVisible())) await bea.click();
+      if (await bea.or(turn).first().waitFor().then(() => bea.isVisible())) await bea.click();
     } else if (/^let \w+ = page\./.test(line) && labels.length) await page.getByRole(/page\.(link|button)s/.exec(line)![1] as "link", { name: new RegExp(labels.join("|")) }).first().waitFor({ timeout: 60_000 });
     else if (/staticTexts\["/.test(line)) await see(/staticTexts\["([^"]+)"\]/.exec(line)![1]);
     else if (!/^$|^\/\/|^(picture|turned|keep|wait|XCTAssertTrue|XCUIDevice\S+|app\.\w+)\(|^(let (answer|sheet|came) =|answer\.|URLSession|if !came )/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);

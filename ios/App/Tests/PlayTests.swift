@@ -43,14 +43,14 @@ final class PlayTests: XCTestCase {
         picture("play")
         press("Play Pip", .button)
         for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] { move(from, to) }
-        wait("Your move")
+        myTurn()
         picture("match")
         turned("match")
 
         // Called away for a moment: the match is still there.
         XCUIDevice.shared.press(.home)
         app.activate()
-        wait("Your move")
+        myTurn()
 
         giveUp()
         picture("result")
@@ -86,12 +86,12 @@ final class PlayTests: XCTestCase {
         press("Play", .link)
         press("Play Pip", .button)
         for (from, to) in [("e2", "e4"), ("g1", "f3")] { move(from, to) }
-        wait("Your move")
+        myTurn()
 
         app.terminate()
         app.launch()
         press("Play", .link)
-        wait("Your move")
+        myTurn()
         picture("offline-match-again")
         giveUp()
 
@@ -124,7 +124,7 @@ final class PlayTests: XCTestCase {
             look(tab.lowercased())
         }
         press("Play Pip", .button)
-        wait("Your move")
+        myTurn()
         look("match")
     }
 
@@ -149,8 +149,14 @@ final class PlayTests: XCTestCase {
         wait("Solved")
     }
 
+    /// Pip opens with a check now and then.
+    private func myTurn(line: UInt = #line) {
+        let found = page.descendants(matching: .any).matching(NSPredicate(format: "label == 'Your move' OR label == 'You are in check'")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "Pip never answered", line: line)
+    }
+
     private func move(_ from: String, _ to: String) {
-        wait("Your move")
+        myTurn()
         tap(from)
         tap(to)
         let playOn = page.buttons["Play on"] // Bea holds the answer back when the move gives something away
@@ -183,14 +189,17 @@ final class PlayTests: XCTestCase {
         let how = begins ? "BEGINSWITH" : ends ? "ENDSWITH" : "=="
         let thing = page.descendants(matching: kind).matching(NSPredicate(format: "label \(how) %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
-        if kind == .link, tabs.contains(name) { finger(thing) } else { thing.tap() }
+        if tabs.contains(name) { return finger(thing) }
+        guard thing.frame.midY > app.frame.maxY else { return thing.tap() }
+        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { app.swipeUp() } // Export lies at the end of a long sheet
+        finger(thing)
     }
 
     /// The five below every page. On a page that is scrolled, XCTest finds no place to tap on them, so this taps where a finger would.
     private let tabs: Set = ["Home", "Academy", "Puzzles", "Play", "Profile"]
     private func finger(_ thing: XCUIElement) {
-        let at = thing.frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: at.midX, dy: at.midY)).tap()
+        let at = thing.frame, window = app.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: at.midX - window.minX, dy: at.midY - window.minY)).tap()
     }
 
     /// A square says its name first: "e2, white pawn".
