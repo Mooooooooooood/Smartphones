@@ -1,11 +1,12 @@
 /**
- * What a player goes through with the game over several days: a missed puzzle that comes back, a camp that grows into a
- * house, a trial that opens the next world, an opening learned, a whole match with help. Each in a browser of its own,
- * with the calendar moved on, and every promise on the screen compared with what is stored.
+ * What a player goes through with the game over several days: the first minutes, a missed puzzle that comes back, a camp
+ * that grows into a house, a trial that opens the next world, an opening learned, a whole match with help, a match and a
+ * lesson that are closed in the middle. Each in a browser of its own, with the calendar moved on, and every promise on
+ * the screen compared with what is stored.
  *
  *   npm run build:static && npm run check:journey
  */
-import type { Page } from "playwright";
+import type { BrowserContextOptions, Page } from "playwright";
 import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
 import { WORLDS } from "@/content/academy/worlds";
 import type { Puzzle } from "@/content/puzzles";
@@ -16,7 +17,7 @@ import { trial, TRIAL } from "@/domain/training/practice";
 import { SKILL, type ReviewCard } from "@/domain/training/srs";
 import { launch, serveOut, stored } from "./browser.mts";
 import { Chess } from "chess.js";
-import { book, die, done, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, solve, solveTask, startMatch, wrongTry, type State } from "./uiStates.mts";
+import { book, die, giveAway, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, resign, solve, solveTask, startMatch, wrongTry, type State } from "./uiStates.mts";
 
 let passed = 0, failed = 0;
 function check(what: string, ok: boolean, seen: unknown = "") {
@@ -27,8 +28,8 @@ function check(what: string, ok: boolean, seen: unknown = "") {
 
 const server = await serveOut();
 const browser = await launch();
-async function journey(name: string, state: Omit<State, "name">, run: (page: Page) => Promise<void>) {
-  const page = await newPage(browser, { name, ...state }, {});
+async function journey(name: string, state: Omit<State, "name">, run: (page: Page) => Promise<void>, options: BrowserContextOptions = {}) {
+  const page = await newPage(browser, { name, ...state }, options);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   try {
@@ -55,6 +56,101 @@ async function wakeUp(page: Page, day: string, path = "/") {
   await page.locator("main .waiting").waitFor({ state: "detached" });
 }
 const midnight = (day: string) => new Date(`${day}T00:00:00`).getTime();
+
+/* ---------- the first minutes ---------- */
+
+/** Counts in the page what a newcomer reads and does: every line that ever stood there, even those for VoiceOver alone, taps, and moves of two taps. */
+const stopwatch = () => {
+  const said = new Set<string>(), did = { taps: 0, moves: 0, scrolled: 0 };
+  const read = () => { for (const el of document.querySelectorAll<HTMLElement>("main, dialog[open]")) for (const line of el.innerText.split("\n")) if (/[a-z]/i.test(line)) said.add(line.trim()); };
+  addEventListener("DOMContentLoaded", () => new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["open"] }));
+  addEventListener("click", (e) => { if ((e.target as Element).closest("[data-square]")) did.moves += 0.5; else did.taps++; }, true);
+  addEventListener("scroll", () => { did.scrolled = Math.max(did.scrolled, scrollY); });
+  Object.assign(window, { counted: () => ({ ...did, words: [...said].join(" ").split(/\s+/).length }) });
+};
+async function firstMinutes(page: Page, width: number) {
+  await page.addInitScript(stopwatch);
+  await page.reload();
+  const from = Date.now();
+  await page.getByRole("textbox", { name: "Hero name" }).fill("Nadia");
+  await button(page, "Start my first lesson");
+  await playLesson(page, "how-pieces-move");
+  await page.getByRole("heading", { name: "Camp built" }).waitFor();
+  await page.getByRole("link", { name: "Your first puzzle" }).click();
+  const [first] = climbSet(book.puzzles, DEFAULT_PUZZLE_RATING, {});
+  await solve(page, first.line);
+  await page.getByText("Solved", { exact: true }).waitFor();
+  const screen = (Date.now() - from) / 1000;
+  const { words, taps, moves, scrolled } = await page.evaluate(() => (window as unknown as { counted: () => { words: number; taps: number; moves: number; scrolled: number } }).counted());
+  const seconds = Math.round((words / 200) * 60 + taps + moves * 3 + 3 + screen);
+  console.log(`      ${width} px: ${words} words, ${taps} taps, ${moves} moves, ${Math.round(screen)} s of the page's own; about ${seconds} s in all`);
+  check(`${width} px: from the first start to a solved puzzle in under three minutes (200 words a minute, 1 s a tap, 3 s a move or a name)`, words > 60 && moves >= 7 && seconds < 180, { words, taps, moves, seconds });
+  // On a screen as low as 568 px the last button lies half below the edge, so there one has to scroll.
+  if (width > 320) check(`${width} px: the next button was always in view`, !scrolled, scrolled);
+}
+
+/** Closing the app and opening it again, in the middle of a lesson. */
+async function halfALesson(page: Page) {
+  const [lesson, second] = lessonsForTier(0);
+  const step = (n: number, of = lesson) => page.getByRole("img", { name: `Step ${n} of ${of.steps.length}` });
+  await playLesson(page, lesson.id, 3);
+  await step(4).waitFor();
+  await page.reload();
+  await step(4).waitFor();
+  check("a lesson that was closed goes on at its step", (await step(1).count()) === 0, await says(page));
+  await playLesson(page, lesson.id, Infinity, 3);
+  await page.getByRole("heading", { name: "Camp built" }).waitFor();
+  const { me, tables } = await saved(page);
+  check("and pays once", me.xp === lesson.xpReward && tables.lessonProgress.length === 1, me);
+  await page.goto(`${server.url}/academy/${second.id}/`);
+  await step(1, second).waitFor();
+  await page.goto(`${server.url}/academy/${lesson.id}/`);
+  await page.getByRole("heading", { name: "Camp" }).waitFor();
+  check("the finished one shows its place again, not its last step", (await page.locator(".lamps").count()) === 0);
+}
+
+/** The same in the middle of a match: on the player's turn, on the rival's, and while the coach speaks. */
+async function halfAMatch(page: Page) {
+  const pieces = () => page.locator(".board [data-piece]").evaluateAll((all) => all.map((el) => `${(el as HTMLElement).dataset.at}${(el as HTMLElement).dataset.piece}`).sort().join());
+  const mine = () => page.locator(".board:has([data-grab])").waitFor();
+  const reopened = async () => { await page.goto(server.url); await page.goto(`${server.url}/play/`); await page.locator(".board").waitFor(); };
+  const count = async () => ((await pieces()).match(/,/g)?.length ?? -1) + 1;
+  await page.getByRole("radio", { name: /^Black/ }).click();
+  await page.getByRole("radio", { name: /^Bramble/ }).click();
+  await button(page, /^Play /);
+  await mine();
+  const before = await pieces();
+  await reopened();
+  await mine();
+  check("a match that was closed goes on: same position, same rival, same colour", (await pieces()) === before && (await page.getByRole("heading", { name: "Bramble" }).count()) === 1 && /Your move/.test(await says(page)), await says(page));
+  await play(page, "e7e5");
+  await reopened();
+  await mine();
+  const answered = await pieces();
+  check("closed while the rival was thinking: it answers after all", answered !== before && /e5/.test(answered), answered);
+  await button(page, "Leave the match");
+  await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
+  await page.goto(`${server.url}/play/`);
+  await startMatch(page);
+  check("a match that was left is over", (await count()) === 32, await pieces());
+  await giveAway(page);
+  await reopened();
+  await page.getByRole("button", { name: "Take it back" }).waitFor();
+  const slipped = await pieces();
+  await button(page, "Take it back");
+  check("closed while Bea was speaking: she says it again, and the move can be taken back", (await pieces()) !== slipped, slipped);
+  await reopened();
+  await mine();
+  await button(page, "Hint");
+  await page.getByRole("button", { name: "Thanks" }).waitFor();
+  check("help that was asked for once is still counted afterwards", (await page.getByRole("dialog", { name: "Play with help?" }).count()) === 0);
+  await resign(page);
+  await button(page, "Continue");
+  await page.getByRole("link", { name: "Look through the game" }).waitFor();
+  await page.goto(`${server.url}/play/`);
+  await page.getByRole("button", { name: /^Play / }).waitFor();
+  check("a finished match is stored once, and the next visit starts a new one", (await saved(page)).tables.matches.length === 1 && !(await page.locator(".board").count()), (await saved(page)).tables.matches);
+}
 
 /* ---------- a set of ten, and what was missed in it ---------- */
 
@@ -245,9 +341,13 @@ const started = Date.now();
 await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
   journey("a building", { path: "/academy/" }, building),
-  journey("the trial", { path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(lessonsForTier(0).map((l) => l.id)) } }, examination),
+  // By somebody who knows the rules and has not done a single lesson.
+  journey("the trial", { path: "/academy/" }, async (page) => { await page.getByRole("link", { name: /^Vera's trial/ }).click(); await examination(page); }),
   journey("an opening", { path: `/openings/${oneLine.id}/` }, opening),
   journey("a match", { path: "/play/" }, match),
+  ...[[390, 844], [320, 568]].map(([width, height]) => journey(`the first minutes at ${width} px`, { path: "/", firstLaunch: true }, (page) => firstMinutes(page, width), { viewport: { width, height } })),
+  journey("half a lesson", { path: `/academy/${lessonsForTier(0)[0].id}/` }, halfALesson),
+  journey("half a match", { path: "/play/" }, halfAMatch),
 ]);
 await browser.close();
 server.close();

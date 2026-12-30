@@ -5,7 +5,7 @@ import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
 import { HANDMADE, loadPuzzles, type Puzzle } from "@/content/puzzles";
 import { OPENINGS, type Opening } from "@/content/openings";
 import { PIECE_NAMES } from "@/domain/chess/men";
-import { whyNot } from "@/domain/puzzles/explain";
+import { warning, whyNot } from "@/domain/puzzles/explain";
 import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
 import { drill, NEEDS, type Kit } from "@/domain/academy/drills";
 import { knows, learn, solve as workOut, strongest } from "@/domain/academy/endgames";
@@ -92,12 +92,15 @@ export async function startMatch(page: Page, name = "Pip the Pawn") {
   await button(page, /^Play /);
   await page.locator('[data-square="e2"]').waitFor();
 }
-/** White's queen walks into a piece: on h5 if Pip's knight looks there, else on h7, which a rook protects. */
+/** White moves until something can be given away, whatever the rival has answered, and then gives it away. */
 export async function giveAway(page: Page) {
-  for (const uci of ["e2e4", "d1h5", "h5h7"]) {
+  for (const quiet of ["e2e4", "d1h5", "h5f3", "f3a3", "a3f3"]) {
     await page.locator(".board:has([data-grab])").waitFor();
-    await play(page, uci);
-    if (await page.getByRole("button", { name: "Take it back" }).waitFor({ timeout: 1500 }).then(() => true, () => false)) return;
+    const men = Object.fromEntries(await page.locator(".board [data-piece]").evaluateAll((all) => (all as HTMLElement[]).map(({ dataset: { at, piece } }) => [at!, piece![0] === "w" ? piece![1] : piece![1].toLowerCase()])));
+    const fen = `${[8, 7, 6, 5, 4, 3, 2, 1].map((row) => [..."abcdefgh"].map((file) => men[file + row] ?? "1").join("").replace(/1+/g, (x) => String(x.length))).join("/")} w - - 0 1`;
+    const slip = new Chess(fen).moves({ verbose: true }).find((m) => m.piece === "q" && warning(fen, m.lan))?.lan;
+    await play(page, slip ?? quiet);
+    if (slip) return page.getByRole("button", { name: "Take it back" }).waitFor();
   }
 }
 export async function resign(page: Page) {
@@ -152,8 +155,8 @@ export async function missTask(page: Page, task: Task, answered?: boolean) {
   const wrong = new Chess(task.fen, { skipValidation: true }).moves({ verbose: true }).filter((m) => !m.promotion).map((m) => ({ uci: m.lan, ...answer(task, begin(task), m.lan) })).find((v) => !v.right && (answered === undefined || Boolean(v.then) === answered))!;
   await play(page, wrong.uci);
 }
-export async function playLesson(page: Page, id: string, stopBefore = Infinity) {
-  for (const step of lessonById(id)!.steps.slice(0, stopBefore)) {
+export async function playLesson(page: Page, id: string, stopBefore = Infinity, from = 0) {
+  for (const step of lessonById(id)!.steps.slice(from, stopBefore)) {
     if (step.kind !== "talk" && step.kind !== "demo") await solveTask(page, step);
     await button(page, /^Continue/);
   }

@@ -57,7 +57,7 @@ export default function Rivals() {
           <Segments label="Your colour" value={side} onChange={setSide} options={[{ value: "w", label: <>{man("w")}White</> }, { value: "b", label: <>{man("b")}Black</> }, { value: "random", label: "Either" }]} />
         </div>
         <Button tone="gold" className="mt-2 w-[calc(100%-2*var(--px))] !min-h-16" onClick={() => { fx.move(); startMatch(rival.id, side); }}>Play {nameOf(rival.id)}</Button>
-        <Button small className="mt-2 w-[calc(100%-2*var(--px))]" onClick={startPractice}>Practice board: move both sides yourself</Button>
+        <Button small className="mt-2 w-[calc(100%-2*var(--px))]" onClick={() => void startPractice()}>Practice board: move both sides yourself</Button>
       </div>
     </div>
   );

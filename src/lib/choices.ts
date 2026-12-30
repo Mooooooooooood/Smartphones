@@ -28,6 +28,10 @@ function choice(key: string, first: string) {
   };
 }
 
+const LESSON_KEY = "rang-lesson-at";
+/** "lesson:step" of the lesson that is under way. */
+export const lessonAt = choice(LESSON_KEY, "");
+
 const COACH_KEY = "rang-coach";
 /** "off": no warnings in a match. */
 export const coach = choice(COACH_KEY, "on");

@@ -19,8 +19,9 @@ import Moments from "./Moments";
 const LEFT = ["", "One quest left today.", "Two quests left today.", "Three small quests today."];
 
 export default function Home() {
-  const { xp, streak, completed, bossCleared, cards, daily: stored, claimDailyBonus } = useProfileStore();
-  const puzzleOfTheDay = !useDailyPuzzleDone();
+  const { xp, streak, completed, bossCleared, cards, attemptedPuzzleIds, daily: stored, claimDailyBonus } = useProfileStore();
+  // The very first puzzles are the easiest ones, not the one of the day.
+  const puzzleOfTheDay = !useDailyPuzzleDone() && Object.keys(attemptedPuzzleIds).length > 0;
   const { form, color } = useHero();
   const [opened, setOpened] = useState(false);
   useEffect(() => { void useProfileStore.getState().hydrate(); }, []);

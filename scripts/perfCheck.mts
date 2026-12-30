@@ -93,9 +93,9 @@ try {
   await page.waitForTimeout(500);
   const saved = () => page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => resolve(open.result); });
-    const row = await new Promise<{ value: string }>((resolve) => { const get = db.transaction("kv").objectStore("kv").get("activeGamePgn"); get.onsuccess = () => resolve(get.result); });
+    const row = await new Promise<{ value: { pgn: string } }>((resolve) => { const get = db.transaction("kv").objectStore("kv").get("activeMatch"); get.onsuccess = () => resolve(get.result); });
     db.close();
-    return row.value;
+    return row.value.pgn;
   });
   console.log(`${strongest.name}, reply and longest block of the screen per move`);
   const replies: number[] = [], blocks: number[] = [];

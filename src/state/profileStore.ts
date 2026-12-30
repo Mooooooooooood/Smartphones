@@ -308,6 +308,8 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
     recordMatch: inTurn(async (m) => {
       const s = get();
+      // A match that ends in two tabs, or was closed in the moment of its end, counts once.
+      if (s.matches.some((row) => row.startedAt === m.startedAt && row.pgn === m.pgn)) return { xpAwarded: 0, ratingBefore: s.playRating, ratingAfter: s.playRating };
       const score = m.outcome === "win" ? 1 : m.outcome === "draw" ? 0.5 : 0;
       const xpAwarded =
         m.outcome === "win"

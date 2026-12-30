@@ -4,7 +4,7 @@ import type { Color, PieceSymbol, Square } from "chess.js";
 import { createGame, snapshot, tryMove } from "@/domain/chess/engine";
 import { createEngine } from "@/domain/chess/engineClient";
 import type { GameSnapshot } from "@/domain/chess/types";
-import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
+import { loadActiveGame, loadActiveMatch, saveActiveGame, saveActiveMatch } from "@/data/gameRepository";
 import { opponentById } from "@/content/opponents";
 import type { Reason } from "@/domain/puzzles/explain";
 import { resolveSide, type SideChoice } from "@/domain/chess/side";
@@ -55,10 +55,11 @@ interface GameState {
   undo: () => void;
   /** Let the rival answer in spite of the warning. */
   playOn: () => void;
+  /** Brings back a match that was closed before its end. */
   hydrate: () => Promise<void>;
 
   startMatch: (opponentId: string, side?: SideChoice) => void;
-  startPractice: () => void;
+  startPractice: () => Promise<void>;
   exitMatch: () => void;
   resignMatch: () => void;
 }
@@ -71,6 +72,12 @@ const engine = createEngine();
 export const useGameStore = create<GameState>((set, get) => {
   /** What the coach has said already: a move played again, or a danger the player lives with. */
   let silent = "";
+
+  /** Keeps the position, and in a match all that is needed to go on another day. */
+  function remember() {
+    const { mode, snap: { pgn }, opponentId, userColor, helped, matchStartTime } = get();
+    void (mode === "bot" ? saveActiveMatch({ pgn, opponentId: opponentId!, userColor, helped, startedAt: matchStartTime! }) : saveActiveGame(pgn));
+  }
 
   function botColor(): Color {
     return get().userColor === "w" ? "b" : "w";
@@ -139,6 +146,7 @@ export const useGameStore = create<GameState>((set, get) => {
       startedAt: s.matchStartTime ?? Date.now(),
       finishedAt: Date.now(),
     });
+    if (get().matchStartTime === s.matchStartTime) void saveActiveMatch(null); // only now: its result is stored
     set({
       result: {
         outcome,
@@ -176,7 +184,7 @@ export const useGameStore = create<GameState>((set, get) => {
     tryMove(game, mv.from, mv.to, mv.promotion);
     const snap = snapshot(game);
     set({ snap, botThinking: false, hint: null });
-    void saveActiveGame(snap.pgn);
+    remember();
     if (game.isGameOver()) void finalizeMatch();
   }
 
@@ -186,7 +194,7 @@ export const useGameStore = create<GameState>((set, get) => {
     const { game, mode, opponentId } = get();
     const snap = snapshot(game);
     set({ snap, hint: null, hintThinking: false });
-    void saveActiveGame(snap.pgn);
+    remember();
     if (mode !== "bot") return;
     const { from, to, promotion = "" } = snap.history.at(-1)!;
     const uci = from + to + promotion;
@@ -197,6 +205,16 @@ export const useGameStore = create<GameState>((set, get) => {
       if (warning && warning.reply !== silent) return set({ botThinking: false, warning });
     }
     void scheduleBot();
+  }
+
+  /** Goes on where a match was closed: the rival owes a move, Bea a word, or the end its result. */
+  function resume() {
+    const { game, userColor } = get();
+    const mine = game.turn() !== userColor && game.undo();
+    if (!mine) return void scheduleBot();
+    const before = game.fen();
+    game.move(mine);
+    void afterUserMove(before);
   }
 
   function freshMatchState() {
@@ -244,14 +262,13 @@ export const useGameStore = create<GameState>((set, get) => {
         helped: get().helped + 1,
         hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square } : null,
       });
+      remember();
     },
 
     reset: () => {
       engine.stop();
-      const game = createGame();
-      const snap = snapshot(game);
-      set({ game, snap, botThinking: false, hint: null, hintThinking: false });
-      void saveActiveGame(snap.pgn);
+      set({ ...freshMatchState(), botThinking: false, hint: null, hintThinking: false });
+      remember();
     },
 
     undo: () => {
@@ -265,9 +282,8 @@ export const useGameStore = create<GameState>((set, get) => {
       if (!undone) return;
       engine.stop();
       silent = warning ? undone.lan : "";
-      const snap = snapshot(game);
-      set({ snap, hint: null, hintThinking: false, warning: null, helped: helped + 1 });
-      void saveActiveGame(snap.pgn);
+      set({ snap: snapshot(game), hint: null, hintThinking: false, warning: null, helped: helped + 1 });
+      remember();
     },
 
     playOn: () => {
@@ -280,13 +296,12 @@ export const useGameStore = create<GameState>((set, get) => {
 
     hydrate: async () => {
       if (get().hydrated) return;
-      const pgn = await loadActiveGame();
-      if (pgn) {
-        const game = createGame(pgn);
-        set({ game, snap: snapshot(game), hydrated: true });
-      } else {
-        set({ hydrated: true });
-      }
+      const match = await loadActiveMatch();
+      if (get().hydrated) return;
+      if (!match) return set({ hydrated: true });
+      const game = createGame(match.pgn);
+      set({ hydrated: true, game, snap: snapshot(game), mode: "bot", opponentId: match.opponentId, userColor: match.userColor, helped: match.helped, matchStartTime: match.startedAt });
+      resume();
     },
 
     startMatch: (opponentId, side = "w") => {
@@ -307,20 +322,22 @@ export const useGameStore = create<GameState>((set, get) => {
         matchStartTime: Date.now(),
         matchSaved: false,
       });
-      void saveActiveGame(get().snap.pgn);
+      remember();
       // If the user is Black, the bot (White) opens with the first move. Otherwise wake the engine
       // while the player looks at the board, so its start doesn't land on their first move.
       if (userColor === "b") void scheduleBot();
       else void engine.run("hint", get().game.fen(), { maxDepth: 1 });
     },
 
-    startPractice: () => {
+    startPractice: async () => {
       engine.stop();
-      set({ mode: "practice", opponentId: null, botThinking: false, result: null, hint: null, hintThinking: false });
+      const game = createGame(await loadActiveGame());
+      set({ game, snap: snapshot(game), mode: "practice", opponentId: null, botThinking: false, result: null, hint: null, hintThinking: false });
     },
 
     exitMatch: () => {
       engine.close();
+      if (get().mode === "bot") void saveActiveMatch(null);
       set({ mode: "idle", botThinking: false, hint: null, hintThinking: false, warning: null });
     },
 

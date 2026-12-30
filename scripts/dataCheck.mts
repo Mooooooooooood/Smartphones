@@ -234,12 +234,12 @@ const DEVICE: Record<string, string> = {
 const PERSONAL: Record<string, string> = {
   "rang-onboarded": "1", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": todayKey(), "rang-daily-puzzle": "2026-12-01",
   "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }),
-  "rang-player-name": "Noor", "rang-player-piece": "knight", "rang-player-side": "black", "rang-player-color": "green", "rang-player-title": "strategist", "rang-coach": "off",
+  "rang-player-name": "Noor", "rang-player-piece": "knight", "rang-player-side": "black", "rang-player-color": "green", "rang-player-title": "strategist", "rang-coach": "off", "rang-lesson-at": "captures:2",
   "rang-board-skin": "gold", "rang-piece-set": "frost", "rang-openings-learned": JSON.stringify({ italian: true }), "rang-openings-srs": JSON.stringify({ italian: { id: "italian", box: 2, dueAt: 4e12 } }),
 };
 const ALL_TABLES = {
   ...RICH,
-  kv: [{ key: "activeGamePgn", value: "1. e4 e5" }],
+  kv: [{ key: "activeGamePgn", value: "1. e4 e5" }, { key: "activeMatch", value: { pgn: "1. d4 d5", opponentId: "pip", userColor: "w", helped: 1, startedAt: 5 } }],
   dailyTraining: [{ date: "2026-12-01", academyTaskDone: true, puzzleTaskDone: true, playTaskDone: true, bonusClaimed: true, completedAt: 5, updatedAt: 5 }],
   rewardClaims: [{ id: "tier0-mid", xpAwarded: 60, claimedAt: 5 }],
   reviewState: [{ id: "b03", box: 1, dueAt: 9 }],

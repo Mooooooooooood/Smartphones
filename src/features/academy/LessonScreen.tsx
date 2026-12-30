@@ -8,6 +8,7 @@ import { lessonStatus, nextRecommended } from "@/domain/academy/progression";
 import { boardOf } from "@/domain/chess/men";
 import { play } from "@/domain/puzzles/explain";
 import { SKILL, stageOf } from "@/domain/training/srs";
+import { lessonAt } from "@/lib/choices";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { Character } from "@/components/ui/art";
 import { StageBar } from "@/components/ui/bars";
@@ -26,7 +27,9 @@ export default function LessonScreen({ lessonId }: { lessonId: string }) {
   const lesson = lessonById(lessonId);
   const kit = useKit(lesson ? [lesson.id] : []);
   const [part, setPart] = useState<"steps" | "game" | "place" | null>(null);
-  const [at, setAt] = useState(0);
+  const [begun, reached] = lessonAt.useValue().split(":");
+  const at = begun === lessonId && lesson?.steps[Number(reached)] ? Number(reached) : 0;
+  const setAt = (n: number) => lessonAt.set(`${lessonId}:${n}`);
   const [news, setNews] = useState<News | null>(null);
   useEffect(() => {
     if (at) readFromTop();
@@ -50,6 +53,7 @@ export default function LessonScreen({ lessonId }: { lessonId: string }) {
   const step = lesson.steps[at];
   const next = () => {
     if (at + 1 < lesson.steps.length) return setAt(at + 1);
+    lessonAt.set("");
     setNews(completed[lesson.id] ? null : { what: "camp", before: 0 });
     setPart("place");
     void completeLesson(lesson.id, lesson.xpReward);

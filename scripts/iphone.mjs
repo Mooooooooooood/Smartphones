@@ -102,11 +102,12 @@ function play(test, id, dir) {
   return good;
 }
 
-/** The Simulator sometimes gives the test program no answer for minutes. That says nothing about the app, so the test may start again, once, and the log says so. */
+/** Sometimes Xcode doesn't find the new device yet, or gets no answer from it for minutes. That says nothing about the app, so the test may start again, once, and the log says so. */
 function playOrRepeat(test, id, dir) {
   if (play(test, id, dir)) return true;
-  if (!existsSync(`${dir}/${test}.txt`) || !/Timed out while evaluating UI query|exceeded execution time allowance/.test(readFileSync(`${dir}/${test}.txt`, "utf8"))) return false;
-  console.log(`REPEATED: during ${test} the Simulator stopped answering. Once more from the start, with the app freshly installed.`);
+  if (!existsSync(`${dir}/${test}.txt`) || !/Unable to find a device matching|Timed out while evaluating UI query|exceeded execution time allowance/.test(readFileSync(`${dir}/${test}.txt`, "utf8"))) return false;
+  console.log(`REPEATED: during ${test} the Simulator gave no answer. Once more from the start, with the app freshly installed.`);
+  wait(20_000);
   for (const f of [`${test}.txt`, `${test}.xcresult`]) if (existsSync(`${dir}/${f}`)) renameSync(`${dir}/${f}`, `${dir}/stalled-${f}`);
   spawnSync("xcrun", ["simctl", "uninstall", id, APP]);
   return play(test, id, dir);

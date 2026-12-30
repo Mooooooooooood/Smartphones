@@ -246,7 +246,7 @@ async function newRelease(browser: Browser) {
   })();
   const outcome = await match.catch((e) => String(e).split("\n").slice(0, 4).join(" "));
   check("new release: the tab with the old one still finds its board and engine, and a match can be played", outcome === "played", outcome);
-  await first.goto("/play/");
+  await first.goto("/"); // not to the rivals: there the match goes on
   await first.getByRole("navigation").getByRole("link", { name: "Academy" }).click();
   await first.locator('a[href^="/academy/"]').first().waitFor();
   check("new release: that tab moves on to it with the next page", (await release(first)) === "two");

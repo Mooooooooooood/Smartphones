@@ -29,7 +29,7 @@ export function outlook(stage: number, card: ReviewCard | undefined): string {
 
 /** A finished lesson: the building it has become, and the way on. */
 export default function Place({ lesson, news, onPlay, onAgain }: { lesson: Lesson; news: News | null; onPlay: () => void; onAgain: () => void }) {
-  const { completed, bossCleared, cards } = useProfileStore();
+  const { completed, bossCleared, cards, attemptedPuzzleIds } = useProfileStore();
   const hero = useHero();
   const card = cards[SKILL + lesson.id];
   const stage = stageOf(true, card);
@@ -39,6 +39,7 @@ export default function Place({ lesson, news, onPlay, onAgain }: { lesson: Lesso
   useEffect(() => { if (grown) fx.win(); }, [grown]);
   const again = news?.what === "rest";
   const play = !card || dark || again;
+  const first = news?.what === "camp" && !Object.keys(attemptedPuzzleIds).length;
   return (
     <Talk
       bar={<StageBar exit="/academy" exitLabel="Leave the lesson"><h1>{lesson.title}</h1></StageBar>}
@@ -56,7 +57,8 @@ export default function Place({ lesson, news, onPlay, onAgain }: { lesson: Lesso
         {news?.what === "camp" ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{lesson.xpReward} XP</span><Count icon="coin" size={16} what="+10 coins">+10</Count></p> : null}
       </section>
       <div className="grid gap-2">
-        {play ? <Button tone="gold" onClick={onPlay}>{again ? "Once more" : "Play the game"}</Button>
+        {first ? <><LinkButton tone="gold" href="/puzzles?climb=1">Your first puzzle</LinkButton><Button onClick={onPlay}>Play the game</Button></>
+          : play ? <Button tone="gold" onClick={onPlay}>{again ? "Once more" : "Play the game"}</Button>
           : <LinkButton tone="gold" href={next.href} className="flex-col !gap-0">Continue<small className="text-s font-s">{next.cta}</small></LinkButton>}
         <div className="evenly gap-2">
           <LinkButton small href="/academy">Map</LinkButton>
