@@ -67,6 +67,26 @@ export async function seed(page: Page, tables: Record<string, object[]>) {
   }, tables);
 }
 
+export interface Stored { version: number; tables: Record<string, Record<string, unknown>[]>; local: Record<string, string> }
+/** Everything the browser keeps for the player. */
+export const stored = (page: Page): Promise<Stored> =>
+  page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("tabiya");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tables: Record<string, Record<string, unknown>[]> = {};
+    for (const name of db.objectStoreNames)
+      tables[name] = await new Promise((resolve) => {
+        const all = db.transaction(name).objectStore(name).getAll();
+        all.onsuccess = () => resolve(all.result);
+      });
+    const version = db.version;
+    db.close();
+    return { version, tables, local: { ...localStorage } };
+  });
+
 /** Init script: the page finds what Apple's web view and Capacitor put into it in the iPhone app. Vibrations go to `felt.buzz`, if a check keeps one. */
 export function inTheApp() {
   Object.assign(window, {

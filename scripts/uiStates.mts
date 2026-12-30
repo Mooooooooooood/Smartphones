@@ -39,7 +39,7 @@ const done = (ids: string[]) => ids.map((lessonId) => ({ lessonId, status: "comp
 const [tier0, tier1] = [0, 1].map((t) => lessonsForTier(t).map((l) => l.id));
 const boss = { bossId: BOSSES[0].id, tier: 0, passed: true, score: 9, total: 10, xpAwarded: 150, completedAt: 1 };
 /** The card of a learned skill, due in so many days. */
-const skill = (lesson: string, box: number, days: number, best?: number) => ({ id: SKILL + lesson, box, dueAt: new Date(`${DAY}T00:00:00`).getTime() + days * 86_400_000, ...(best ? { best } : {}) });
+export const skill = (lesson: string, box: number, days: number, best?: number) => ({ id: SKILL + lesson, box, dueAt: new Date(`${DAY}T00:00:00`).getTime() + days * 86_400_000, ...(best ? { best } : {}) });
 const GAME = ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#"];
 const match = (id: number, opponentId: string, opponentName: string, result: string) => ({
   id, opponentId, opponentName, result, reason: "checkmate", userColor: "w", moves: 4, pgn: "", sans: GAME,
@@ -102,24 +102,26 @@ export async function resign(page: Page) {
   await button(page, "Resign");
   await page.getByRole("dialog").getByRole("button", { name: "Resign" }).click();
 }
-/** The replies in the trainer come by themselves; a new opening is played along the lights first and then from memory. */
-export async function finishOpening(page: Page, opening: Opening) {
-  const line = opening.lines[0];
-  for (const end of ["That is the line", "Line complete"]) {
-    const game = new Chess();
-    for (const [i, { san }] of line.entries()) {
-      const move = game.move(san);
-      if ((move.color === "w") === (opening.side === "white")) await play(page, move.from + move.to);
-      await (i + 1 < line.length ? page.locator(`.board[aria-label*="move ${i + 1}."]`) : page.getByText(end, { exact: true })).waitFor();
-    }
-    if (end === "That is the line") await button(page, "Now from memory");
+/** Our side of an opening without branches; the replies come by themselves. */
+export async function playLine(page: Page, { lines: [line], side }: Opening, end: string) {
+  const game = new Chess();
+  for (const [i, { san }] of line.entries()) {
+    const move = game.move(san);
+    if ((move.color === "w") === (side === "white")) await play(page, move.from + move.to);
+    await (i + 1 < line.length ? page.locator(`.board[aria-label*="move ${i + 1}."]`) : page.getByText(end, { exact: true })).waitFor();
   }
+}
+/** A new opening is played along the lights first and then from memory. */
+export async function finishOpening(page: Page, opening: Opening) {
+  await playLine(page, opening, "That is the line");
+  await button(page, "Now from memory");
+  await playLine(page, opening, "Line complete");
 }
 
 /* ---------- questions on a board ---------- */
 
 /** A loaded die: whatever takes up `Math.random` in the page starts this same sequence, so a check rolls the same tasks. */
-const die = () => { let s = 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
+export const die = () => { let s = 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
 /** Makes the tasks that a page makes, in the same order. */
 export function maker(how: Partial<Kit> = {}): (lesson: string) => Task {
   const kit: Kit = { random: die(), book, rating: DEFAULT_PUZZLE_RATING, ...how };
@@ -187,7 +189,7 @@ const daily = dailyPuzzle(book, DAY);
 const slip = book.puzzles.find((p) => wrongTry(p, true) && wrongTry(p, false))!;
 /** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */
 const missed = ({ id, theme, line }: Puzzle) => ({ seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: id, theme, correct: false, attemptedMove: "a1a2", correctMove: line[0], ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL });
-const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
+export const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
 /** Vera's trial of the first world, from its start: how many of the ten tasks to answer, and which of them wrongly. */
 const inTrial = (name: string, count: number, wrong: (i: number) => boolean, end = false): State => ({ name, path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(tier0) }, local: LOCAL, go: async (page) => {
   await button(page, "Begin the trial");

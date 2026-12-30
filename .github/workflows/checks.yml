@@ -52,6 +52,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:data
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - run: npm run check:journey
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:offline
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:board

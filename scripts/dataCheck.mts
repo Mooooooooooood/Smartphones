@@ -18,7 +18,7 @@ import { OPENINGS } from "@/content/openings";
 import { loadPuzzles } from "@/content/puzzles";
 import { todayKey } from "@/domain/progression/leveling";
 import { dailyPuzzle } from "@/domain/training/dailyPuzzle";
-import { inTheApp, launch, returningPlayer, seed, serveOut } from "./browser.mts";
+import { inTheApp, launch, returningPlayer, seed, serveOut, stored, type Stored } from "./browser.mts";
 import { finishOpening, play, playLesson, PLAYER, resign, solve, startMatch } from "./uiStates.mts";
 
 let passed = 0;
@@ -32,25 +32,6 @@ function check(what: string, ok: boolean, detail: unknown = "") {
 /* ---------- what the browser has stored ---------- */
 
 type Row = Record<string, unknown>;
-interface Stored { version: number; tables: Record<string, Row[]>; local: Record<string, string> }
-
-const stored = (page: Page): Promise<Stored> =>
-  page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const open = indexedDB.open("tabiya");
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
-    const tables: Record<string, Record<string, unknown>[]> = {};
-    for (const name of db.objectStoreNames)
-      tables[name] = await new Promise((resolve) => {
-        const all = db.transaction(name).objectStore(name).getAll();
-        all.onsuccess = () => resolve(all.result);
-      });
-    const version = db.version;
-    db.close();
-    return { version, tables, local: { ...localStorage } };
-  });
 /** Same rows, in any order. */
 const sorted = (rows: object[]) => rows.map((r) => JSON.stringify(Object.entries(r).sort())).sort();
 const same = (a: object[], b: object[]) => isDeepStrictEqual(sorted(a), sorted(b));

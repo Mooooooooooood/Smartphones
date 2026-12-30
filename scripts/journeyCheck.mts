@@ -1,0 +1,255 @@
+/**
+ * What a player goes through with the game over several days: a missed puzzle that comes back, a camp that grows into a
+ * house, a trial that opens the next world, an opening learned, a whole match with help. Each in a browser of its own,
+ * with the calendar moved on, and every promise on the screen compared with what is stored.
+ *
+ *   npm run build:static && npm run check:journey
+ */
+import type { Page } from "playwright";
+import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
+import { WORLDS } from "@/content/academy/worlds";
+import type { Puzzle } from "@/content/puzzles";
+import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
+import { searchBestMove } from "@/domain/chess/search";
+import { climbSet } from "@/domain/training/ladder";
+import { trial, TRIAL } from "@/domain/training/practice";
+import { SKILL, type ReviewCard } from "@/domain/training/srs";
+import { launch, serveOut, stored } from "./browser.mts";
+import { Chess } from "chess.js";
+import { book, die, done, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, solve, solveTask, startMatch, wrongTry, type State } from "./uiStates.mts";
+
+let passed = 0, failed = 0;
+function check(what: string, ok: boolean, seen: unknown = "") {
+  if (ok) passed++;
+  else failed++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${what}${ok ? "" : `\n      ${JSON.stringify(seen).slice(0, 700)}`}`);
+}
+
+const server = await serveOut();
+const browser = await launch();
+async function journey(name: string, state: Omit<State, "name">, run: (page: Page) => Promise<void>) {
+  const page = await newPage(browser, { name, ...state }, {});
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  try {
+    await reach(page, server.url, { name, ...state });
+    await run(page);
+  } catch (e) {
+    check(`${name}: steps ran`, false, [String(e).split("\n").slice(0, 3), page.url(), await page.locator("main").innerText().catch(() => "nothing")]);
+  }
+  check(`${name}: the page never broke`, !errors.length, errors);
+  await page.context().close();
+}
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name }).first().click();
+const says = (page: Page) => page.locator("main").innerText();
+const saved = async (page: Page) => {
+  const { tables, local } = await stored(page);
+  const me = tables.profile[0] as { xp: number; coins: number; puzzleRating: number; playRating: number; consumables: Record<string, number> };
+  return { me, tables, local, cards: Object.fromEntries((tables.reviewState as unknown as ReviewCard[]).map((c) => [c.id, c])) };
+};
+/** Ten in the morning of another day in December 2026 or January 2027, with the page opened anew. */
+async function wakeUp(page: Page, day: string, path = "/") {
+  await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
+  await page.goto(server.url + path);
+  await page.locator("main .waiting").waitFor({ state: "detached" });
+}
+const midnight = (day: string) => new Date(`${day}T00:00:00`).getTime();
+
+/* ---------- a set of ten, and what was missed in it ---------- */
+
+async function puzzles(page: Page) {
+  const set = climbSet(book.puzzles, DEFAULT_PUZZLE_RATING, {});
+  const next = () => button(page, /^(Next puzzle|How did it go)/);
+  const marked = (mark: string) => page.locator(`.board [data-mark="${mark}"]`).evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.square));
+  const miss = async (p: Puzzle) => {
+    await page.locator(".board:has([data-grab])").waitFor();
+    const quiet = wrongTry(p, false);
+    await play(page, quiet ?? wrongTry(p, true)!);
+    if (!quiet) await button(page, "Take it back");
+    await page.waitForTimeout(500); // the piece slides back
+  };
+
+  await solve(page, set[0].line);
+  await page.getByText("Solved", { exact: true }).waitFor();
+  const first = await saved(page);
+  check("a first puzzle raises the rating and pays: 5 coins, and 15 for the day's quest", first.me.puzzleRating > DEFAULT_PUZZLE_RATING && first.me.coins === 20 && first.me.xp > 0 && !Object.keys(first.cards).length, first.me);
+  await next();
+
+  await miss(set[1]);
+  const [reason, one] = [await says(page), await saved(page)];
+  check("a wrong move gets a reason, and nothing lights up yet", !(await marked("hint")).length && /Not that one/.test(reason) && reason.length > 60, reason);
+  check("it costs rating once, and the puzzle has a card for tomorrow", one.me.puzzleRating < first.me.puzzleRating && one.cards[set[1].id]?.dueAt === midnight("2026-12-30"), one.cards);
+  await miss(set[1]);
+  check("the second one lights the right piece", (await marked("hint")).join() === set[1].line[0].slice(0, 2) && !(await marked("ring")).length, await marked("hint"));
+  await miss(set[1]);
+  check("the third one shows the way", (await marked("ring")).join() === set[1].line[0].slice(2, 4), await marked("ring"));
+  await solve(page, set[1].line);
+  await page.getByText("Solved", { exact: true }).waitFor();
+  const two = await saved(page);
+  check("solved after all: XP and coins, but no rating", two.me.puzzleRating === one.me.puzzleRating && two.me.coins === first.me.coins + 5 && two.me.xp > first.me.xp, two.me);
+  await next();
+
+  await button(page, /^Hint/);
+  await solve(page, set[2].line);
+  await page.getByText("Solved", { exact: true }).waitFor();
+  const three = await saved(page);
+  check("a hint is used up, raises nothing, and the puzzle comes back as well", three.me.consumables["consumable-hint"] === 2 && three.me.puzzleRating === two.me.puzzleRating && Object.keys(three.cards).length === 2, three.me);
+  await next();
+  for (const p of set.slice(3)) { await solve(page, p.line); await next(); }
+  check("the end of the set says how it went", /8 of 10 at first sight/.test(await says(page)) && /comes back tomorrow/.test(await says(page)), await says(page));
+  await page.getByRole("link", { name: "Stop here" }).click();
+  await page.getByText("The next one comes back tomorrow.").waitFor();
+
+  await wakeUp(page, "2026-12-30", "/puzzles/");
+  await page.getByRole("link", { name: /^Your mistakes/ }).filter({ hasText: "2 waiting" }).click();
+  for (const p of [set[1], set[2]]) { await solve(page, p.line); await next(); }
+  const later = await saved(page);
+  check("the next day both are back, and once right they rest for three days", /2 of 2 at first sight/.test(await says(page)) && [set[1], set[2]].every((p) => later.cards[p.id].dueAt === midnight("2027-01-02")), later.cards);
+  await page.goto(`${server.url}/puzzles/?review=1`);
+  await page.getByRole("heading", { name: "Nothing waiting" }).waitFor();
+}
+
+/* ---------- from the first lesson to a house ---------- */
+
+async function building(page: Page) {
+  const [lesson, second] = lessonsForTier(0);
+  const id = SKILL + lesson.id;
+  await page.getByRole("link", { name: lesson.title }).first().click();
+  await playLesson(page, lesson.id);
+  await page.getByRole("heading", { name: "Camp built" }).waitFor();
+  const camp = await saved(page);
+  check("a lesson pays its XP and 10 coins, and 10 for the day's quest", camp.me.xp === lesson.xpReward && camp.me.coins === 20 && !camp.cards[id], camp.me);
+  await playGame(page, lesson.id);
+  await page.getByRole("heading", { name: "Hut built" }).waitFor();
+  check("its small game makes the camp a hut and says when to come back", /Win again tomorrow\. 2 wins make it a house/.test(await says(page)) && (await saved(page)).cards[id].dueAt === midnight("2026-12-30"), await says(page));
+
+  /** The day's training: two tasks of the one skill. */
+  const train = async (day: string, clean: boolean) => {
+    await wakeUp(page, day);
+    await page.getByRole("link", { name: /^Today's training/ }).click();
+    const make = maker({ short: true });
+    for (const last of [false, true]) {
+      const task = make(lesson.id);
+      if (!clean && !last) await missTask(page, task);
+      await solveTask(page, task);
+      await button(page, last ? "How did it go?" : "Next");
+    }
+    return says(page);
+  };
+  check("the next day it asks for the skill again; right twice, and it rests three days", /2 of 2 at first sight/.test(await train("2026-12-30", true)) && (await saved(page)).cards[id].dueAt === midnight("2027-01-02"));
+  check("the second time it is a house", /Now a house/.test(await train("2027-01-02", true)), await says(page));
+  const fallen = await train("2027-01-09", false);
+  const card = (await saved(page)).cards[id];
+  check("a miss brings it back tomorrow, and the house stays a house", card.box === 0 && card.best === 2 && /back tomorrow/.test(fallen) && !/Now a/.test(fallen), [fallen, card]);
+  await page.goto(`${server.url}/training/`);
+  await page.getByRole("heading", { name: "All windows are lit" }).waitFor();
+  check("then it leads on to the next lesson", (await page.getByRole("link", { name: new RegExp(second.title) }).count()) === 1, await says(page));
+}
+
+/* ---------- Vera's trial ---------- */
+
+async function examination(page: Page) {
+  const [boss, lessons] = [BOSSES[0], lessonsForTier(0).map((l) => l.id)];
+  const make = maker({ short: true });
+  const take = async (misses: number) => {
+    const order = trial(lessons, die());
+    for (const [i, lesson] of order.entries()) {
+      const task = make(lesson);
+      if (i >= misses) await solveTask(page, task);
+      else { await missTask(page, task); await page.getByText("Not this time").waitFor(); }
+      await button(page, /Next task|Finish the trial/);
+    }
+    return [...new Set(order.slice(0, misses))];
+  };
+  await button(page, "Begin the trial");
+  const missed = await take(TRIAL.tasks - TRIAL.pass + 1);
+  await page.getByRole("heading", { name: "Not yet" }).waitFor();
+  const shown = await page.locator("main li a").allInnerTexts();
+  check("seven of ten isn't enough, and the lessons to look at again are named", shown.join() === missed.map((l) => lessonById(l)!.title).join(), [shown, missed]);
+  check("a trial that didn't work out costs nothing and pays nothing", (await saved(page)).tables.profile.length === 0 || (await saved(page)).me.coins === 0, (await saved(page)).tables.profile);
+  await button(page, "Try again");
+  await take(TRIAL.tasks - TRIAL.pass);
+  await page.getByRole("heading", { name: "Trial passed" }).waitFor();
+  const { me, tables } = await saved(page);
+  check("eight of ten passes: 50 coins, 10 for the day's quest and the XP it promised", me.coins === 60 && me.xp === boss.xpReward && tables.bossResults[0].passed === true, me);
+  await page.getByRole("dialog", { name: "A new hero" }).getByRole("button", { name: "Play as this hero" }).click();
+  await page.getByRole("dialog", { name: /^Level 2/ }).getByRole("button", { name: "Onward" }).click();
+  check("it also brings a new hero, who is put on, and a new level", (await stored(page)).local["rang-player-piece"] === "queen", (await stored(page)).local);
+  await page.getByRole("link", { name: `Enter ${WORLDS[1].name}` }).click();
+  await page.getByRole("link", { name: lessonsForTier(1)[0].title }).first().click();
+  await page.locator(".board, .talk-figures").first().waitFor();
+  check("and the next world is open", page.url().includes(lessonsForTier(1)[0].id) && !/Not open yet/.test(await says(page)), await says(page));
+}
+
+/* ---------- an opening ---------- */
+
+async function opening(page: Page) {
+  await playLine(page, oneLine, "That is the line");
+  await button(page, "Now from memory");
+  await page.locator(".board:has([data-grab])").waitFor();
+  await play(page, "a2a3");
+  await page.waitForTimeout(500);
+  const wrong = await says(page);
+  check("a move that isn't in the line gets a reason", /Not the plan here/.test(wrong) && wrong.length > 80, wrong);
+  await playLine(page, oneLine, "Line complete");
+  check("with a slip it isn't learned yet, and pays nothing", /Once without a slip/.test(await says(page)) && !(await stored(page)).local["rang-openings-learned"] && !(await saved(page)).tables.profile.length, await says(page));
+  await button(page, "Once more");
+  await playLine(page, oneLine, "Line complete");
+  const { me, local } = await saved(page);
+  check("without one it is, for 40 coins", /Not one wrong move/.test(await says(page)) && me.coins === 40 && local["rang-openings-learned"].includes(oneLine.id), [me, local["rang-openings-learned"]]);
+}
+
+/* ---------- a whole match, to checkmate ---------- */
+
+async function match(page: Page) {
+  const board = (sel: string) => page.locator(`.board ${sel}`);
+  await startMatch(page);
+  await button(page, "Hint");
+  await page.getByRole("dialog", { name: "Play with help?" }).getByRole("button", { name: "Help me" }).click();
+  await page.getByRole("button", { name: "Thanks" }).waitFor();
+  check("the first hint names its price, then lights a piece and a square", (await board('[data-mark="hint"]').count()) === 1 && (await board('[data-mark="ring"]').count()) === 1);
+  const game = new Chess();
+  while (!game.isGameOver() && game.history().length < 160) {
+    const { uci } = searchBestMove(game.fen(), { maxDepth: 3, nodeBudget: 60_000 })!;
+    await page.locator(".board:has([data-grab])").waitFor();
+    await play(page, uci);
+    game.move(uci);
+    if (game.isGameOver()) break;
+    // The rival's answer is wherever the marks of the last move have gone. The coach may say something first.
+    const reply = async () => {
+      const [from, to] = await Promise.all(["from", "to"].map((mark) => board(`[data-mark="${mark}"]`).first().getAttribute("data-square", { timeout: 200 }).catch(() => "")));
+      return game.moves({ verbose: true }).find((m) => m.from === from && m.to === to);
+    };
+    let answer = await reply();
+    for (let i = 0; !answer && i < 100; i++) {
+      if (await page.getByRole("button", { name: "Play on" }).isVisible()) await button(page, "Play on");
+      await page.waitForTimeout(80);
+      answer = await reply();
+    }
+    if (!answer) throw new Error(`No answer to ${uci} in ${game.fen()}`);
+    game.move(answer);
+  }
+  check(`a whole match ends in checkmate, after ${Math.ceil(game.history().length / 2)} moves`, game.isCheckmate() && game.turn() === "b", game.fen());
+  await button(page, "Continue");
+  await page.getByText("You had help, so your strength stays.").waitFor();
+  await page.getByRole("link", { name: "Look through the game" }).click();
+  await page.getByText(/^Good moves: you \d+ of \d+, Pip \d+ of \d+\./).waitFor({ timeout: 40_000 });
+  const { me, tables } = await saved(page);
+  const [row] = tables.matches as { result: string; ratingBefore: number; ratingAfter: number; sans: string[] }[];
+  check("a win with help pays XP and coins, 20 more for the day's quest, and raises no strength", row.result === "win" && row.ratingAfter === row.ratingBefore && me.playRating === row.ratingBefore && me.coins === 35 && me.xp === 18, [me, row]);
+  check("and every move of it is stored", row.sans.join() === game.history().join(), row.sans);
+}
+
+const started = Date.now();
+await Promise.all([
+  journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
+  journey("a building", { path: "/academy/" }, building),
+  journey("the trial", { path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(lessonsForTier(0).map((l) => l.id)) } }, examination),
+  journey("an opening", { path: `/openings/${oneLine.id}/` }, opening),
+  journey("a match", { path: "/play/" }, match),
+]);
+await browser.close();
+server.close();
+console.log(`\n${failed ? "FAILED" : "PASSED"}  ${passed} passed, ${failed} failed in ${Math.round((Date.now() - started) / 1000)} s`);
+process.exit(failed ? 1 : 0);
