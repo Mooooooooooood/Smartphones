@@ -42,6 +42,14 @@ const grab = searchBestMove("4k3/pp6/8/3q4/8/4N3/PP6/4K3 w - - 0 1", { maxDepth:
 ok("grabs the free hanging queen (Nxd5)", grab?.uci?.startsWith("e3d5") === true);
 ok("winning the queen leaves White a piece up", (grab?.scoreCp ?? 0) > 200);
 
+// From a real game: the bishop on d4 can't get away from the c5 pawn. "It is still there next move" must not win for ever.
+for (const fen of [
+  "1k1r3r/pp2bppp/4p3/2p1P3/3Bp3/4P3/PPP2PPP/3R2KR b - - 1 16",
+  "1k1r4/pp1rbppp/4p3/2p1P3/3Bp3/P1P1P3/1P3PPP/3R2KR b - - 0 18",
+  "1k1r4/ppr1bppp/4p3/2p1P3/3Bp3/P1P1P2P/1P3PP1/3R2KR b - - 0 19",
+]) ok(`takes a trapped bishop at once (move ${fen.split(" ")[5]})`, searchBestMove(fen, { maxDepth: 4 })?.uci === "c5d4");
+ok("a mate in two still comes before a free knight", ["a2a7", "b1b7"].includes(searchBestMove("7k/8/8/8/8/8/R5n1/1R5K w - - 0 1", { maxDepth: 3 })?.uci ?? ""));
+
 const start = searchBestMove(START, { maxDepth: 2 });
 ok("returns a legal move from the start", !!start && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(start.uci));
 ok("search is deterministic", searchBestMove(START, { maxDepth: 2 })?.uci === start?.uci);

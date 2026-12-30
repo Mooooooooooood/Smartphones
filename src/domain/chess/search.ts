@@ -150,6 +150,9 @@ interface TTEntry {
 
 /* ---------- the search ---------- */
 
+/** A gain in plain sight is taken unless waiting is worth this much more: "it is still there next move" can win for ever. */
+const PATIENCE = 30;
+
 class Searcher {
   private nodes = 0;
   private deadline: number;
@@ -299,12 +302,13 @@ class Searcher {
     let order = this.ordered(genMoves(game).filter((m) => isLegal(game, m)), undefined, 0);
     let result: ScoredMove[] = order.map((m) => ({ uci: uciOf(m), scoreCp: 0 }));
     let completed = 0;
+    let gain: string | undefined;
 
     for (let d = 1; d <= maxDepth; d++) {
       const scored: ScoredMove[] = [];
       let top = -Infinity;
       for (const m of order) {
-        const floor = played === undefined || uciOf(m) === played ? -Infinity : top;
+        const floor = played === undefined || uciOf(m) === played ? -Infinity : uciOf(m) === gain ? top - PATIENCE : top;
         this.path = [rootKey];
         makeMove(game, m);
         const score = -this.negamax(game, d - 1, -Infinity, -floor, 1);
@@ -317,10 +321,13 @@ class Searcher {
       scored.sort((a, b) => b.scoreCp - a.scoreCp);
       result = scored;
       completed = d;
+      if (d === 1 && top >= (game.turn() === "w" ? 1 : -1) * staticEval(game) + PIECE_VALUE.p) gain = scored[0].uci;
       // Search the next iteration best-first.
       const rank = new Map(scored.map((s, i) => [s.uci, i]));
       order = [...order].sort((a, b) => (rank.get(uciOf(a)) ?? Infinity) - (rank.get(uciOf(b)) ?? Infinity));
     }
+    const at = result.findIndex((m) => m.uci === gain);
+    if (at > 0 && result[0].scoreCp - result[at].scoreCp < PATIENCE) result.unshift(...result.splice(at, 1));
     return { moves: result, depth: completed };
   }
 }
