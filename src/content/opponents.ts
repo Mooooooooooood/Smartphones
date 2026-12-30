@@ -11,6 +11,8 @@ export interface Opponent {
   depth: number;
   /** Engine weakening, 0 (near-random) → 1 (always best). */
   skill: number;
+  /** Bea warns the player before a move that gives something away, and moves may be taken back. */
+  coach?: true;
   /** The landscape they live in. */
   home: string;
   says: {
@@ -38,6 +40,7 @@ export const OPPONENTS: Opponent[] = [
     xpReward: 18,
     depth: 1,
     skill: 0.05,
+    coach: true,
     home: "world-meadow",
     says: {
       hello: "I just learned how the pieces move. Let's have fun.",
@@ -59,6 +62,7 @@ export const OPPONENTS: Opponent[] = [
     xpReward: 24,
     depth: 1,
     skill: 0.25,
+    coach: true,
     home: "world-snow",
     says: {
       hello: "Slow and steady. I like a tidy board.",
@@ -80,6 +84,7 @@ export const OPPONENTS: Opponent[] = [
     xpReward: 32,
     depth: 2,
     skill: 0.5,
+    coach: true,
     home: "world-autumn",
     says: {
       hello: "I love a cheeky fork. Watch your queen.",

@@ -103,7 +103,7 @@ export function SheetHead({ title, onClose, children }: { title: string; onClose
 }
 
 /** Before something that can't be taken back. The safe answer comes first. */
-export function Ask({ open, title, children, yes, no, onYes, onNo }: { open: boolean; title: string; children: ReactNode; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+export function Ask({ open, title, children, yes, no, tone = "bad", onYes, onNo }: { open: boolean; title: string; children: ReactNode; yes: string; no: string; tone?: "gold" | "bad"; onYes: () => void; onNo: () => void }) {
   return (
     <Sheet open={open} onClose={onNo} label={title}>
       <div className="box p-4">
@@ -111,7 +111,7 @@ export function Ask({ open, title, children, yes, no, onYes, onNo }: { open: boo
         <p className="mt-2 text-s text-soft">{children}</p>
         <div className="mt-4 grid gap-2">
           <Button onClick={onNo}>{no}</Button>
-          <Button tone="bad" onClick={onYes}>{yes}</Button>
+          <Button tone={tone} onClick={onYes}>{yes}</Button>
         </div>
       </div>
     </Sheet>

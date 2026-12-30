@@ -90,6 +90,14 @@ export async function startMatch(page: Page, name = "Pip the Pawn") {
   await button(page, /^Play /);
   await page.locator('[data-square="e2"]').waitFor();
 }
+/** White's queen walks into a piece: on h5 if Pip's knight looks there, else on h7, which a rook protects. */
+export async function giveAway(page: Page) {
+  for (const uci of ["e2e4", "d1h5", "h5h7"]) {
+    await page.locator(".board:has([data-grab])").waitFor();
+    await play(page, uci);
+    if (await page.getByRole("button", { name: "Take it back" }).waitFor({ timeout: 1500 }).then(() => true, () => false)) return;
+  }
+}
 export async function resign(page: Page) {
   await button(page, "Resign");
   await page.getByRole("dialog").getByRole("button", { name: "Resign" }).click();
@@ -202,6 +210,12 @@ export async function train(page: Page, lessons: string[], rating = PLAYER.profi
   }
 }
 const reviewed = (page: Page) => page.getByRole("button", { name: /First moment|Done/ }).waitFor({ timeout: 40_000 });
+/** The position before the move of White's that the review asks about: "Move 19 of 24: Bd3?" */
+const positionBefore = (status: string) => {
+  const game = new Chess();
+  for (const san of LOST_GAME.match(/[A-Za-z][\w+#=-]+/g)!.slice(0, (Number(status.match(/\d+/)![0]) - 1) * 2)) game.move(san);
+  return game.fen();
+};
 const promote = async (page: Page) => {
   await button(page, /^Practice board/);
   for (const uci of ["a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "h7h6", "a6a7", "h6h5", "a7b8"]) await play(page, uci);
@@ -274,7 +288,9 @@ export const STATES: State[] = [
   { name: "play-new", path: "/play/" },
   { name: "play", path: "/play/", ...player },
   { name: "match", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2500); } },
-  { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); await p.getByRole("button", { name: "Thanks" }).waitFor(); } },
+  { name: "match-help", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); } },
+  { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); await button(p, "Help me"); await p.getByRole("button", { name: "Thanks" }).waitFor(); } },
+  { name: "match-warning", path: "/play/", go: async (p) => { await startMatch(p); await giveAway(p); } },
   { name: "match-resign", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Resign"); } },
   { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await resign(p); await p.waitForTimeout(400); } },
   { name: "match-result", path: "/play/", ...player, go: async (p) => { await startMatch(p); await play(p, "e2e4"); await resign(p); await button(p, "Continue"); await p.getByRole("link", { name: "Look through the game" }).waitFor(); } },
@@ -282,6 +298,14 @@ export const STATES: State[] = [
   { name: "promotion", path: "/play/", go: promote },
   { name: "review", path: "/play/review/?id=3", ...player, go: reviewed },
   { name: "review-moment", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); } },
+  { name: "review-wrong", path: "/play/review/?id=3", ...player, go: async (p) => {
+    await reviewed(p);
+    await button(p, "First moment");
+    // Twice the move with the longest reason, so that the text is as long as it gets.
+    const fen = positionBefore(await p.getByRole("status").first().innerText());
+    const [worst] = new Chess(fen).moves({ verbose: true }).map((m) => ({ uci: m.lan, long: whyNot(fen, m.lan, [])?.text.length ?? 0 })).sort((a, b) => b.long - a.long);
+    for (let i = 0; i < 2; i++) { await p.locator(".board:has([data-grab])").waitFor(); await play(p, worst.uci); await p.waitForTimeout(1500); }
+  } },
   { name: "review-shown", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); await button(p, "Show me"); } },
   // The engine's file never arrives, so the review stays in its working state.
   { name: "review-working", path: "/play/review/?id=1", ...player, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
@@ -289,6 +313,7 @@ export const STATES: State[] = [
   { name: "openings", path: "/openings/", ...player },
   { name: "opening", path: `/openings/${OPENINGS[0].id}/` },
   { name: "opening-wrong", path: `/openings/${OPENINGS[0].id}/`, go: (p) => play(p, "a2a3") },
+  { name: "opening-recall", path: `/openings/${oneLine.id}/`, local: { "rang-openings-learned": JSON.stringify({ [oneLine.id]: true }) }, go: async (p) => { await p.locator(".board:has([data-grab])").waitFor(); await play(p, "a2a3"); await p.waitForTimeout(600); await play(p, "a2a3"); } },
   { name: "opening-done", path: `/openings/${oneLine.id}/`, go: (p) => finishOpening(p, oneLine) },
   { name: "profile-new", path: "/profile/" },
   { name: "profile", path: "/profile/", ...player },
@@ -322,7 +347,8 @@ export async function newPage(browser: Browser, state: State, options: BrowserCo
 
 /** Gives the page the state's player and walks to the state. */
 export async function reach(page: Page, url: string, state: State) {
-  if (state.seed) { await page.goto(url); await seed(page, state.seed); }
+  if (state.seed || state.local) await page.goto(url);
+  if (state.seed) await seed(page, state.seed);
   if (state.local) await page.evaluate((local) => Object.assign(localStorage, local), state.local);
   await page.goto(url + state.path, { waitUntil: "load" });
   await page.waitForTimeout(350);

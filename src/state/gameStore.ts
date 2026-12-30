@@ -6,6 +6,7 @@ import { createEngine } from "@/domain/chess/engineClient";
 import type { GameSnapshot } from "@/domain/chess/types";
 import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
 import { opponentById } from "@/content/opponents";
+import type { Reason } from "@/domain/puzzles/explain";
 import { resolveSide, type SideChoice } from "@/domain/chess/side";
 import { useProfileStore } from "@/state/profileStore";
 
@@ -18,6 +19,8 @@ export interface MatchResultState {
   xpAwarded: number;
   ratingBefore: number;
   ratingAfter: number;
+  /** With hints or moves taken back it raises no rating. */
+  helped: boolean;
   /** True until the reward has been computed/persisted. */
   pending: boolean;
 }
@@ -30,6 +33,10 @@ interface GameState {
   /** Engine-suggested move for the side to move (cleared on any board change). */
   hint: { from: Square; to: Square } | null;
   hintThinking: boolean;
+  /** The coach holds the rival's answer back: the player's move gives something away. */
+  warning: Reason | null;
+  /** Hints, and moves taken back, in this match. */
+  helped: number;
 
   mode: PlayMode;
   opponentId: string | null;
@@ -43,7 +50,10 @@ interface GameState {
   move: (from: Square, to: Square, promotion?: PieceSymbol) => boolean;
   requestHint: () => Promise<void>;
   reset: () => void;
+  /** In a match only against rivals with a coach, and the rival's answer goes back as well. */
   undo: () => void;
+  /** Let the rival answer in spite of the warning. */
+  playOn: () => void;
   hydrate: () => Promise<void>;
 
   startMatch: (opponentId: string, side?: SideChoice) => void;
@@ -58,6 +68,9 @@ const initialGame = createGame();
 const engine = createEngine();
 
 export const useGameStore = create<GameState>((set, get) => {
+  /** What the coach has said already: a move played again, or a danger the player lives with. */
+  let silent = "";
+
   function botColor(): Color {
     return get().userColor === "w" ? "b" : "w";
   }
@@ -96,6 +109,7 @@ export const useGameStore = create<GameState>((set, get) => {
     }
 
     const moves = s.snap.history.length;
+    const helped = s.helped > 0;
     const before = useProfileStore.getState().playRating;
     // Show the recap immediately; fill in the reward once persisted.
     engine.stop();
@@ -104,7 +118,8 @@ export const useGameStore = create<GameState>((set, get) => {
       botThinking: false,
       hint: null,
       hintThinking: false,
-      result: { outcome, reason, moves, xpAwarded: 0, ratingBefore: before, ratingAfter: before, pending: true },
+      warning: null,
+      result: { outcome, reason, moves, helped, xpAwarded: 0, ratingBefore: before, ratingAfter: before, pending: true },
     });
 
     const opp = opponentById(s.opponentId);
@@ -114,6 +129,7 @@ export const useGameStore = create<GameState>((set, get) => {
       opponentRating: opp?.rating ?? 400,
       xpReward: opp?.xpReward ?? 10,
       outcome,
+      helped,
       reason,
       userColor: s.userColor,
       moves,
@@ -127,6 +143,7 @@ export const useGameStore = create<GameState>((set, get) => {
         outcome,
         reason,
         moves,
+        helped,
         xpAwarded: reward.xpAwarded,
         ratingBefore: reward.ratingBefore,
         ratingAfter: reward.ratingAfter,
@@ -162,17 +179,23 @@ export const useGameStore = create<GameState>((set, get) => {
     if (game.isGameOver()) void finalizeMatch();
   }
 
-  /** Apply a successful user move's side effects (snapshot, persist, bot reply). */
-  function afterUserMove() {
+  /** Apply a successful user move's side effects (snapshot, persist, coach, bot reply). */
+  async function afterUserMove(fen: string) {
     engine.stop();
-    const g = get().game;
-    const snap = snapshot(g);
+    const { game, mode, opponentId } = get();
+    const snap = snapshot(game);
     set({ snap, hint: null, hintThinking: false });
     void saveActiveGame(snap.pgn);
-    if (get().mode === "bot") {
-      if (g.isGameOver()) void finalizeMatch();
-      else void scheduleBot();
+    if (mode !== "bot") return;
+    const { from, to, promotion = "" } = snap.history.at(-1)!;
+    const uci = from + to + promotion;
+    if (opponentById(opponentId)?.coach && uci !== silent && !game.isCheckmate()) {
+      set({ botThinking: true });
+      const warning = await engine.run("warning", fen, uci);
+      if (get().game !== game || !get().botThinking) return; // left or resigned meanwhile
+      if (warning && warning.reply !== silent) return set({ botThinking: false, warning });
     }
+    void scheduleBot();
   }
 
   function freshMatchState() {
@@ -187,6 +210,8 @@ export const useGameStore = create<GameState>((set, get) => {
 
     hint: null,
     hintThinking: false,
+    warning: null,
+    helped: 0,
 
     mode: "idle",
     opponentId: null,
@@ -197,8 +222,9 @@ export const useGameStore = create<GameState>((set, get) => {
     matchSaved: false,
 
     move: (from, to, promotion) => {
+      const fen = get().game.fen();
       if (!isUserTurn() || !tryMove(get().game, from, to, promotion)) return false;
-      afterUserMove();
+      void afterUserMove(fen);
       return true;
     },
 
@@ -214,6 +240,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (get().game !== game || !get().hintThinking) return; // the board changed meanwhile
       set({
         hintThinking: false,
+        helped: get().helped + 1,
         hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square } : null,
       });
     },
@@ -227,14 +254,27 @@ export const useGameStore = create<GameState>((set, get) => {
     },
 
     undo: () => {
-      const { game, mode } = get();
-      if (mode === "bot") return; // matches aren't take-backs
+      const { game, mode, warning, helped, opponentId, userColor } = get();
+      if (mode === "bot") {
+        const mine = get().snap.history.some((m) => m.color === userColor);
+        if (!opponentById(opponentId)?.coach || !mine || !(warning || isUserTurn())) return;
+        if (!warning) game.undo(); // the rival's answer
+      }
       const undone = game.undo();
       if (!undone) return;
       engine.stop();
+      silent = warning ? undone.lan : "";
       const snap = snapshot(game);
-      set({ snap, hint: null, hintThinking: false });
+      set({ snap, hint: null, hintThinking: false, warning: null, helped: helped + 1 });
       void saveActiveGame(snap.pgn);
+    },
+
+    playOn: () => {
+      const { warning } = get();
+      if (!warning) return;
+      silent = warning.reply ?? "";
+      set({ warning: null });
+      void scheduleBot();
     },
 
     hydrate: async () => {
@@ -250,6 +290,7 @@ export const useGameStore = create<GameState>((set, get) => {
 
     startMatch: (opponentId, side = "w") => {
       engine.stop();
+      silent = "";
       const userColor = resolveSide(side);
       set({
         ...freshMatchState(),
@@ -260,6 +301,8 @@ export const useGameStore = create<GameState>((set, get) => {
         result: null,
         hint: null,
         hintThinking: false,
+        warning: null,
+        helped: 0,
         matchStartTime: Date.now(),
         matchSaved: false,
       });
@@ -277,7 +320,7 @@ export const useGameStore = create<GameState>((set, get) => {
 
     exitMatch: () => {
       engine.close();
-      set({ mode: "idle", botThinking: false, hint: null, hintThinking: false });
+      set({ mode: "idle", botThinking: false, hint: null, hintThinking: false, warning: null });
     },
 
     resignMatch: () => {

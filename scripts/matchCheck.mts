@@ -5,6 +5,8 @@
  * bugs live in the gap between asking and answering: an answer that arrives after the player has
  * left, resigned or moved on must never touch the board.
  */
+import { Chess } from "chess.js";
+import { snapshot } from "../src/domain/chess/engine.ts";
 import { ENGINE_TASKS, type EngineRequest } from "../src/domain/chess/engineTasks.ts";
 import { buildReplay, frameUci } from "../src/domain/chess/replay.ts";
 
@@ -106,6 +108,72 @@ ok("asking again hides it", store().hint === null);
 store().requestHint();
 store().move("e2", "e4");
 ok("a hint for an old position is never shown", await until(() => plies() === 2) && store().hint === null && !store().hintThinking);
+
+// The coach: against the weaker rivals a move that gives something away waits for the player's word.
+{
+  think = FASTER;
+  const at = (rival: string, fen: string) => {
+    store().startMatch(rival, "w");
+    const game = new Chess(fen);
+    useGameStore.setState({ game: game as never, snap: snapshot(game as never) });
+  };
+  const HANGS = "rnbqkbnr/ppp2ppp/8/3pp3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3"; // the queen on g4 meets a bishop
+  const MATE = "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1";
+  const answered = () => until(() => plies() === 2 && !store().botThinking);
+
+  at("pip", HANGS);
+  store().move("d1", "g4");
+  ok("the coach speaks up", await until(() => Boolean(store().warning)) && /queen isn't safe on g4/.test(store().warning!.text));
+  await wait(900);
+  ok("and the rival waits", plies() === 1 && !store().botThinking && !store().move("a2", "a3"));
+  store().undo();
+  ok("the move goes back", store().snap.fen === HANGS && !store().warning && store().helped === 1);
+  store().move("d1", "g4");
+  ok("the same move again is meant", await answered() && !store().warning);
+  store().undo();
+  ok("on my turn the rival's answer goes back, too", store().snap.fen === HANGS && store().helped === 2);
+  store().move("d1", "g4");
+  await until(() => Boolean(store().warning));
+  store().playOn();
+  ok("playing on lets the rival answer", await answered() && !store().warning && store().helped === 2);
+  const again = new Chess(HANGS);
+  useGameStore.setState({ game: again as never, snap: snapshot(again as never) });
+  store().move("d1", "g4");
+  ok("the same danger isn't named a second time", await answered());
+
+  at("vex", HANGS);
+  store().move("d1", "g4");
+  ok("no coach against a strong rival", await answered());
+  store().undo();
+  ok("and nothing goes back", plies() === 2 && store().helped === 0);
+
+  store().startMatch("pip", "b");
+  await until(() => plies() === 1 && !store().botThinking);
+  store().undo();
+  ok("the rival's first move stays", plies() === 1 && store().helped === 0);
+
+  at("pip", MATE);
+  store().move("g1", "g6");
+  ok("stalemate by accident can be taken back", await until(() => Boolean(store().warning)) && !store().result);
+  store().undo();
+  store().move("g1", "g7");
+  ok("a match won with help raises no rating", await until(() => store().result?.pending === false) && store().result!.outcome === "win" && store().result!.helped && store().result!.ratingAfter === store().result!.ratingBefore);
+  at("pip", MATE);
+  store().move("g1", "g7");
+  ok("a match won alone does", await until(() => store().result?.pending === false) && !store().result!.helped && store().result!.ratingAfter > store().result!.ratingBefore);
+  at("vex", MATE);
+  void store().requestHint();
+  await until(() => Boolean(store().hint));
+  store().move("g1", "g7");
+  ok("a hint is help, too", await until(() => store().result?.pending === false) && store().result!.helped && store().result!.ratingAfter === store().result!.ratingBefore);
+  at("vex", MATE);
+  void store().requestHint();
+  await until(() => Boolean(store().hint));
+  store().resignMatch();
+  ok("a match lost with help still lowers it", await until(() => store().result?.pending === false) && store().result!.ratingAfter < store().result!.ratingBefore);
+  store().exitMatch();
+  think = SLOWER;
+}
 
 // The engine client itself.
 {

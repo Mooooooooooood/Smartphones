@@ -1,4 +1,5 @@
 import { solve, type Helper } from "@/domain/academy/endgames";
+import { warning } from "@/domain/puzzles/explain";
 import { analyzeGame, type AnalyzeOpts } from "./analysis";
 import { chooseOpponentMove, type BotStrength } from "./bot";
 import { searchBestMove, type SearchOpts } from "./search";
@@ -9,6 +10,7 @@ type Progress = (done: number, total: number) => void;
 export const ENGINE_TASKS = {
   move: (fen: string, strength: BotStrength) => chooseOpponentMove(fen, strength),
   hint: (fen: string, opts: SearchOpts) => searchBestMove(fen, opts),
+  warning: (fen: string, uci: string) => warning(fen, uci),
   review: (moves: string[], opts: Omit<AnalyzeOpts, "onProgress">, onProgress?: Progress) => analyzeGame(moves, { ...opts, onProgress }),
   endgame: (kind: Helper) => solve(kind),
 };

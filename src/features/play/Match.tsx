@@ -12,48 +12,64 @@ import { Character, Hero, Icon, Sign, type SignName } from "@/components/ui/art"
 import { StageBar, useHero } from "@/components/ui/bars";
 import Board, { type Mark } from "@/components/ui/Board";
 import { Ask, Button, LinkButton } from "@/components/ui/controls";
-import Stage, { Caption, Note, Speech, Talk } from "@/components/ui/Stage";
+import Stage, { Caption, Note, readFromTop, Speech, Talk } from "@/components/ui/Stage";
 import Moments, { Burst } from "@/features/home/Moments";
 
 export function Match() {
-  const { snap, opponentId, userColor, botThinking, result, hint, hintThinking, move, requestHint, exitMatch, resignMatch } = useGameStore();
+  const { snap, opponentId, userColor, botThinking, result, hint, hintThinking, warning, helped, move, requestHint, undo, playOn, exitMatch, resignMatch } = useGameStore();
   const [flip, setFlip] = useState(false);
-  const [asking, setAsking] = useState<"leave" | "resign" | null>(null);
+  const [asking, setAsking] = useState<"leave" | "resign" | "hint" | "undo" | null>(null);
   const [seen, setSeen] = useState(false); // the last position; then the result
   if (seen && !result) setSeen(false); // a new match
   const rival = opponentById(opponentId)!;
   const name = nameOf(rival.id);
+  useEffect(() => { if (warning) fx.wrong(); }, [warning]);
   if (result && seen) return <Result result={result} rival={rival} />;
 
   const said = remark(rival, snap.history, userColor);
   const mine = !result && !botThinking && snap.turn === userColor;
+  const reply = warning?.reply && { from: warning.reply.slice(0, 2), to: warning.reply.slice(2, 4) };
+  const decide = (what: () => void) => () => { what(); readFromTop(); };
+  const help = { hint: () => void requestHint(), undo };
+  /** The first help in a match has its price, so it is asked for twice. */
+  const ask = (what: "hint" | "undo") => () => { if (mine) (helped || hint ? help[what] : () => setAsking(what))(); };
   return (
     <Stage
       bar={
         <StageBar exit={result ? exitMatch : () => setAsking("leave")} exitLabel="Leave the match" right={<Flip onFlip={() => setFlip(!flip)} />}>
           <h1>{name}</h1>
-          <p className="text-soft" role="status">{result ? "Game over" : botThinking ? `${name} is thinking…` : mine ? (snap.status === "check" ? "You are in check" : "Your move") : `${name} moves`}</p>
+          <p className="text-soft" role="status">{result ? "Game over" : warning ? <>Bea warns you<span className="sr-only">: {warning.text}</span></> : botThinking ? `${name} is thinking…` : mine ? (snap.status === "check" ? "You are in check" : "Your move") : `${name} moves`}</p>
         </StageBar>
       }
       art={rival.home}
-      who={rival.id}
-      mood={result ? (result.outcome === "win" ? "sad" : result.outcome === "loss" ? "happy" : "idle") : botThinking && said.mood !== "shock" ? "think" : said.mood}
-      line={result ? rival.says[result.outcome] : said.line}
+      who={warning ? "bea" : rival.id}
+      mood={warning ? "shock" : result ? (result.outcome === "win" ? "sad" : result.outcome === "loss" ? "happy" : "idle") : botThinking && said.mood !== "shock" ? "think" : said.mood}
+      line={warning ? `Wait. ${warning.text}` : result ? rival.says[result.outcome] : said.line}
       aside
-      board={<Board fen={snap.fen} last={snap.lastMove} flipped={(userColor === "b") !== flip} marks={hintMarks(hint)} canMove={mine ? userColor : null} onMove={move} label={`Match against ${name}.`} />}
+      board={<Board fen={snap.fen} last={snap.lastMove} flipped={(userColor === "b") !== flip} marks={hintMarks(reply || hint)} canMove={mine ? userColor : null} onMove={move} label={`Match against ${name}.`} />}
     >
       {result ? (
         <Note tone={result.outcome === "win" ? "good" : "hint"} title={result.outcome === "win" ? "You won" : result.outcome === "loss" ? `${name} won` : "A draw"} action={<Button tone="gold" onClick={() => setSeen(true)}>Continue</Button>}>{ending(result)}</Note>
+      ) : warning ? (
+        <>
+          <Caption>{helped ? "Take it back?" : "Take it back? With help, this match can't raise your strength."}</Caption>
+          <div className="evenly gap-2">
+            <Button onClick={decide(playOn)}>Play on</Button>
+            <Button tone="gold" onClick={decide(undo)}>Take it back</Button>
+          </div>
+        </>
       ) : (
         <>
           {hint ? <HintNote hint={hint} /> : <Score you={userColor} rival={name} />}
           <div className="evenly gap-2">
-            <Button small aria-disabled={!mine || hintThinking} onClick={() => mine && void requestHint()}><Icon name="bulb" size={12} />{hintThinking ? "Looking…" : hint ? "Thanks" : "Hint"}</Button>
+            {rival.coach ? <Button small aria-disabled={!mine || snap.history.length < 2} onClick={() => snap.history.length > 1 && ask("undo")()}><Sign name="undo" />Undo</Button> : null}
+            <Button small aria-disabled={!mine || hintThinking} onClick={ask("hint")}><Icon name="bulb" size={12} />{hintThinking ? "Looking…" : hint ? "Thanks" : "Hint"}</Button>
             <Button small onClick={() => setAsking("resign")}><Sign name="flag" />Resign</Button>
           </div>
         </>
       )}
       <Ask open={asking === "leave"} title="Leave the match?" no="Keep playing" yes="Leave" onNo={() => setAsking(null)} onYes={exitMatch}>It ends here and doesn&apos;t count.</Ask>
+      <Ask open={asking === "hint" || asking === "undo"} title="Play with help?" no="No help" yes="Help me" tone="gold" onNo={() => setAsking(null)} onYes={() => { setAsking(null); help[asking as "hint" | "undo"](); }}>With help, this match can&apos;t raise your strength. XP and coins stay the same.</Ask>
       <Ask open={asking === "resign"} title="Give up?" no="Keep playing" yes="Resign" onNo={() => setAsking(null)} onYes={() => { setAsking(null); resignMatch(); }}>{name} wins the match. You can still look through it afterwards.</Ask>
     </Stage>
   );
@@ -152,7 +168,7 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
       art={rival.home}
       figures={<><Hero {...hero} mood={outcome === "win" ? "happy" : outcome === "draw" ? "idle" : "think"} className={outcome === "win" ? "cheer" : ""} /><Character who={rival.id} mood={outcome === "win" ? "sad" : outcome === "loss" ? "happy" : "idle"} />{outcome === "win" ? <Burst count={36} /> : null}</>}
     >
-      <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p></Speech>
+      <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p>{result.helped && outcome !== "loss" ? <p className="mt-1">You had help, so your strength stays.</p> : null}</Speech>
       <ul className="evenly gap-1 text-center">
         {tiles.map((t) => <li key={t.name} className="box grid justify-items-center gap-1 p-2"><Icon name={t.icon} /><span className="text-m font-m">{pending ? "…" : t.value}<small className="text-s font-s text-soft">{pending ? "" : t.more}</small></span><span className="text-soft">{t.name}</span></li>)}
       </ul>

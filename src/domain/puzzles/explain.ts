@@ -10,6 +10,8 @@ export interface Reason {
   text: string;
   /** The opponent's answer that shows it on the board (UCI). */
   reply?: string;
+  /** Points it costs, if any. */
+  cost?: number;
 }
 
 export const play = (game: Chess, uci: string) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -71,7 +73,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
   const move = play(game, uci);
   const mine = NAMES[move.piece];
   if (kingOf(game, other(me))) {
-    if (game.isStalemate()) return { text: `${them} has no move left, and that is stalemate. The game is a draw.` };
+    if (game.isStalemate()) return { text: `${them} has no move left, and that is stalemate. The game is a draw.`, cost: 50 };
     if (game.isInsufficientMaterial() && !deadBefore) return { text: "Now neither side has enough men left to win. The game is a draw." };
   }
 
@@ -79,7 +81,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
 
   const answers = legal(game);
   const mate = mates(game);
-  if (mate) return { text: `${them} answers with checkmate: ${NAMES[mate.piece]} to ${mate.to}.`, reply: uciOf(mate) };
+  if (mate) return { text: `${them} answers with checkmate: ${NAMES[mate.piece]} to ${mate.to}.`, reply: uciOf(mate), cost: 100 };
 
   const end = boardOf(fen);
   for (const u of line) play(end, u);
@@ -110,6 +112,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
     if (simple >= 2)
       return {
         reply: uciOf(worst),
+        cost: loss,
         text: worst.promotion ? `${them}'s pawn becomes a queen on ${worst.to}.`
           : worst.to === move.to ? `Your ${NAMES[worst.captured!]} isn't safe on ${worst.to}: ${them}'s ${NAMES[worst.piece]} takes it.`
           : `${them}'s ${NAMES[worst.piece]} takes your ${NAMES[worst.captured!]} on ${worst.to}.`,
@@ -139,6 +142,35 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
     : game.isCheck() ? "You can do better than that check."
     : `That ${mine} move misses the chance.`;
   return { text: `${verdict} ${goal(fen, line)}` };
+}
+
+/** What a coach says about a move in a match: only when it costs something that another move keeps. */
+export function warning(fen: string, uci: string): Reason | null {
+  const said = whyNot(fen, uci, []);
+  if (!said?.cost) return null;
+  const game = boardOf(fen);
+  const men = (side: Color) => game.board().flat().reduce((sum, p) => sum + (p?.color === side ? WORTH[p.type] : 0), 0);
+  if (!said.reply && men(game.turn()) <= men(other(game.turn()))) return null; // stalemate is a gift for whoever is behind
+  const most = said.cost - 2;
+  return legal(game).some((m) => (whyNot(fen, uciOf(m), [])?.cost ?? 0) <= most) ? said : null;
+}
+
+/** What a move does on the board: the most telling fact, or nothing. */
+export function does(fen: string, uci: string): string {
+  const before = boardOf(fen);
+  const game = boardOf(fen);
+  const me = game.turn();
+  const them = other(me);
+  const move = play(game, uci);
+  if (move.isKingsideCastle() || move.isQueensideCastle()) return "The king goes to safety.";
+  if (game.isCheck()) return "It gives check.";
+  const at = (s: Square) => `the ${NAMES[game.get(s)!.type]} on ${s}`;
+  const again = legal(boardOf(game.fen().replace(/ [wb] (\S+) \S+/, ` ${me} $1 -`))); // if the other side did nothing
+  const hit = targets(game, move.to).filter((s) => again.some((m) => m.from === move.to && m.to === s)).sort((a, b) => WORTH[game.get(b)!.type] - WORTH[game.get(a)!.type]);
+  if (hit.length) return `It attacks ${at(hit[0])}.`;
+  if (before.attackers(move.from, them).length && !game.attackers(move.to, them).length) return `On ${move.to} nothing attacks it.`;
+  const kept = game.board().flat().find((p) => p?.color === me && p.type !== "k" && p.square !== move.to && before.attackers(p.square, them).length > before.attackers(p.square, me).length && game.attackers(p.square, me).includes(move.to));
+  return kept ? `It protects ${at(kept.square)}.` : "";
 }
 
 /** What to look for, without giving the move away. */

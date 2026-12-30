@@ -132,6 +132,7 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
     await page.goto("/play");
     await startMatch(page);
     await page.getByRole("button", { name: "Hint" }).click();
+    await page.getByRole("button", { name: "Help me" }).click();
     await page.getByRole("button", { name: "Thanks" }).waitFor();
     await play(page, "e2e4");
     await page.getByText("Your move").waitFor();

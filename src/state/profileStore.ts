@@ -65,6 +65,8 @@ export interface RecordMatchArgs {
   opponentRating: number;
   xpReward: number;
   outcome: MatchResult;
+  /** Hints, or moves taken back: such a match can't raise the rating. */
+  helped: boolean;
   reason: string;
   userColor: "w" | "b";
   moves: number;
@@ -313,7 +315,8 @@ export const useProfileStore = create<ProfileState>((set, get) => {
             ? Math.round(m.xpReward / 2)
             : Math.max(5, Math.round(m.xpReward * 0.2));
       const ratingBefore = s.playRating;
-      const ratingAfter = eloUpdate(ratingBefore, m.opponentRating, score);
+      const rated = eloUpdate(ratingBefore, m.opponentRating, score);
+      const ratingAfter = m.helped ? Math.min(ratingBefore, rated) : rated;
       const today = todayKey();
 
       const row: MatchRow = {

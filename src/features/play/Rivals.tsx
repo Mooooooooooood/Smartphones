@@ -32,12 +32,15 @@ export default function Rivals() {
         <p className="box box-paper bubble bubble-long mb-6 flex-1">{rival.says.hello}</p>
       </section>
       <div className="wide:mt-3">
-        <section className="box flex items-center gap-3 p-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-m">{rival.name}</h2>
-            <p className="text-soft">{rival.level}, strength {rival.rating}</p>
+        <section className="box p-3">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-m">{rival.name}</h2>
+              <p className="text-soft">{rival.level}, strength {rival.rating}</p>
+            </div>
+            <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{MATCH_COINS.win}</span></p>
           </div>
-          <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{MATCH_COINS.win}</span></p>
+          <p className="mt-1">{rival.coach ? "Bea warns you, and moves can be taken back." : "No warnings here, and no way back."}</p>
         </section>
         <div role="radiogroup" aria-label="Your rival" className="mt-1 grid grid-cols-6 gap-1">
           {OPPONENTS.map((o) => (

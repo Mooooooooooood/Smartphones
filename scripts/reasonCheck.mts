@@ -1,186 +1,19 @@
 /**
  * The reasons the app gives for right and wrong moves (src/domain/puzzles/explain.ts): every legal wrong move gets one,
- * and what it says is true. The claim is replayed on the board here, without the code that made it.
+ * and what it says is true (scripts/claims.mts).
  *
  * Run: npm run test:reasons               all hand-made puzzles and lessons, and every 25th imported puzzle
  *      npm run test:reasons -- --every 1  every puzzle (about ten minutes)
  */
-import { Chess, type Move, type Square } from "chess.js";
+import { Chess } from "chess.js";
 import { fork } from "node:child_process";
 import { availableParallelism } from "node:os";
-import { whyNot, whyRight } from "../src/domain/puzzles/explain.ts";
+import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
+import { does, warning, whyNot } from "../src/domain/puzzles/explain.ts";
 import { HANDMADE, loadPuzzles, type Puzzle } from "../src/content/puzzles/index.ts";
 import { ALL_LESSONS } from "../src/content/academy/index.ts";
 import { answer, begin, type Stand } from "../src/domain/training/task.ts";
-
-const other = (c: "w" | "b") => (c === "w" ? "b" : "w");
-/** Would the king of this man be attacked if the man weren't there? */
-function isPinned(game: Chess, square: Square): boolean {
-  const man = game.get(square);
-  if (!man) return false;
-  const without = new Chess(game.fen(), { skipValidation: true });
-  without.remove(square);
-  const king = without.findPiece({ type: "k", color: man.color })[0];
-  return without.attackers(king, other(man.color)).length > game.attackers(king, other(man.color)).length;
-}
-const NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" } as const;
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 } as const;
-
-/** Characters that fit in two lines below the board on the smallest iPhone. */
-const TWO_LINES = 90;
-
-/** What is false in what was said about `uci`, or null. Knows the rules of chess and the English of the sentences, nothing else. */
-export function falseClaim(fen: string, uci: string, line: string[]): string | null {
-  const said = whyNot(fen, uci, line);
-  if (!said || said.text.length < 20) return "no reason";
-  if (said.text.length > TWO_LINES) return `too long: ${said.text}`;
-  const wrong = (what: string) => `${what}: "${said.text}"`;
-  const game = new Chess(fen);
-  const me = game.turn();
-  const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  const text = said.text;
-  if (/^A queen is worth more/.test(text)) return move.promotion && move.promotion !== "q" && uci.slice(0, 4) === line[0].slice(0, 4) ? null : wrong("no smaller man");
-  if (/stalemate/.test(text)) return game.isStalemate() ? null : wrong("not stalemate");
-  if (/neither side/.test(text)) return game.isInsufficientMaterial() ? null : wrong("somebody can still win");
-
-  if (said.reply) {
-    const legal = game.moves({ verbose: true }).find((m) => m.lan === said.reply);
-    if (!legal) return wrong(`the answer ${said.reply} isn't legal`);
-    if (/answers with checkmate/.test(text)) {
-      game.move(legal);
-      return game.isCheckmate() && text.includes(`${NAMES[legal.piece]} to ${legal.to}`) ? null : wrong("no mate");
-    }
-    if (/becomes a queen/.test(text)) return legal.promotion === "q" ? null : wrong("no new queen");
-    const fled = text.match(/^The (\w+) you attack moves away to (\w\d)\./);
-    if (fled) return NAMES[legal.piece] === fled[1] && legal.to === fled[2] && game.attackers(legal.from, me).includes(move.to) && !legal.captured ? null : wrong("no such flight");
-    if (/slips away to/.test(text)) return legal.piece === "k" && !legal.captured && move.san.includes("+") && text.includes(legal.to) ? null : wrong("no such escape");
-    if (/steps in between/.test(text)) return legal.piece !== "k" && !legal.captured && move.san.includes("+") && text.includes(NAMES[legal.piece]) ? null : wrong("nothing steps in between");
-    // Everything else with an answer says that a piece is taken.
-    if (!legal.captured) return wrong("nothing is taken");
-    if (!text.includes(`${NAMES[legal.piece]} takes`)) return wrong(`it is the ${NAMES[legal.piece]} that takes`);
-    if (!text.includes(`your ${NAMES[legal.captured]}`) && !text.includes(`Your ${NAMES[legal.captured]}`)) return wrong(`a ${NAMES[legal.captured]} is taken`);
-    if (/^Check, but/.test(text)) return legal.to === move.to ? null : wrong("another piece is taken");
-    // A real loss: at least two points less than before, even if I take back at once.
-    game.move(legal);
-    const back = game.moves({ verbose: true }).some((m) => m.to === legal.to && m.captured);
-    const loss = WORTH[legal.captured] - (back ? WORTH[legal.promotion ?? legal.piece] : 0) - (move.captured ? WORTH[move.captured] : 0);
-    return loss >= 2 ? null : wrong(`only ${loss} points lost`);
-  }
-
-  // Nothing punishes the move, so the text says what it missed.
-  const idle = text.match(/^On (\w\d) your (\w+) attacks nothing\./);
-  if (idle && (idle[1] !== move.to || idle[2] !== NAMES[move.piece] || game.board().flat().some((p) => p && p.color !== me && game.attackers(p.square, me).includes(move.to)))) return wrong("it attacks something");
-  if (/doesn't attack the king/.test(text) && game.isCheck()) return wrong("it is check");
-  const misses = text.match(/^That (\w+) move misses the chance\./);
-  if (misses && misses[1] !== NAMES[move.piece]) return wrong(`a ${NAMES[move.piece]} moved`);
-  if (/^That wins a/.test(text)) {
-    if (!move.captured) return wrong("nothing was won");
-    if (!text.includes(NAMES[move.captured])) return wrong(`it took a ${NAMES[move.captured]}`);
-  }
-  if (/even trade/.test(text)) {
-    const back = game.moves({ verbose: true }).some((m) => m.to === move.to && m.captured);
-    if (!move.captured || !back) return wrong("no trade");
-  }
-  if (/check/.test(text.split(/[.:]/)[0]) && /^(That|A) check/.test(text) && !game.isCheck()) return wrong("no check");
-
-  // What the right move does.
-  const right = new Chess(fen);
-  const best = right.move({ from: line[0].slice(0, 2), to: line[0].slice(2, 4), promotion: line[0][4] });
-  const them = me === "w" ? "b" : "w";
-  const end = new Chess(fen);
-  for (const u of line) end.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-  if (/checkmate/i.test(text) && !end.isCheckmate()) return wrong("there is no checkmate");
-  if (/left a (\w+) undefended/.test(text)) {
-    const free = best.captured && !right.moves({ verbose: true }).some((m) => m.to === best.to && m.captured);
-    if (!free || !text.includes(NAMES[best.captured!])) return wrong("not free");
-  }
-  if (/attacks two pieces at once/.test(text)) {
-    const hit = right.board().flat().filter((p) => p && p.color === them && right.attackers(p.square, me).includes(best.to));
-    if (hit.length < 2) return wrong("it attacks fewer than two");
-  }
-  if (/become a queen/.test(text) && !line.some((u, i) => i % 2 === 0 && u[4] === "q")) return wrong("no pawn becomes a queen");
-  const pinned = text.match(/(\w+) on (\w\d) is pinned/);
-  if (pinned && ![new Chess(fen), right].some((g) => {
-    const p = g.get(pinned[2] as Square);
-    return p && p.color === them && NAMES[p.type] === pinned[1] && isPinned(g, pinned[2] as Square);
-  })) return wrong("not pinned");
-  if (/A check wins something/.test(text) && !best.san.includes("+")) return wrong("the answer is no check");
-  if (/a threat with no answer/.test(text) && (best.captured || best.san.includes("+"))) return wrong("the answer is more than a threat");
-  if (/One capture/.test(text) && !best.captured) return wrong("the answer is no capture");
-  if (/One move is checkmate/.test(text) && !best.san.includes("#")) return wrong("not in one move");
-  const count = text.match(/Checkmate in (\d) moves: start with a (check|quiet move)/);
-  if (count && (Number(count[1]) !== (line.length + 1) / 2 || (count[2] === "check") !== right.isCheck())) return wrong("another way to mate");
-  return null;
-}
-
-/** What is false in the praise after the last move, or null. Every sentence has to be one that this function knows how to check. */
-export function falsePraise(p: Puzzle): string | null {
-  const text = whyRight(p);
-  const end = new Chess(p.fen);
-  const me = end.turn();
-  const them = other(me);
-  const moves: Move[] = p.line.map((u) => end.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }));
-  const before = new Chess(p.fen);
-  const first = new Chess(moves[0].after);
-  const from = moves[0].to;
-  const wrong = (what: string) => `${what}: "${text}"`;
-  const is = (g: Chess, square: string, color: "w" | "b", name: string) => { const m = g.get(square as Square); return m?.color === color && NAMES[m.type] === name; };
-  const men = (g: Chess, color: "w" | "b", name: string) => g.board().flat().flatMap((m) => (m && m.color === color && NAMES[m.type] === name ? [m.square] : []));
-  const neighbours = (s: string) => [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => String.fromCharCode(s.charCodeAt(0) + x) + (Number(s[1]) + y))).filter((n) => n !== s && /^[a-h][1-8]$/.test(n));
-
-  if (/checkmate/i.test(text) !== end.isCheckmate()) return wrong("checkmate or not");
-  if (text.length > TWO_LINES) return wrong(`too long (${text.length})`);
-  for (const said of text.match(/[^.]+\./g) ?? []) {
-    const s = said.trim();
-    let m: RegExpMatchArray | null;
-    if ((m = s.match(/^Checkmate with the (\w+) on (\w\d)\.$/))) { if (moves.at(-1)!.to !== m[2] || !is(end, m[2], me, m[1])) return wrong("another piece mates"); }
-    else if ((m = s.match(/^Your (\w+) on (\w\d) protects it from the king\.$/))) { if (!is(end, m[2], me, m[1]) || !end.attackers(moves.at(-1)!.to, me).includes(m[2] as Square)) return wrong("no protection"); }
-    else if ((m = s.match(/^The king is shut in by his own men(?: on ([\w, ]+))?\.$/))) {
-      const king = end.findPiece({ type: "k", color: them })[0];
-      const own = neighbours(king).filter((n) => end.get(n as Square)?.color === them).sort();
-      if (own.length < 2 || (m[1] && m[1] !== own.join(", ").replace(/, ([^,]*)$/, " and $1"))) return wrong(`his own men are on ${own}`);
-    } else if (/^The king's own men stand on every square around him\.$/.test(s)) { if (neighbours(end.findPiece({ type: "k", color: them })[0]).some((n) => end.get(n as Square)?.color !== them)) return wrong("there is room"); }
-    else if (/^Nothing helps against two checks at once\.$/.test(s)) { if (end.attackers(end.findPiece({ type: "k", color: them })[0], me).length < 2) return wrong("one check"); }
-    else if (/^Every square around the king is covered\.$/.test(s)) continue; // true of every checkmate
-    else if ((m = s.match(/^The (\w+) on (\w\d) attacks (?:the ([\w, ]+)|(two|three) (\w+)s) at once\.$/))) {
-      const hit = first.board().flat().filter((x) => x && x.color === them && first.attackers(x.square, me).includes(from)).map((x) => NAMES[x!.type]);
-      const claimed = m[3] ? m[3].split(/, | and /) : Array(m[4] === "two" ? 2 : 3).fill(m[5]);
-      if (m[2] !== from || !is(first, from, me, m[1]) || claimed.length < 2 || !claimed.every((n) => hit.includes(n)) || (m[4] && hit.filter((n) => n === m![5]).length < claimed.length)) return wrong(`it attacks ${hit}`);
-    } else if ((m = s.match(/^The (\w+) stepped aside: now your (\w+) attacks the (\w+)\.$/))) {
-      const opened = men(first, them, m[3]).some((t) => first.attackers(t, me).some((a) => a !== from && is(first, a, me, m![2]) && !before.attackers(t, me).includes(a)));
-      if (!opened || NAMES[moves[0].piece] !== m[1]) return wrong("no line opened");
-    } else if ((m = s.match(/^The (\w+) attacks the (\w+), and behind it stands a (\w+)\.$/))) {
-      const lined = men(first, them, m[2]).some((front) => {
-        if (!first.attackers(front, me).includes(from)) return false;
-        const step = [0, 1].map((i) => Math.sign(front.charCodeAt(i) - from.charCodeAt(i)));
-        for (let s = [front.charCodeAt(0) + step[0], front.charCodeAt(1) + step[1]]; /^[a-h][1-8]$/.test(String.fromCharCode(...s)); s = [s[0] + step[0], s[1] + step[1]]) {
-          const man = first.get(String.fromCharCode(...s) as Square);
-          if (man) return man.color === them && NAMES[man.type] === m![3];
-        }
-        return false;
-      });
-      if (!lined) return wrong("nothing behind it");
-    } else if ((m = s.match(/^The (\w+) you took protected the (\w+) on (\w\d)\.$/))) { if (!is(before, from, them, m[1]) || !is(before, m[3], them, m[2]) || !before.attackers(m[3] as Square, them).includes(from)) return wrong("no protection"); }
-    else if ((m = s.match(/^The (\w+) on (\w\d) was pinned: behind it stood its king\.$/))) { if (![before, first].some((g) => is(g, m![2], them, m![1]) && isPinned(g, m![2] as Square))) return wrong("not pinned"); }
-    else if ((m = s.match(/^The (\w+) on (\w\d) is pinned, so it couldn't protect (\w\d)\.$/))) { if (!is(first, m[2], them, m[1]) || !isPinned(first, m[2] as Square) || m[3] !== from || !first.attackers(from, them).includes(m[2] as Square)) return wrong("not so"); }
-    else if ((m = s.match(/^Nothing protected the (\w+) on (\w\d)\.$/))) { if (!is(before, m[2], them, m[1]) || m[2] !== from || first.attackers(from, them).length) return wrong("it was protected"); }
-    else if ((m = s.match(/^(?:Your pawn becomes a new queen|You win an? (\w+), and your pawn becomes a queen)\.$/))) {
-      if (!moves.some((x) => x.color === me && x.promotion === "q")) return wrong("no new queen");
-      if (m[1] && !moves.some((x) => x.color === me && x.captured && NAMES[x.captured] === m![1])) return wrong("not taken");
-    } else if (/^You win more than you give\.$/.test(s)) {
-      const sum = (color: "w" | "b") => moves.reduce((n, x) => n + (x.color === color && x.captured ? WORTH[x.captured] : 0), 0);
-      const back = Math.max(0, ...end.moves({ verbose: true }).map((x) => (x.captured ? WORTH[x.captured] - (end.attackers(x.to, me).length ? WORTH[x.piece] : 0) : 0)));
-      if (sum(me) - sum(them) - back < 2) return wrong("no gain");
-    } else if ((m = s.match(/^You win ([\w ,]+?)(?: for ([\w ,]+))?\.$/))) {
-      const count = (words: string, color: "w" | "b") => words.split(/, | and /).every((w) => {
-        const [n, name] = w.split(" ");
-        return moves.filter((x) => x.color === color && x.captured && NAMES[x.captured] === name.replace(/s$/, "")).length + (color === them ? 1 : 0) >= (n === "a" ? 1 : n === "two" ? 2 : 3);
-      });
-      if (!count(m[1], me) || (m[2] && !count(m[2], them))) return wrong("not what was taken");
-    } else return wrong(`unknown sentence "${s}"`);
-  }
-  return text ? null : "no explanation";
-}
+import { falseClaim, falseFact, falsePraise, TWO_LINES } from "./claims.mts";
 
 const played = (fen: string) => new Chess(fen).moves({ verbose: true });
 
@@ -250,6 +83,19 @@ if (process.send) {
   says("a rook instead of a queen", "8/P1k2ppp/8/8/8/8/5PPP/6K1 w - - 0 1", "a7a8r", ["a7a8q"], /^A queen is worth more than a rook/);
   ok("a move without a fault or a goal gets no reason", whyNot("4k3/8/8/8/8/4N3/8/4K3 w - - 0 1", "e1d2", []) === null);
 
+  // ---- What a better move does, for Game Review ----
+  for (const [fen, uci, want] of [
+    ["4k3/8/8/8/8/5r2/8/4KB2 w - - 0 1", "f1g2", "It attacks the rook on f3."],
+    ["4k3/8/8/8/8/5r2/8/4KB2 w - - 0 1", "f1b5", "It gives check."],
+    ["4k3/8/8/8/4b3/3P4/8/4K1NR b - - 0 1", "e4g6", "On g6 nothing attacks it."],
+    ["4k3/8/8/8/7q/8/6P1/4K3 w - - 0 1", "g2g3", "It attacks the queen on h4."], // pinned, but it can take along the line
+    ["4k3/8/5n2/3bp3/3P4/8/8/4K3 w - - 0 1", "d4e5", "It attacks the knight on f6."],
+    ["4k3/4r3/8/8/4P3/8/8/2B1K3 w - - 0 1", "c1d2", ""],
+    ["4k3/4r3/8/8/4P3/8/8/2N1K3 w - - 0 1", "c1d3", ""],
+    ["4k3/4r3/8/8/4P3/8/8/K2N4 w - - 0 1", "d1c3", "It protects the pawn on e4."],
+    ["r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1", "The king goes to safety."],
+  ]) ok(`${uci}: ${want || "nothing to say"}`, does(fen, uci) === want, does(fen, uci));
+
   // ---- Lessons: every wrong move at every point of a line ----
   let lessonMoves = 0;
   for (const lesson of ALL_LESSONS) {
@@ -267,6 +113,46 @@ if (process.send) {
       }
     }
   }
+
+  // ---- The coach in a match: speaks when a move costs something that another move keeps ----
+  const coach = (what: string, fen: string, uci: string, text: RegExp | null) => {
+    const said = warning(fen, uci);
+    ok(`coach, ${what}`, text ? text.test(said?.text ?? "") : !said, said?.text ?? "nothing");
+  };
+  coach("a queen in front of a bishop", "rnbqkbnr/ppp2ppp/8/3pp3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3", "d1g4", /^Your queen isn't safe on g4: Black's bishop takes it/);
+  coach("a quiet move", "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "g1f3", null);
+  coach("checkmate allowed", "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", "g2g4", /^Black answers with checkmate/);
+  coach("a rook that no move can save", "4k3/8/8/8/8/8/2n5/R3K3 w - - 0 1", "e1d2", null);
+  coach("two men attacked, and the bigger one is left", "4k3/8/8/8/3Q4/8/2n5/4R2K w - - 0 1", "e1f1", /^Black's knight takes your queen on d4/);
+  coach("stalemate with a queen more", "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1", "g1g6", /stalemate/);
+  coach("stalemate saves the one who is behind", "7k/4K2p/p6P/p7/P7/8/8/8 w - - 0 1", "e7f7", null);
+
+  // Whatever it says in a real match is true: every move in positions from games between two weak rivals.
+  let seed = 7;
+  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  let warned = 0;
+  let looked = 0;
+  let facts = 0;
+  for (let n = 0; n < 6; n++) {
+    const game = new Chess();
+    while (!game.isGameOver() && game.history().length < 80) {
+      if (game.history().length % 7 === n) for (const m of played(game.fen())) {
+        looked++;
+        const fact = falseFact(game.fen(), m.lan);
+        if (fact) ok(`fact about ${m.san} in ${game.fen()}`, false, fact);
+        facts += does(game.fen(), m.lan) ? 1 : 0;
+        const said = warning(game.fen(), m.lan);
+        if (!said) continue;
+        warned++;
+        const fault = falseClaim(game.fen(), m.lan, []);
+        if (fault) ok(`coach on ${m.san} in ${game.fen()}`, false, fault);
+      }
+      const m = chooseOpponentMove(game.fen(), { depth: 1, skill: 0.25 }, random)!;
+      game.move(m);
+    }
+  }
+  ok(`the coach was asked about ${looked} moves and spoke about ${warned}`, warned > 100 && warned < looked / 2);
+  ok(`facts were told about ${facts} of them`, facts > 100);
 
   // ---- Puzzles ----
   const every = Number(process.argv[process.argv.indexOf("--every") + 1]) || 25;
