@@ -531,7 +531,7 @@ const linesOf = (name: string) => swift.match(new RegExp(`func ${name}\\(.*\\) \
 /** Macs with Xcode are scarce, so a button that has another name now must be missed here and not there. Reads the few forms of a line that PlayTests.swift uses, and refuses any other. */
 async function walk(page: Page, lines: string[], names: Record<string, string> = {}): Promise<void> {
   const word = (w: string) => /^"(.*)"$/.exec(w)?.[1] ?? names[w];
-  const see = (text: string) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 30_000 });
+  const see = (text: string) => page.getByText(text, { exact: true }).or(page.getByRole("img", { name: text, exact: true })).first().waitFor({ timeout: 30_000 });
   const tap = (square: string) => page.getByRole("button", { name: new RegExp(`^${square},`) }).first().click();
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/ \/\/ .*$/, ""), loop = /^for \((\w+), (\w+)\) in \[(.*)\] \{(?: (.*) \})?$/.exec(line);
@@ -611,6 +611,7 @@ await Promise.all([
   journey("an opening with two lines", { path: `/openings/${fork.id}/` }, twoLines),
   ...["testFirstVisit", "testOffline"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
     await walk(page, linesOf(test));
+    if (test === "testFirstVisit") await walk(page, linesOf("testBroughtBack"));
     check(`${test}: every button, word and square is where PlayTests.swift looks for it`, true);
   }, { viewport: { width: 375, height: 667 } })),
   journey("the review notes", { path: "/", firstLaunch: true }, reviewNotes),

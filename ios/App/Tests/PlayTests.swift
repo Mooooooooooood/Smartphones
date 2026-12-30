@@ -98,7 +98,8 @@ final class PlayTests: XCTestCase {
         app.terminate()
         app.launch()
         press("Profile", .link)
-        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 20), "the match is gone after a restart")
+        let lost = page.links.matching(NSPredicate(format: "label CONTAINS 'You lost in'")).firstMatch
+        XCTAssertTrue(lost.waitForExistence(timeout: 20), "the match is gone after a restart")
         picture("offline-profile")
         press("Academy", .link)
         let camp = page.links.matching(NSPredicate(format: "label CONTAINS 'Camp'")).firstMatch
@@ -110,7 +111,7 @@ final class PlayTests: XCTestCase {
     func testBroughtBack() {
         app.launch()
         press("Profile", .link)
-        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 20), "the progress is gone")
+        wait("1/30 lessons")
         picture("brought-back")
     }
 
@@ -174,12 +175,6 @@ final class PlayTests: XCTestCase {
         if skip.exists {
             print("AUDIT Skip lies at \(skip.frame) in a window of \(app.frame.size)")
             skip.tap()
-            // The first Simulator of the folding iPhone is said to lose taps at the upper edge. Then the log says so, and the visit goes on.
-            if !home.waitForExistence(timeout: 10) {
-                picture("skip-did-nothing")
-                print("AUDIT Skip did nothing. Once more, at its lower edge")
-                skip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
-            }
         }
         XCTAssertTrue(home.waitForExistence(timeout: 20), "Home never came")
     }
@@ -188,7 +183,14 @@ final class PlayTests: XCTestCase {
         let how = begins ? "BEGINSWITH" : ends ? "ENDSWITH" : "=="
         let thing = page.descendants(matching: kind).matching(NSPredicate(format: "label \(how) %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
-        thing.tap()
+        if kind == .link, tabs.contains(name) { finger(thing) } else { thing.tap() }
+    }
+
+    /// The five below every page. On a page that is scrolled, XCTest finds no place to tap on them, so this taps where a finger would.
+    private let tabs: Set = ["Home", "Academy", "Puzzles", "Play", "Profile"]
+    private func finger(_ thing: XCUIElement) {
+        let at = thing.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: at.midX, dy: at.midY)).tap()
     }
 
     /// A square says its name first: "e2, white pawn".
