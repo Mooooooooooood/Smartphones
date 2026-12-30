@@ -102,6 +102,11 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     if (!box.scrolls && (r.left < box.left - 1.5 || r.right > box.right + 1.5 || r.top < box.top - 3 || r.bottom > box.bottom + 3))
       add("cut-off text", el, `text ${Math.round(r.width)}×${Math.round(r.height)}, shown ${Math.round(box.right - box.left)}×${Math.round(box.bottom - box.top)}`);
     else if (!box.scrolls && (r.right > width + 1 || r.left < -1)) add("cut-off text", el, "past the screen edge");
+    const home = el.closest(".scroll-x") ? null : el.closest("button,.btn,.box,.note,.caption");
+    if (home && root.contains(home)) {
+      const h = home.getBoundingClientRect(), out = Math.round(Math.max(h.left - r.left, r.right - h.right, r.bottom - h.bottom - 2));
+      if (out > 1) add("text sticks out of its box", el, `${out} px`);
+    }
   }
   // A game isn't a web page: a long press selects no words, and the phone doesn't zoom in on a field to type in.
   const loose = texts.find(({ el }) => getComputedStyle(el).userSelect !== "none" && !el.closest(".select-text"));
@@ -121,14 +126,18 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   // What scrolls away under a bar that stays in place is no overlap, unless the page ends there.
   const stays = (el: Element) => { for (let p: Element | null = el; p && p !== root; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
   const passing = (a: Element, b: Element) => !end && stays(a) !== stays(b);
+  /** Nothing foreign lies on it. Its own button may: the touch area of one covers all of its text. */
+  const bare = ({ el, r }: (typeof texts)[number]) => {
+    const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2], over = x >= 0 ? document.elementFromPoint(x, y) : null;
+    return Boolean(over && (el.contains(over) || over.contains(el)));
+  };
   for (let i = 0; i < texts.length; i++)
     for (let j = i + 1; j < texts.length; j++) {
       const [a, b] = [texts[i], texts[j]];
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      const [pa, pb] = [a, b].map((t) => ((t.r.left + t.r.right) / 2 >= 0 ? document.elementFromPoint((t.r.left + t.r.right) / 2, (t.r.top + t.r.bottom) / 2) : null));
-      if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
+      if (w > 2 && h > 3 && (bare(a) || bare(b)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
     }
 
   // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip. On the folding one it stands at the side, where nothing is scrolled away.
@@ -164,6 +173,13 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
     if (w < minTap - 0.5 || h < minTap - 0.5) add("small tap target", el, `${Math.round(w)}×${Math.round(h)}`);
     if ((left || right) && r.width < innerWidth && aside(shown(el, r)) > 0.5) add("under the phone's clock", el, `${Math.round(aside(shown(el, r)))} px`);
+  }
+  // The map is left out: there a name stands beside its own building and may touch the grass of the next.
+  const all = [...root.querySelectorAll("a[href],button,input:not([type=hidden],[type=file]),select,textarea")].filter((el) => seen(el) && !el.closest("[data-square],.stop,.skip-link"));
+  for (const t of texts) for (const el of all) {
+    if (el.contains(t.el) || t.el.contains(el) || !bare(t) || passing(t.el, el)) continue;
+    const c = el.getBoundingClientRect();
+    if (Math.min(t.r.right, c.right) - Math.max(t.r.left, c.left) > 2 && Math.min(t.r.bottom, c.bottom) - Math.max(t.r.top, c.top) > 3) add("text lies on a control", t.el, `on "${label(el)}"`);
   }
   for (const el of controls) {
     if (el.matches(".stop")) continue; // on the map everything stands on its stone
