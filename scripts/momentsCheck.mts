@@ -2,6 +2,7 @@
  * The five moments that should feel special: a capture, a check, checkmate, a new level and another day in a row.
  * Each has to move, sound and buzz in a way of its own. With Reduce Motion nothing moves, and all the rest stays.
  * In the iPhone app the phone's own motor gets the same rhythm. Whether it feels right only a real phone can tell.
+ * And the music: an iPhone ignores the loudness of an audio element, so what is heard is measured before the loudspeaker.
  *
  *   npx tsx scripts/momentsCheck.mts
  *
@@ -112,6 +113,53 @@ for (const name of names) {
   if (/^c/.test(name)) check(`${name}: nothing gives it away before the piece has landed`, full[name].early.length === 0, full[name].early);
   check(`${name}, Reduce Motion: nothing moves`, calm[name].moves.length === 0, calm[name].moves);
   check(`${name}, Reduce Motion: same sound and vibration, and words that say it`, JSON.stringify([calm[name].notes, calm[name].buzz]) === JSON.stringify([full[name].notes, full[name].buzz]) && SAID[name].test(calm[name].words), calm[name]);
+}
+
+/** An ear before the loudspeaker. */
+function hear() {
+  const { connect } = AudioNode.prototype, ears: AnalyserNode[] = [];
+  AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode, ...rest: number[]) {
+    if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest as []);
+    const ear = new AnalyserNode(this.context, { fftSize: 8192 });
+    ears.push(ear);
+    connect.call(this, ear);
+    return connect.call(ear, to);
+  } as typeof connect;
+  const loud = () => Math.max(0, ...ears.map((ear) => { const wave = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(wave); return Math.hypot(...wave) / Math.sqrt(wave.length); }));
+  Object.assign(window, { loud, states: () => [...new Set(ears.map((ear) => ear.context.state))].join() });
+}
+{
+  const context = await browser.newContext({ baseURL: server.url, viewport: { width: 390, height: 844 } });
+  await context.addInitScript(() => { globalThis.__name = (f) => f; for (const [k, v] of Object.entries({ "rang-onboarded": "1", "rang-sound": "off", "rang-sound-mig": "1" })) localStorage.setItem(k, v); });
+  await context.addInitScript(hear);
+  const page = await context.newPage();
+  const ask = <T,>(what: "loud" | "states") => page.evaluate((what) => (window as never as Record<string, () => T>)[what](), what);
+  /** The loudest moment of one second. */
+  const heard = async () => { let most = 0; for (let i = 0; i < 12; i++) { await page.waitForTimeout(80); most = Math.max(most, await ask<number>("loud")); } return most; };
+  const until = async (what: () => Promise<boolean>) => { for (let i = 0; i < 50 && !(await what()); i++) await page.waitForTimeout(100); };
+  const hide = (hidden: boolean) => page.evaluate((hidden) => { Object.defineProperty(document, "hidden", { configurable: true, value: hidden }); document.dispatchEvent(new Event("visibilitychange")); }, hidden);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).first().click();
+  check("music: silent until it is switched on", (await heard()) === 0);
+  await page.getByRole("switch", { name: "Music" }).click();
+  await until(async () => (await ask<number>("loud")) > 0);
+  const usual = await heard();
+  check("music: one tap, and it plays", usual > 0.001, usual);
+  await page.getByRole("slider", { name: "Loudness of the music" }).fill("60");
+  await page.waitForTimeout(400);
+  const twice = await heard();
+  check("music: the slider changes what is heard, 0.6 is twice as loud as 0.3", Math.abs(twice / usual - 2) < 0.3, [usual, twice]);
+  await hide(true);
+  await until(async () => (await ask("states")) === "suspended");
+  check("music: silent while the app is in the background", (await ask("states")) === "suspended", await ask("states"));
+  await hide(false);
+  await until(async () => (await ask("states")) === "running");
+  check("music: goes on when the app comes back", (await ask("states")) === "running" && (await heard()) > 0.001, await ask("states"));
+  await page.getByRole("switch", { name: "Music" }).click();
+  await page.waitForTimeout(400);
+  check("music: off is off", (await heard()) === 0, await heard());
+  check("music: no audio element, which would ignore the slider and the silent switch of an iPhone", (await page.locator("audio, video").count()) === 0);
+  await context.close();
 }
 
 await browser.close();

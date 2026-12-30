@@ -25,11 +25,11 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-function Slider({ label, value, onChange, onDone, disabled }: { label: string; value: number; onChange: (v: number) => void; onDone?: () => void; disabled: boolean }) {
+function Slider({ of, value, onChange, onDone, disabled }: { of: string; value: number; onChange: (v: number) => void; onDone?: () => void; disabled: boolean }) {
   return (
     <label className="flex min-h-11 items-center gap-3 has-disabled:text-soft">
-      <span className="w-24 shrink-0">{label}</span>
-      <input type="range" min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} style={{ "--part": value } as CSSProperties} onChange={(e) => onChange(Number(e.target.value) / 100)} onPointerUp={onDone} onKeyUp={onDone} />
+      <span className="w-24 shrink-0">Loudness</span>
+      <input type="range" aria-label={`Loudness of the ${of}`} min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} style={{ "--part": value } as CSSProperties} onChange={(e) => onChange(Number(e.target.value) / 100)} onPointerUp={onDone} onKeyUp={onDone} />
     </label>
   );
 }
@@ -111,9 +111,9 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
 
         <Part title="Sound and touch">
           <Switch on={soundOn} onChange={(on) => { setSoundOn(on); fx.correct(); }}>Sounds</Switch>
-          <Slider label="Loudness" value={volume} onChange={setVolume} onDone={fx.move} disabled={!soundOn} />
+          <Slider of="sounds" value={volume} onChange={setVolume} onDone={fx.move} disabled={!soundOn} />
           <Switch on={musicOn} onChange={setMusicOn}>Music</Switch>
-          <Slider label="Loudness" value={musicVolume} onChange={setMusicVolume} disabled={!musicOn} />
+          <Slider of="music" value={musicVolume} onChange={setMusicVolume} disabled={!musicOn} />
           {!open || hapticsSupported() ? <Switch on={hapticsOn} onChange={(on) => { setHapticsOn(on); fx.correct(); }}>Vibration</Switch> : null}
         </Part>
 

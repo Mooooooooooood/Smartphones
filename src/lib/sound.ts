@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * Tiny generated sound-effects service. No external assets — every sound is a
  * short Web Audio envelope routed through a master gain (the volume slider).
  * Sound is ON at low volume by default; the AudioContext is unlocked on the
- * first user gesture (iOS autoplay-safe) via primeOnFirstGesture().
+ * first user gesture (iOS autoplay-safe) via primeOnGesture().
  */
 const KEY = "rang-sound";
 const VOL_KEY = "rang-volume";
@@ -76,7 +76,8 @@ function unlockSilently(c: Ctx) {
   } catch { /* ignore */ }
 }
 
-function ac(): Ctx | null {
+/** The one audio context of the app, for the sounds and the music. */
+export function ac(): Ctx | null {
   if (typeof window === "undefined") return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
@@ -100,14 +101,12 @@ export function prime(): void {
 }
 
 let primed = false;
-/** Register a one-time global gesture listener that unlocks audio (iOS). */
-export function primeOnFirstGesture(): void {
+/** Phones allow sound from a tap on, and after a phone call they want another one. In the background all is silent. */
+export function primeOnGesture(): void {
   if (typeof window === "undefined" || primed) return;
   primed = true;
-  const unlock = () => { prime(); };
-  window.addEventListener("pointerdown", unlock, { once: true, passive: true });
-  window.addEventListener("touchstart", unlock, { once: true, passive: true });
-  window.addEventListener("keydown", unlock, { once: true });
+  for (const kind of ["pointerdown", "touchend", "click", "keydown"]) window.addEventListener(kind, () => { if (ctx?.state !== "running") prime(); }, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
 }
 
 // Register the gesture primer + run migration as soon as this module loads
@@ -115,7 +114,7 @@ export function primeOnFirstGesture(): void {
 // before the first tap regardless of component mount timing.
 if (typeof window !== "undefined") {
   migrate();
-  primeOnFirstGesture();
+  primeOnGesture();
 }
 
 interface Note {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { primeOnFirstGesture } from "@/lib/sound";
+import { primeOnGesture } from "@/lib/sound";
 import { isNative } from "@/lib/native";
 import { useProfileStore } from "@/state/profileStore";
 
@@ -12,7 +12,7 @@ export default function PwaRegister() {
     const readProgress = () => { if (!document.hidden) void useProfileStore.getState().hydrate(); };
     readProgress();
     document.addEventListener("visibilitychange", readProgress);
-    primeOnFirstGesture();
+    primeOnGesture();
     // Safari doesn't focus a button that is tapped, and a window it opens couldn't give the focus back.
     document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>("button, a")?.focus({ preventScroll: true }), true);
     if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out

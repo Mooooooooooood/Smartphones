@@ -1,13 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ac } from "./sound";
 
 /**
- * Ambient background music — a single looped <audio> element playing the
- * generated chiptune at public/audio/ambient.wav. Its volume is set directly on
- * the element, fully independent of the SFX master gain in sound.ts. Defaults
- * OFF (autoplay etiquette); starts only after the user enables it / a gesture.
- * Same localStorage + useSyncExternalStore shape as sound.ts.
+ * Ambient background music, off by default. It plays through Web Audio like the sounds: an iPhone ignores the
+ * loudness of an audio element, plays it with the silent switch on, and stops the player's own music for it.
  */
 const ON_KEY = "rang-music";
 const VOL_KEY = "rang-music-volume";
@@ -31,43 +29,46 @@ export function getMusicVolume(): number {
   return Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
 }
 
-let el: HTMLAudioElement | null = null;
-function ensureAudio(): HTMLAudioElement | null {
-  if (typeof window === "undefined") return null;
-  if (!el) {
-    el = new Audio(SRC);
-    el.loop = true;
-    el.preload = "auto";
-    el.volume = getMusicVolume();
-    el.setAttribute("aria-hidden", "true");
-    try { document.body.appendChild(el); } catch { /* SSR / no body */ }
-  }
-  return el;
-}
+let tune: Promise<AudioBuffer> | null = null;
+let playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
-/** Start playback if music is enabled. Rejects silently until a user gesture. */
-export function playMusic(): void {
-  if (!isMusicOn()) return;
-  const a = ensureAudio();
-  if (!a) return;
-  a.volume = getMusicVolume();
-  a.play().catch(() => { /* autoplay blocked until a gesture */ });
+/** Starts the tune if it is wanted. Before the first tap it waits, together with the sounds. */
+export async function playMusic(): Promise<void> {
+  const c = isMusicOn() ? ac() : null;
+  if (!c) return;
+  try {
+    const buffer = await (tune ??= fetch(SRC).then((file) => file.arrayBuffer()).then((data) => c.decodeAudioData(data)));
+    if (!isMusicOn() || playing) return; // switched off again, or on twice, meanwhile
+    const gain = c.createGain();
+    gain.gain.value = getMusicVolume();
+    gain.connect(c.destination);
+    const source = c.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+    source.start();
+    playing = { source, gain };
+  } catch {
+    tune = null; // no network: the next try may have one
+  }
 }
 
 export function pauseMusic(): void {
-  if (el) { try { el.pause(); } catch { /* ignore */ } }
+  playing?.source.stop();
+  playing?.gain.disconnect();
+  playing = null;
 }
 
 export function setMusicOn(on: boolean): void {
   try { localStorage.setItem(ON_KEY, on ? "on" : "off"); } catch { /* ignore */ }
-  if (on) playMusic(); else pauseMusic();
+  if (on) void playMusic(); else pauseMusic();
   emit();
 }
 
 export function setMusicVolume(v: number): void {
   const clamped = Math.max(0, Math.min(1, v));
   try { localStorage.setItem(VOL_KEY, String(clamped)); } catch { /* ignore */ }
-  if (el) el.volume = clamped;
+  if (playing) playing.gain.gain.value = clamped;
   emit();
 }
 
