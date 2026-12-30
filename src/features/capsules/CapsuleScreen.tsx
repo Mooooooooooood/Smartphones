@@ -170,7 +170,7 @@ function Machines() {
               </div>
               <button type="button" aria-label="Next machine" className="icon-btn" onClick={() => turnTo(number + 1)}><Sign name="next" /></button>
             </div>
-            <ul aria-label="Capsules left" className="evenly mt-1">
+            <ul aria-label="Capsules left" className="evenly mt-1 gap-x-2">
               {odds(machine, known).map(({ rank, left: n }) => (
                 <li key={rank}>
                   <div role="img" aria-label={`${NAMES[rank]}: ${n} of ${left}`} className="grid justify-items-center">
@@ -195,7 +195,7 @@ function Machines() {
       </div>
 
       <section className="page !pt-3 !pb-[calc(24px+env(safe-area-inset-bottom))]">
-        <h2 id="inside" className="flex items-baseline justify-between text-m">What is inside<span className="font-s text-s text-soft">{10 - left} of 10 found</span></h2>
+        <h2 id="inside" className="flex flex-wrap items-baseline justify-between gap-x-3 text-m">What is inside<span className="font-s text-s text-soft">{10 - left} of 10 found</span></h2>
         <ul aria-labelledby="inside" className="mt-2 grid grid-flow-dense grid-cols-2 gap-1 @min-[390px]:grid-cols-3 big:grid-cols-1">
           {machine.prizes.map((p) => {
             const mine = Boolean(known[p.id]);

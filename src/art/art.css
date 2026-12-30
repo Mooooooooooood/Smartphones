@@ -58,6 +58,7 @@ html[data-time=night] .home-water{background-image:url(./home-night-water.png);b
 .a-homes{background-image:url(./homes.png);background-size:calc(384*var(--px)) calc(192*var(--px))}
 .a-machine{background-image:url(./machine.png);background-size:calc(139*var(--px)) calc(112*var(--px))}
 .a-marks{background-image:url(./marks.png);background-size:calc(216*var(--px)) calc(37*var(--px))}
+.a-nightfall{background-image:url(./nightfall.png);background-size:calc(4*var(--px)) calc(40*var(--px))}
 .a-objects-12{background-image:url(./objects-12.png);background-size:calc(324*var(--px)) calc(12*var(--px))}
 .a-objects-16{background-image:url(./objects-16.png);background-size:calc(432*var(--px)) calc(16*var(--px))}
 .a-objects-24{background-image:url(./objects-24.png);background-size:calc(648*var(--px)) calc(24*var(--px))}

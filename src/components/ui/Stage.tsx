@@ -20,7 +20,7 @@ export default function Stage({ bar, art, who, mood = "idle", line, aside, board
   return (
     <div className="stage">
       {bar}
-      <i {...scenery(art, "stage-view")} aria-hidden />
+      <i {...scenery(art, "stage-view")} aria-hidden><i className="a-nightfall nightfall" /></i>
       <div className="stage-band">
         <span className="stage-who"><Character who={who} mood={mood} /></span>
         <p id={SAYS} tabIndex={-1} aria-live={aside ? undefined : "polite"} className={`box box-paper bubble ${line.length > 62 ? "bubble-long" : ""}`}>{line}</p>
@@ -37,7 +37,7 @@ export function Talk({ bar, art, figures, children }: { bar: ReactNode; art: str
   return (
     <div className="talk">
       {bar}
-      <div className="talk-figures"><i {...scenery(art)} aria-hidden /><div>{figures}</div></div>
+      <div className="talk-figures"><i {...scenery(art)} aria-hidden><i className="a-nightfall nightfall" /></i><div>{figures}</div></div>
       <div className="talk-foot">{children}</div>
     </div>
   );

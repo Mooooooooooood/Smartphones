@@ -17,7 +17,7 @@ export default function Scene({ form, color, mood, pip }: { form: Kind; color: s
       <i className="home-back" />
       <i className="home-flags a-flags" style={at(flags[0], flags[1])} />
       <i className="home-water" style={{ top: `calc(${water[0]} * var(--px))`, height: `calc(${water[1]} * var(--px))` }} />
-      <i className="home-shore" />
+      <i className="home-shore">{[1, 2, 3, 4].map((n) => <i key={n} />)}</i>
       {above ? <i className="hovers"><Sprite sheet="skies" x={atlas.skies.indexOf(above) * 96} w={96} h={56} /></i> : null}
       <i className="glow" style={at(lamp[0], lamp[1])} />
       <Character who="pip" mood={pip} className="stands" style={at(hero[0] + 28, hero[1] - 58)} />

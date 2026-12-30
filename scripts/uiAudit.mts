@@ -2,7 +2,8 @@
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
  * player would trip over: no next step or several at once, a screen without a title of its own, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
- * that stick out of their buttons and boards that don't fit on the screen.
+ * that stick out of their buttons, boards that don't fit on the screen, pieces in front of words, words that touch
+ * and landscapes that stop before the page does.
  *
  *   npx tsx scripts/uiAudit.mts                         every state, summary per state
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
@@ -40,7 +41,7 @@ const VIEWS = [
   { name: "SE", width: 375, height: 667, safe: { top: 20, bottom: 0 }, quiet: true }, // the smallest iPhone with iOS 16; measured, not in the pictures
   { name: "390", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true },
   { name: "430", width: 430, height: 932, safe: { top: 59, bottom: 34 } },
-  // The folding iPhone. Closed, it has its clock and its camera at the side; how wide that strip is, is a guess until the Simulator has told.
+  // The folding iPhone. Closed, it has its clock and its camera at the side: 84 points, measured in the Simulator. The edges of the opened one are still a guess.
   { name: "Duo", width: 466, height: 678, safe: { top: 0, right: 84, bottom: 34 }, quiet: true },
   { name: "Duo open", width: 669, height: 951, safe: { top: 24, bottom: 20 }, quiet: true },
   { name: "iPad 820", width: 820, height: 1180, safe: { top: 24, bottom: 20 } },
@@ -83,7 +84,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     problems.push({ kind: "sideways scroll", what: location.pathname, detail: `${document.documentElement.scrollWidth} > ${width}` });
 
   // Text
-  const texts: { el: Element; r: DOMRect; box: ReturnType<typeof shown>; text: string }[] = [];
+  const texts: { el: Element; node: Text; r: DOMRect; box: ReturnType<typeof shown>; text: string }[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
@@ -96,7 +97,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     if (r.width < 1 || box.empty || (box.right - box.left < 1.5 && box.bottom - box.top < 1.5)) continue; // one pixel is what a word gets that only VoiceOver reads
     const decorative = el.closest('[aria-hidden="true"]') && !/[\p{L}\p{N}]/u.test(node.data);
     if (decorative) continue;
-    texts.push({ el, r, box, text: node.data.trim() });
+    texts.push({ el, node, r, box, text: node.data.trim() });
     const size = parseFloat(getComputedStyle(el).fontSize);
     if (size < minText - 0.01) add("small text", el, `${size.toFixed(1)} px`);
     if (!box.scrolls && (r.left < box.left - 1.5 || r.right > box.right + 1.5 || r.top < box.top - 3 || r.bottom > box.bottom + 3))
@@ -139,6 +140,40 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 2 && h > 3 && (bare(a) || bare(b)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
     }
+
+  /** Each line of it, without the spaces at its ends. */
+  const linesOf = ({ node }: (typeof texts)[number]) => {
+    const range = document.createRange();
+    range.setStart(node, node.data.length - node.data.trimStart().length);
+    range.setEnd(node, node.data.trimEnd().length);
+    return [...range.getClientRects()];
+  };
+  // A king is taller than his square. His crown may stand in front of the bubble, but not in front of its words.
+  const touchable = document.head.appendChild(document.createElement("style"));
+  touchable.textContent = ".man, .man * { pointer-events: auto !important }";
+  for (const piece of root.querySelectorAll(".man .sprite")) {
+    const p = piece.getBoundingClientRect();
+    for (const t of texts) if (!t.el.closest(".board")) for (const line of linesOf(t)) {
+      const [left, top, right, bottom] = [Math.max(p.left, line.left), Math.max(p.top, line.top), Math.min(p.right, line.right), Math.min(p.bottom, line.bottom)];
+      if (right - left > 2 && bottom - top > 1 && piece.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))) add("a piece in front of words", t.el, `${Math.round(bottom - top)} px`);
+    }
+  }
+  touchable.remove();
+  // Two texts side by side that aren't one sentence need a gap, or they read as one word.
+  const block = (el: Element): Element => (getComputedStyle(el).display === "inline" && el.parentElement ? block(el.parentElement) : el), frame = (el: Element) => el.closest("a,button,.btn,.box,.note,.caption");
+  for (const a of texts) for (const b of texts) {
+    if (a.r.left > b.r.left || a === b || frame(a.el) !== frame(b.el) || block(a.el) === block(b.el)) continue;
+    const gap = Math.min(...linesOf(a).flatMap((x) => linesOf(b).filter((y) => Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > x.height / 2 && y.right > x.right).map((y) => y.left - x.right)));
+    if (gap < 4) add("words touch", a.el, `"${label(b.el)}", ${Math.round(gap)} px`);
+  }
+
+  // A landscape may dissolve where the page is longer than it, but it never stops like a sheet of paper.
+  for (const view of document.querySelectorAll(".talk-figures > .scenery, .stage-view, .home-shore")) {
+    if (view.querySelector(".nightfall")) continue;
+    const page = view.closest("dialog, .talk, .stage")?.getBoundingClientRect().bottom ?? document.querySelector(".tabbar")!.getBoundingClientRect().top;
+    const early = page - (view.lastElementChild ?? view).getBoundingClientRect().bottom;
+    if (early > 1) add("the landscape stops", view, `${Math.round(early)} px too early`);
+  }
 
   // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip. On the folding one it stands at the side, where nothing is scrolled away.
   const inset = document.body.appendChild(document.createElement("i"));

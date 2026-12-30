@@ -62,12 +62,12 @@ export default function Home() {
           <div className="home-view">
             <Link href="/capsules" aria-label={`Capsule machine, ${tokens === 1 ? "1 token" : `${tokens} tokens`}`} className="grid -translate-y-full justify-items-center" style={{ "--x": 238, "--y": 269 } as CSSProperties} onClick={fx.tap}>
               {tokens ? <span className="box box-raised flex items-center gap-1 px-1.5"><Icon name="token" size={12} />{tokens}</span> : null}
-              <Sprite sheet="shore" w={38} h={62} />
+              <span role="img" aria-label="Capsule machine"><Sprite sheet="shore" w={38} h={62} /></span>
             </Link>
           </div>
         ) : null}
         <section className="box hud p-2">
-          <div className="flex flex-wrap items-baseline justify-between px-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
             <h2 className="text-m">Today</h2>
             <p className="text-soft">{done}/3 quests done</p>
           </div>

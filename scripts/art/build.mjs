@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { canvas, crop, stamp, writeIco, writePng } from "./lib.mjs";
+import { canvas, crop, stamp, tone, writeIco, writePng } from "./lib.mjs";
 import { RAMPS } from "./palettes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, "../.."), OUT = join(ROOT, "src/art");
@@ -48,6 +48,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     save("marks", stack([row(Object.values(MARKS)), row([...Object.values(BADGES), canvas(24 * Object.keys(MARKS).length - 26, 13)])]));
     save("crests", row(RANKS.map((r) => crest(r))));
     save("stones", row([stone("silver"), stone("gold"), stone("jade")])); save("gates", row([gate("silver", "coal"), gate("ivory", "sun")]));
+    // Where a page is longer than its landscape, the land dissolves into the colour of the page.
+    save("nightfall", Array.from({ length: 40 }, (_, y) => Array.from({ length: 4 }, (_, x) => tone([null, "#120e2a"], (y + 1) / 41, x, y, 1))));
   }
   if (!only || only === "prizes") for (const [name, art] of Object.entries(sheets())) save(name, art);
   if (!only || only === "homes") for (const [name, size] of [["homes", 48], ["homes-big", 96]]) save(name, stack(homes(size).map(row)));

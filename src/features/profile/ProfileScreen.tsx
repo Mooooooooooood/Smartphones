@@ -118,9 +118,9 @@ export default function ProfileScreen() {
         </section>
         <section className="box p-3">
           <h2 className="text-m">{played} {played === 1 ? "day" : "days"} played</h2>
-          <ol className="mt-2 grid grid-cols-8 big:grid-cols-4" aria-hidden>
+          <ol className="mt-2 grid grid-cols-[repeat(8,auto)] big:grid-cols-4" aria-hidden>
             {GIFTS.map((g) => (
-              <li key={g.days} className={`grid justify-items-center gap-1 ${g.days <= played ? "" : "text-soft"}`}><Icon name={g.days <= played ? "chestOpen" : "chest"} className={g.days <= played ? "" : "unlit"} />{g.days}</li>
+              <li key={g.days} className={`grid justify-items-center gap-1 ${g.days <= played ? "" : "text-soft"}`}><Icon name={g.days <= played ? "chestOpen" : "chest"} className={g.days <= played ? "" : "unlit"} /><span className="px-0.5">{g.days}</span></li>
             ))}
           </ol>
           <p className="mt-2 text-soft">{nextGift ? `The next gift waits at ${nextGift.days} days: ${nextGift.coins} coins. ` : "You have opened every gift. "}{best > 1 ? `Your longest run was ${best} days. ` : ""}Days played never go away.</p>
