@@ -32,27 +32,14 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 
 | # | Opportunity | Rubric | Gain | Effort | Gain per effort | Check that proves it | Sprint |
 |---|---|---|---|---|---|---|---|
-| 3 | Privacy policy: draft for approval, page in the app, no data collected | 7d | 5 | S | 5.0 | Page reachable from Settings and About; network audit shows 0 outside requests | 5 |
 | 59 | A chess player reads every lesson, trial and opening note: programs check moves, not sentences (council, V4) | 3a | 5 | S | 5.0 | Their list of errors, ending at 0 | owner |
-| 11 | `docs/store/`: name, subtitle, keywords, description, reviewer notes, App Privacy, age rating, accessibility labels | 7e | 4 | S | 4.0 | `test:store`: lengths within Apple's limits, every claim linked to a check | 5 |
 | 12 | Store screenshots from the current build at Apple's current sizes, iPad included | 7g | 4 | S | 4.0 | `npm run shots`: five per size, more than half show play | 6 |
 | 60 | Time a newcomer from the first start to the first solved puzzle | 2a | 4 | S | 4.0 | Stopwatch: under 3 minutes | owner |
 | 61 | Hold it: vibration, silent switch and VoiceOver on a real iPhone | 4a | 4 | S | 4.0 | `docs/QA_CHECKLIST.md`, filled in | owner |
-| 2 | A script that checks every promise in the app's texts (gems nobody got, "Next world coming soon!", "real players" and web-only tips in the iPhone app went in Sprint 3) | 2b | 3 | S | 3.0 | `test:honest`: no listed phrase left, every reward shown is the reward paid | 5 |
-| 44 | Streak, quests and badges count what happened: replays count, days follow the calendar (not 24 hours), two rest days a week cost nothing, a lost streak shows 0, an earned badge stays | 2b | 3 | S | 3.0 | `test:economy`: one case for each | 5 |
 | 62 | A ruling on board squares of 40 points on screens 320 points wide: eight of 44 don't fit there (council, V7) | 5b | 3 | S | 3.0 | The owner's answer | owner |
-| 22 | The rest of VoiceOver: after a right answer in a lesson the board keeps the place, a lesson, a puzzle and a match can be finished by names alone (squares named and moves announced since Sprint 3) | 5e | 5 | M | 2.5 | `check:voice`: finish a lesson, a puzzle and a match move by keyboard and names only | 5 |
-| 23 | Welcome that ends in a first move and leads into lesson 1, then a first puzzle | 2a | 5 | M | 2.5 | `check:journey`: first launch to first solved puzzle under 3 minutes at 320 and 390 px | 5 |
 | 25 | iOS project in the repo with current Capacitor: page routing, safe areas counted once, status bar, splash, native haptics, backup through the share sheet, zoom, no link previews | 7c | 5 | M | 2.5 | `cap sync ios` passes; `check:shell` runs the bundle at a custom address with the network off | 6 |
-| 31 | A match goes on after the app was closed: rival, colour and help are stored with the moves. A lesson goes on at its step | 2a | 5 | M | 2.5 | `test:match`: reload mid-match, resume the same position | 5 |
-| 28 | Pop-ups that hold focus, screens with their own titles, switches that say on or off | 5e | 4 | M | 2.0 | axe: 0 findings; focus check on every pop-up | 5 |
-| 30 | A clear next step on every screen (the end of a match says why since Sprint 3) | 2c | 4 | M | 2.0 | The Outsider names the next step from screenshots alone | 5 |
 | 32 | Build and run on the smallest and largest iPhone and an iPad, network off | 7b | 4 | M | 2.0 | Simulator screenshots from a Mac | 6 |
-| 55 | Capsule machine (asked for by the owner): opened only with tokens from play, never sold and never swapped for coins. Contents and chances printed on it, nothing twice, no timer, a last capsule. An album shows what is still missing | 4b | 4 | M | 2.0 | `test:capsules`: 100,000 draws match the printed chances; no way to pay with money in the code | 5 |
-| 65 | Puzzles easier than 400, and the way from lesson one straight to them: the weakest simulated beginner solves only a third of what the set offers (review of Sprint 4) | 3e | 4 | M | 2.0 | `test:day30`: every simulated beginner solves at least half | 5 |
 | 33 | Run every command of `docs/PACKAGING.md` once (versions corrected in Sprint 2) | 7a | 2 | S | 2.0 | Every command in it was run, or is marked for the Mac | 6 |
-| 57 | One page on how the app could earn money, for the owner's decision | 7e | 2 | S | 2.0 | Read by the owner | 5 |
-| 56 | Every source of coins has a daily limit, and prices fit somebody who plays ten minutes a day | 2b | 3 | M | 1.5 | `test:economy`: 90 simulated days | 5 |
 | 63 | Costly moments of the player's own matches come back as tasks, once Stockfish has confirmed the review's better moves on a sample (council, V5) | 3b | 3 | M | 1.5 | `test:review`, `check:journey` | later |
 | 64 | Six more worlds with about 90 lessons: the way from today's 30 lessons to strong club play | 3e | 4 | L | 1.3 | `test:content`, `test:lessons`, `check:answers` | later |
 | 38 | Longer lessons: every lesson has two to six tasks on the board and an endless small game since Sprint 4 | 3e | 3 | L | 1.0 | `test:lessons`: at least three board tasks in every lesson | later |
@@ -104,6 +91,19 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 54 | Trials on the board: mixed positions without a label, then a part of a game against the rival of that world | 3b | 4 | `evidence/04/journey.txt`, `trial-end.webp` |
 | 66 | A tap on a square that the rules forbid does nothing and says nothing (review of Sprint 4). The board names the piece that forbids it | 3b | 4 | `evidence/04/board.txt`, `coach.webp` |
 | 67 | A switch for the coach's warnings in a match (review of Sprint 4) | 4b | 4 | `evidence/04/gate.txt` (test:match) |
+| 2 | A script that checks every promise in the app's texts (gems nobody got, "Next world coming soon!", "real players" and web-only tips in the iPhone app went in Sprint 3) | 2b | 5 | `evidence/05/gate.txt` (test:store): 26 numbers compared |
+| 3 | Privacy policy: draft for approval, page in the app, no data collected | 7d | 5 | `evidence/05/sizes-papers.webp`, `ui-audit.txt`: 0 requests elsewhere. The wording waits for the owner |
+| 11 | `docs/store/`: name, subtitle, keywords, description, reviewer notes, App Privacy, age rating, accessibility labels | 7e | 5 | `evidence/05/gate.txt` (test:store), `docs/store/` |
+| 22 | The rest of VoiceOver: after a right answer in a lesson the board keeps the place, a lesson, a puzzle and a match can be finished by names alone (squares named and moves announced since Sprint 3) | 5e | 5 | `evidence/05/voice.txt`: 178 of 178. VoiceOver on a phone waits for one |
+| 23 | Welcome that ends in a first move and leads into lesson 1, then a first puzzle | 2a | 5 | `evidence/05/journey.txt`: about 153 seconds, an estimate |
+| 28 | Pop-ups that hold focus, screens with their own titles, switches that say on or off | 5e | 5 | `evidence/05/voice.txt`: every window holds the focus and gives it back |
+| 30 | A clear next step on every screen (the end of a match says why since Sprint 3) | 2c | 5 | `evidence/05/ui-audit.txt`: 110 states |
+| 31 | A match goes on after the app was closed: rival, colour and help are stored with the moves. A lesson goes on at its step | 2a | 5 | `evidence/05/journey.txt` |
+| 44 | Streak, quests and badges count what happened: replays count, days follow the calendar (not 24 hours), two rest days a week cost nothing, a lost streak shows 0, an earned badge stays | 2b | 5 | `evidence/05/gate.txt` (test:economy) |
+| 55 | Capsule machine (asked for by the owner): opened only with tokens from play, never sold and never swapped for coins. Contents and chances printed on it, nothing twice, no timer, a last capsule. An album shows what is still missing | 4b | 5 | `evidence/05/gate.txt` (test:capsules), `sizes-machine.webp` |
+| 56 | Every source of coins has a daily limit, and prices fit somebody who plays ten minutes a day | 2b | 5 | `evidence/05/gate.txt` (test:economy) |
+| 57 | One page on how the app could earn money, for the owner's decision | 7e | 5 | `docs/store/MONEY.md` |
+| 65 | Puzzles easier than 400, and the way from lesson one straight to them: the weakest simulated beginner solves only a third of what the set offers (review of Sprint 4) | 3e | 5 | `evidence/05/gate.txt` (test:day30): 58 % or more in every week |
 
 ## Where the known issues went
 

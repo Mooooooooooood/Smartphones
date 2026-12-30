@@ -7,9 +7,9 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | | |
 |---|---|
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
-| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 4, council round 1 (`COUNCIL_LOG.md`) |
-| Next | Sprint 5: the first five minutes, a match that survives closing the app, privacy policy and store texts, then the capsule machine and the album. Sprint 6: the rest of the iPhone app and the store pictures. Then council round 2 |
-| Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. The second and third are done |
+| Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 5, council round 1 (`COUNCIL_LOG.md`) |
+| Next | Sprint 6: the rest of the iPhone app, licence texts and the store pictures. Then council round 2 |
+| Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. All are built; the first still needs its results from the folding iPhone and the iPad, and the last the owner's approval |
 | The iPhone app | builds on GitHub's Macs with Xcode 27 (`.github/workflows/iphone.yml`). In the Simulator, with every web address refused, a lesson, a puzzle and a match were played on the smallest iPhone (SE) and on the largest (18 Pro Max); the first visit and Apple's accessibility audit ran on the SE. Still to come: the folding iPhone and the iPad, for which the Mac ran out of time. What only a phone in the hand can show: vibration and VoiceOver |
 | Waiting for the owner | backlog items marked "owner": a chess player who reads the teaching, a newcomer and a stopwatch, a real iPhone, a ruling on 40-point squares at 320 points |
 
@@ -37,6 +37,22 @@ The review after Sprint 4 scored the version before the repairs below. It found 
 Then every wrong move in every puzzle was judged once, 396,515 of them. One fault more came out and was repaired: a pawn that becomes a knight was called a queen.
 
 Two findings belong to Sprint 5: a run that breaks when the clock changes, and puzzles that are too hard for the weakest beginners.
+
+## Sprint 5: the first five minutes, nothing lost, honest papers, a reward worth playing for
+
+Evidence: `evidence/05/SUMMARY.md`, with a picture of all 110 states.
+
+| | Before | After |
+|---|---|---|
+| First start to a solved puzzle | no way from lesson one to a puzzle | about 153 seconds, estimated from 383 words, 9 taps and 7 moves |
+| Closing the app | lost the match, and the step of a lesson | both go on where they were |
+| Whoever knows the rules | had to finish every lesson of a world | takes its trial at once |
+| The weakest simulated beginner | solved 33 % of the puzzles | 68 %, with 1,200 easy puzzles |
+| Privacy policy, store texts | none | a page in the app and four papers in `docs/store/`, 26 numbers compared with the code. Drafts until the owner approves |
+| A day off | ended the run unless a freeze was bought | two in a row are free, and days played are never lost |
+| Reward for learning | coins | 70 tokens for 70 capsules in seven machines. Printed odds, nothing twice, no money |
+| Played by names alone, as a screen reader does | never tried | lessons, a first puzzle, a whole match and every window |
+| Checks | 25 commands, 93 screen states | 27 commands, 110 screen states, a listener (`check:voice`) |
 
 ## Sprint 4: true content that lasts, a reason for every wrong move, skills that grow
 

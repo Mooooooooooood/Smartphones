@@ -1,0 +1,3 @@
+
+132 taught moves looked at, 0 worse than they should be
+8921 puzzles and single answers looked at, 0 with a second answer or a better one

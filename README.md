@@ -27,7 +27,8 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
-| On an iPhone | Builds with Xcode 27 on every pull request. A simulated iPhone SE plays a whole first visit, and one without any network | Not tried |
+| From the first start to a first solved puzzle | About two and a half minutes, estimated from words, taps and moves | No way from the first lesson to a puzzle |
+| On an iPhone | Builds with Xcode 27 on every pull request. In the Simulator a lesson, a puzzle and a match were played without any network on the smallest iPhone and on the largest | Not tried |
 
 ### What's in it
 
