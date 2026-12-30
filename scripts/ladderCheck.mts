@@ -18,7 +18,8 @@ function ok(name: string, cond: boolean, got?: unknown) {
 ok("400 → Novice", ratingTier(400).title === "Novice");
 ok("700 → Apprentice", ratingTier(700).title === "Apprentice");
 ok("1250 → Expert", ratingTier(1250).title === "Expert");
-ok("2000 → Grandmaster (top tier)", ratingTier(2000).title === "Grandmaster");
+ok("2000 → the top tier", ratingTier(2000).title === RATING_TIERS.at(-1)!.title);
+ok("no tier carries a title that chess awards", RATING_TIERS.every((t) => !/master$/i.test(t.title)), RATING_TIERS.map((t) => t.title));
 ok("top tier has no next + full progress", ratingTier(2000).nextMin === null && ratingTier(2000).progress === 1);
 ok("progress within a tier is 0..1", (() => { const t = ratingTier(750); return t.progress > 0 && t.progress < 1 && t.nextTitle === "Adept"; })());
 ok("toNext counts points to the next tier", ratingTier(800).toNext === 100); // 900 - 800

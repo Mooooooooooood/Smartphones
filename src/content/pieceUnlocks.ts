@@ -42,7 +42,7 @@ export const PIECE_UNLOCKS: PieceUnlockDef[] = [
   },
   {
     piece: "king",
-    title: "Grandmaster",
+    title: "Sovereign",
     tagline: "The whole kingdom is yours.",
     hint: "Finish every lesson of the Foundations.",
     progress: (s) => ({ current: isTierComplete(0, s.academy) ? 1 : 0, target: 1 }),

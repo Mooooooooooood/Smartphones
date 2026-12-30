@@ -106,7 +106,7 @@ ok("gifts for days played come further and further apart, each larger than the l
 // ---- Piece titles ----
 ok("all six pieces have a title", PIECE_UNLOCKS.every((p) => p.title.length > 0 && p.tagline.length > 0));
 ok("pawn title is Recruit", pieceTitle("pawn") === "Recruit");
-ok("king title is Grandmaster", pieceTitle("king") === "Grandmaster");
+ok("no hero carries a title that chess awards", PIECE_UNLOCKS.every((p) => !/master$/i.test(p.title)));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

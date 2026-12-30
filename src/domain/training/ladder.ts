@@ -17,8 +17,8 @@ export const RATING_TIERS: RatingTier[] = [
   { title: "Apprentice", min: 600, hue: "green" },
   { title: "Adept", min: 900, hue: "blue" },
   { title: "Expert", min: 1200, hue: "purple" },
-  { title: "Master", min: 1500, hue: "gold" },
-  { title: "Grandmaster", min: 1800, hue: "red" },
+  { title: "Champion", min: 1500, hue: "gold" },
+  { title: "Legend", min: 1800, hue: "red" },
 ];
 
 export interface TierInfo {
