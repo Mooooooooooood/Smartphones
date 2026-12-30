@@ -14,7 +14,7 @@ const APP = "app.pawnquest", OURS = "pawnquest-"; // how the devices of this scr
 const began = Date.now(), clock = () => `${Math.round((Date.now() - began) / 1000)} s`;
 // Whoever kills this script from outside loses its evidence and leaves a Simulator behind that takes the Mac's time from all that follows. So it keeps to a limit of its own.
 const end = began + (Number(process.env.LIMIT) || 180) * MINUTES, left = (most) => Math.max(MINUTES / 3, Math.min(most * MINUTES, end - Date.now()));
-const get = (...cmd) => execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8", maxBuffer: 1 << 28, timeout: left(8) }).trim();
+const get = (...cmd) => execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8", maxBuffer: 1 << 28, timeout: left(8), killSignal: "SIGKILL" }).trim(); // on a busy Mac nothing milder ended simctl in time
 /** For pipes: stopping bash wouldn't stop what runs in them, so the alarm goes off in the program itself. */
 const within = (most) => `perl -e 'alarm shift; exec @ARGV' ${Math.ceil(left(most) / 1000)}`;
 const show = (script) => spawnSync("bash", ["-c", `set -o pipefail; ${script}`], { stdio: "inherit" }).status === 0;
@@ -133,10 +133,13 @@ function visit([role, type]) {
   const id = sim("create", OURS + name, type.identifier, type.runtime.identifier);
   sim("boot", id);
   sim("bootstatus", id, "-b");
-  // A new device tidies up for minutes after its first start, and whatever is asked of it meanwhile may hang.
-  for (let n = 0; n < 24 && loadavg()[0] > 2 * availableParallelism(); n++) wait(10_000);
+  // A new device tidies up for minutes after its first start, and whatever is asked of it meanwhile may hang for half an hour.
+  for (let n = 1; n <= 72 && loadavg()[0] > 2 * availableParallelism(); n++) {
+    wait(10_000);
+    if (n % 12 === 0) attempt("who is busy", () => console.log(`load ${loadavg()[0].toFixed(0)} after ${clock()}: ${get("ps", "-Aro", "%cpu,comm").split("\n").slice(1, 6).map((l) => l.trim().replace(/ .*\//, " ")).join(", ")}`));
+  }
   console.log(`ready after ${clock()}, load ${loadavg()[0].toFixed(1)} on ${availableParallelism()} processors`);
-  sim("status_bar", id, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4");
+  attempt("a tidy status bar", () => sim("status_bar", id, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4"));
   // Before every tap a test waits until nothing moves any more, and on Home something always does. So the tests see the calm version.
   const calm = (on) => sim("spawn", id, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", String(on));
   calm(true);
