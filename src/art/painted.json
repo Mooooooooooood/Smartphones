@@ -1,5 +1,5 @@
 {
- "sources": "2b557a1292959a5d",
+ "sources": "9ae5265ef85646aa",
  "files": {
   "art.css": "be9ae8726187b60e",
   "atlas.json": "922ac140c1ff734e",
@@ -66,6 +66,10 @@
   "public/maskable-icon-512.png": "850197de6192a8cf",
   "public/apple-touch-icon.png": "5458eb09ecc15ac2",
   "public/og-image.png": "e6a5219496666d36",
-  "src/app/favicon.ico": "cb1072968e39f405"
+  "src/app/favicon.ico": "cb1072968e39f405",
+  "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png": "1b34e5446225d117",
+  "ios/App/App/Assets.xcassets/Splash.imageset/splash.png": "56a6841a0800c049",
+  "ios/App/App/Assets.xcassets/Splash.imageset/splash@2x.png": "70ea3f6eabc01da2",
+  "ios/App/App/Assets.xcassets/Splash.imageset/splash@3x.png": "3b76d84caebce2fe"
  }
 }

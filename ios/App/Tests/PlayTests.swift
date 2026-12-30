@@ -1,0 +1,102 @@
+import XCTest
+
+/// Plays the app like a newcomer and takes a picture at every station. `npm run check:iphone` runs it on Apple's Simulator with the network off.
+final class PlayTests: XCTestCase {
+    private let app = XCUIApplication()
+    private var page: XCUIElement { app.webViews.firstMatch }
+
+    override func setUp() { continueAfterFailure = false }
+
+    func testFirstVisit() {
+        app.launch()
+        press("Skip")
+        picture("home")
+
+        press("Academy", .link)
+        picture("academy")
+        press("Puzzles", .link)
+        picture("puzzles")
+        press("Profile", .link)
+        picture("profile")
+        press("Settings", .button)
+        picture("settings")
+        press("Close", .button)
+
+        // Three moves against the first rival, then the end that every newcomer may choose.
+        press("Play", .link)
+        picture("play")
+        press("Play Pip", .button)
+        for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] {
+            wait("Your move")
+            tap(from)
+            picture("board-\(from)")
+            tap(to)
+        }
+        wait("Your move")
+        picture("match")
+
+        // Called away for a moment: the match is still there.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        wait("Your move")
+
+        giveUp()
+        picture("result")
+        press("Look through the game", .link)
+        wait("First moment", seconds: 60)
+        picture("review")
+    }
+
+    /// Closed and opened again, the app still knows the player.
+    func testProgressStays() {
+        app.launch()
+        if page.buttons["Skip"].waitForExistence(timeout: 5) { press("Skip") }
+        press("Play", .link)
+        press("Play Pip", .button)
+        wait("Your move")
+        tap("e2")
+        tap("e4")
+        giveUp()
+        app.terminate()
+        app.launch()
+        press("Profile", .link)
+        picture("profile-again")
+        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 15), "the match is gone after a restart")
+    }
+
+    // MARK: - Hands and eyes
+
+    private func press(_ name: String, _ kind: XCUIElement.ElementType = .any, line: UInt = #line) {
+        let thing = page.descendants(matching: kind)[name].firstMatch
+        XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
+        thing.tap()
+    }
+
+    private func giveUp() {
+        press("Resign", .button)
+        wait("Keep playing")
+        let both = page.buttons.matching(NSPredicate(format: "label == 'Resign'")) // the question may hide the button behind it
+        both.element(boundBy: both.count - 1).tap()
+        press("Continue", .button)
+    }
+
+    /// A square says its name first: "e2, white pawn".
+    private func tap(_ square: String, line: UInt = #line) {
+        let found = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", square + ",")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "square \(square) is missing", line: line)
+        found.tap()
+    }
+
+    private func wait(_ text: String, seconds: TimeInterval = 20, line: UInt = #line) {
+        let found = page.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: seconds), "\(text) never came", line: line)
+    }
+
+    private func picture(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8) // until everything has arrived
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

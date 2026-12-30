@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The copy of `out` inside the iPhone project.
+    "ios/**",
     // Standalone dev/QA scripts run via tsx, not part of the app build.
     "scripts/**",
   ]),

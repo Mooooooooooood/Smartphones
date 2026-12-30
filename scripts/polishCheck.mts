@@ -3,7 +3,7 @@
  * Run: npx tsx scripts/polishCheck.mts
  */
 import { SFX_NOTES, isSoundOn, getVolume, type Sfx } from "../src/lib/sound.ts";
-import { HAPTIC_PATTERNS, isHapticsOn, hapticsSupported } from "../src/lib/haptics.ts";
+import { beats, HAPTIC_PATTERNS, isHapticsOn, hapticsSupported } from "../src/lib/haptics.ts";
 
 let pass = 0;
 let fail = 0;
@@ -37,6 +37,8 @@ ok(
     return typeof p === "number" || (Array.isArray(p) && p.every((n) => typeof n === "number"));
   }),
 );
+ok("an iPhone gets the same rhythm: the weight follows the length, the start what came before", JSON.stringify([beats(8), beats([12, 40, 30])]) === '[[["Light",0]],[["Medium",0],["Heavy",52]]]');
+ok("the five big moments feel different on an iPhone too", own(Object.fromEntries(sfx.map((e) => [e, beats(HAPTIC_PATTERNS[e])])) as Record<Sfx, unknown>));
 ok("haptics ON by default (no localStorage)", isHapticsOn() === true);
 ok("haptics unsupported in node (no navigator.vibrate)", hapticsSupported() === false);
 

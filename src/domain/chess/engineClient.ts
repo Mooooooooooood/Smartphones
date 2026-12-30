@@ -35,6 +35,7 @@ export function createEngine() {
   /** The worker can't be loaded, crashed or went silent: a frozen second beats a bot that never moves. */
   const giveUp = () => {
     const questions = [...waiting.values()];
+    console.warn("The chess engine lost its own thread and thinks on the screen's.");
     close();
     noWorker = true;
     for (const question of questions) {

@@ -1,22 +1,13 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-/**
- * Capacitor wraps the static Next.js export (`out/`) in a native iOS/Android
- * shell. Produce the web assets first with `npm run build:static`, then
- * `npx cap sync`. Full runbook in docs/PACKAGING.md.
- */
+/** The native shell around the static export (`out/`). Runbook: docs/PACKAGING.md. */
 const config: CapacitorConfig = {
   appId: "app.pawnquest",
   appName: "Pawnquest",
   webDir: "out",
-  backgroundColor: "#080d24",
-  ios: {
-    contentInset: "always",
-    backgroundColor: "#080d24",
-  },
-  android: {
-    backgroundColor: "#080d24",
-  },
+  backgroundColor: "#120e2a", // the night behind the first screen
+  ios: { allowsLinkPreview: false },
+  plugins: { SystemBars: { style: "DARK" } }, // light figures on a dark sky
 };
 
 export default config;

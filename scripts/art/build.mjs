@@ -1,4 +1,4 @@
-// Paints every picture of the game into src/art, and the app's icons and share picture into public. Run with `npm run art`; `npm run test:art` checks that the files match.
+// Paints every picture of the game into src/art, the icons and the share picture into public, the iPhone's icon and launch picture into ios. Run with `npm run art`; `npm run test:art` checks that the files match.
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -7,7 +7,7 @@ import { canvas, crop, stamp, trim, writeIco, writePng } from "./lib.mjs";
 import { RAMPS } from "./palettes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, "../.."), OUT = join(ROOT, "src/art");
-const ICONS = ["public/icon-192.png", "public/icon-512.png", "public/maskable-icon-512.png", "public/apple-touch-icon.png", "public/og-image.png", "src/app/favicon.ico"];
+const ICONS = ["public/icon-192.png", "public/icon-512.png", "public/maskable-icon-512.png", "public/apple-touch-icon.png", "public/og-image.png", "src/app/favicon.ico", ...["AppIcon.appiconset/AppIcon-512@2x", "Splash.imageset/splash", "Splash.imageset/splash@2x", "Splash.imageset/splash@3x"].map((f) => `ios/App/App/Assets.xcassets/${f}.png`)];
 const sha = (b) => createHash("sha256").update(b).digest("hex").slice(0, 16);
 export const sources = () => sha(readdirSync(here).filter((f) => f.endsWith(".mjs")).sort().map((f) => readFileSync(join(here, f), "utf8")).join("\n"));
 export const onFile = () => Object.fromEntries([...readdirSync(OUT).filter((f) => f !== "painted.json").sort().map((f) => [f, join(OUT, f)]), ...ICONS.map((f) => [f, join(ROOT, f)])].map(([f, path]) => [f, sha(readFileSync(path))]));
@@ -66,9 +66,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ["citadel", "crystal", "stones"].forEach((id, i) => { const art = W.stage(id, [61, 65, 70][i]); save(`stage-${id}`, art); meta.stage = art.length; });
   }
   if (!only || only === "icons") {
-    const { card, icon, tab } = await import("./icon.mjs"), sign = icon();
+    const { card, icon, small, tab } = await import("./icon.mjs"), sign = icon(), hero = small();
     [[sign, 3], [sign, 8], [icon({ safe: true }), 8], [crop(sign, 2, 2, 60, 60), 3], [card(), 3]].forEach(([art, scale], i) => writePng(join(ROOT, ICONS[i]), art, scale));
     writeIco(join(ROOT, ICONS[5]), tab(), [1, 2, 3]);
+    [[sign, 16], [hero, 3], [hero, 6], [hero, 9]].forEach(([art, scale], i) => writePng(join(ROOT, ICONS[6 + i]), art, scale));
   }
   const file = join(OUT, "atlas.json");
   if (only) { const old = JSON.parse(readFileSync(file, "utf8")); for (const k of ["home", "worlds"]) if (!Object.keys(meta[k]).length) meta[k] = old[k]; meta.stage ??= old.stage; }

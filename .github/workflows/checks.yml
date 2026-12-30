@@ -55,3 +55,25 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:perf
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+
+  iphone:
+    name: The app on iPhones and an iPad in Apple's Simulator, also without a network
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run cap:sync -- ios
+      - run: npm run check:iphone
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone
+          path: |
+            iphone-output
+            !iphone-output/*.xcresult
+          retention-days: 30

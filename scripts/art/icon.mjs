@@ -7,7 +7,7 @@ import { cloud, home } from "./scenes.mjs";
 const PAWN = [...HERO.p, ...at(crown(37.6, 9.4, 7, 4.6).map((p) => ({ ...p, material: p.material === 1 ? 3 : 4 })), -0.15, 0, 34)];
 const pawn = (view) => dress(bake(PAWN, { tilt: 14, ss: 4, light: [-0.55, 0.68, 0.7], glint: 0.5, ...view }, [0.2, 0.36, 0.5, 0.66, 0.84]), ["ivory", "gold", "coral", "gold", "cyan"].map((r) => RAMPS[r]), INK.soft);
 /** As large as everybody else in the game. */
-const small = (mood = "happy") => face(pawn({ w: 48, h: 60, foot: 5.4 }), "p", mood, "ivory");
+export const small = (mood = "happy") => face(pawn({ w: 48, h: 60, foot: 5.4 }), "p", mood, "ivory");
 const FACE = `
 ....xxxx............xxxx....
 ...xxxxxx..........xxxxxx...
