@@ -7,7 +7,7 @@ import { boardOf, follow, PIECE_NAMES, place, say, SIDE_NAMES, type Step } from 
 import { useBoardSkinId } from "@/lib/boardSkin";
 import { usePieceSet } from "@/lib/pieceSet";
 import { fx } from "@/lib/feedback";
-import { PieceSprite, Sign, Sprite } from "./art";
+import { Icon, PieceSprite, Sign, Sprite } from "./art";
 
 export type Mark = "from" | "to" | "selected" | "target" | "capture" | "check" | "hint" | "ring" | "show" | "good" | "bad";
 
@@ -27,6 +27,8 @@ export interface BoardProps {
   flipped?: boolean;
   last?: { from: string; to: string } | null;
   marks?: Record<string, Mark>;
+  /** Squares with a star to collect. */
+  stars?: string[];
   /** Whose men can be moved; nobody's when left out. With an `onMove` or `onTap` the squares stay buttons all the same, so that keyboard and VoiceOver don't lose their place. */
   canMove?: Color | "both" | null;
   /** False sends the piece back. */
@@ -36,7 +38,7 @@ export interface BoardProps {
   label: string;
 }
 
-export default function Board({ fen, flipped = false, last, marks = {}, canMove = null, onMove, onTap, label }: BoardProps) {
+export default function Board({ fen, flipped = false, last, marks = {}, stars = [], canMove = null, onMove, onTap, label }: BoardProps) {
   const skin = useBoardSkinId();
   const set = usePieceSet();
   const root = useRef<HTMLDivElement>(null);
@@ -196,7 +198,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
               data-grab={movable(sq) || undefined}
               className={`sq a-board-${skin}`}
               style={{ "--x": dark * 4 + (((r * 3 + c * 5) >> 1) % 4) } as CSSProperties}
-              {...(interactive ? { type: "button", tabIndex: sq === cursor ? 0 : -1, "aria-label": [sq, man ? `${SIDE_NAMES[man.side].toLowerCase()} ${PIECE_NAMES[man.kind]}` : "empty", mark && SAID[mark]].filter(Boolean).join(", "), onClick: () => click(sq) } : {})}
+              {...(interactive ? { type: "button", tabIndex: sq === cursor ? 0 : -1, "aria-label": [sq, man ? `${SIDE_NAMES[man.side].toLowerCase()} ${PIECE_NAMES[man.kind]}` : "empty", stars.includes(sq) && "star", mark && SAID[mark]].filter(Boolean).join(", "), onClick: () => click(sq) } : {})}
             >
               {mark ? (
                 <i className="mark" style={{ background: MARK_FILL[mark]?.[dark] }}>
@@ -214,6 +216,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
           return <b key={`rank-${r}`} className="rank" aria-hidden style={{ "--r": r, "--ground": ground, "--ink": ink } as CSSProperties}>{name(0, r)[1]}</b>;
         })}
         {over ? <i className="over" style={spot(over)} /> : null}
+        {stars.map((sq) => <i key={`star-${sq}`} className="star" style={spot(sq)}><Icon name="star" size={16} /></i>)}
         {taken ? (
           <span key={`taken-${seen.n}`} className="man taken" style={{ ...spot(taken.at), zIndex: row(taken.at) * 2 + 1 }}>
             <PieceSprite set={set} kind={taken.kind} side={taken.side} />

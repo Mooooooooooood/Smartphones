@@ -19,7 +19,7 @@ const list = (words: string[]) => words.join(", ").replace(/, ([^,]*)$/, " and $
 const points = (m: Pick<SMove, "captured" | "promotion">) => (m.captured ? WORTH[m.captured] : 0) + (m.promotion === "q" ? WORTH.q - WORTH.p : 0);
 
 // The engine's moves instead of chess.js's own: a reason must be there at once on a slow phone, too.
-const legal = (game: Chess) => genMoves(game).filter((m) => isLegal(game, m));
+export const legal = (game: Chess) => genMoves(game).filter((m) => isLegal(game, m));
 /** Looks at the board after a legal move, and takes the move back. */
 function after<T>(game: Chess, m: SMove, look: () => T): T {
   makeMove(game, m);
@@ -53,7 +53,7 @@ function targets(game: Chess, square: Square): Square[] {
 }
 
 /** A man of `side` that may not leave its line, because its king stands behind it. */
-function pinned(game: Chess, side: Color, square: Square): boolean {
+export function pinned(game: Chess, side: Color, square: Square): boolean {
   const king = kingOf(game, side);
   const man = game.get(square);
   if (!king || !man || man.color !== side || man.type === "k") return false;
@@ -165,8 +165,16 @@ const neighbours = (square: Square) => {
   return [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [f + x, r + y])).filter(([x, y]) => (x !== f || y !== r) && x >= 97 && x <= 104 && y >= 1 && y <= 8).map(([x, y]) => (String.fromCharCode(x) + y) as Square);
 };
 
+/** One way out of a check, or simply a move that is still there. */
+export function wayOut(game: Chess): string {
+  const all = legal(game);
+  const m = all.find((m) => m.piece !== "k" && m.captured) ?? all.find((m) => m.piece !== "k") ?? all[0];
+  if (m.piece !== "k" && game.inCheck()) return m.captured ? `The ${NAMES[m.piece]} on ${m.from} takes the ${NAMES[m.captured]}.` : `The ${NAMES[m.piece]} on ${m.from} steps in between on ${m.to}.`;
+  return m.captured ? `The ${NAMES[m.piece]} can take the ${NAMES[m.captured]} on ${m.to}.` : `The ${NAMES[m.piece]} can go to ${m.to}.`;
+}
+
 /** Why nothing helps the king any more. */
-function whyMate(game: Chess): string {
+export function whyMate(game: Chess): string {
   const side = game.turn();
   const king = kingOf(game, side)!;
   const by = game.attackers(king, other(side));
