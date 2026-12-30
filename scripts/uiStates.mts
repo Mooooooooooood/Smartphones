@@ -44,7 +44,7 @@ const boss = { bossId: BOSSES[0].id, tier: 0, passed: true, score: 9, total: 10,
 /** The card of a learned skill, due in so many days. */
 export const skill = (lesson: string, box: number, days: number, best?: number) => ({ id: SKILL + lesson, box, dueAt: new Date(`${DAY}T00:00:00`).getTime() + days * 86_400_000, ...(best ? { best } : {}) });
 const GAME = ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6", "Qxf7#"];
-const match = (id: number, opponentId: string, opponentName: string, result: string) => ({
+export const match = (id: number, opponentId: string, opponentName: string, result: string) => ({
   id, opponentId, opponentName, result, reason: "checkmate", userColor: "w", moves: 4, pgn: "", sans: GAME,
   xpAwarded: result === "win" ? 40 : 8, ratingBefore: 540, ratingAfter: result === "win" ? 552 : 531, startedAt: 1, finishedAt: id,
 });
@@ -353,6 +353,7 @@ export const STATES: State[] = [
   { name: "opening-done", path: `/openings/${oneLine.id}/`, go: (p) => finishOpening(p, oneLine) },
   { name: "profile-new", path: "/profile/" },
   { name: "profile", path: "/profile/", ...player },
+  { name: "profile-matches", path: "/profile/", seed: { ...PLAYER, matches: Array.from({ length: 7 }, (_, i) => match(i + 1, "pip", "Pip the Pawn", "win")) }, local: LOCAL, go: (p) => p.getByText("Older matches").click() },
   { name: "profile-badge", path: "/profile/", ...player, go: (p) => button(p, /take 30 coins/) },
   { name: "about", path: "/about/", way: "a page to read, with a button at its end" },
   { name: "privacy", path: "/privacy/", way: "a page to read, with a button at its end" },

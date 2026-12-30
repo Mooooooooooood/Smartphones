@@ -15,8 +15,9 @@ import { Button, Segments, Sheet, SheetHead } from "@/components/ui/controls";
 const FREE: Partial<Record<ShopKind, ShopItem>> = {
   board: { id: "board-classic", kind: "board", refId: "classic", label: "Classic", price: 0 },
   set: { id: "pieces-classic", kind: "set", refId: "classic", label: "Ivory & Ebony", price: 0 },
+  title: { id: "title-none", kind: "title", refId: "none", label: "Your rank", price: 0 },
 };
-const GOODS: Record<ShopKind, ShopItem[]> = { board: [FREE.board!, ...SHOP_ITEMS], set: [FREE.set!, ...SET_ITEMS], color: COLOR_ITEMS, consumable: CONSUMABLE_ITEMS, title: TITLE_ITEMS };
+const GOODS: Record<ShopKind, ShopItem[]> = { board: [FREE.board!, ...SHOP_ITEMS], set: [FREE.set!, ...SET_ITEMS], color: COLOR_ITEMS, consumable: CONSUMABLE_ITEMS, title: [FREE.title!, ...TITLE_ITEMS] };
 const PICTURE: Record<string, string> = { hint: "bulb", skip: "arrow" };
 
 /** A few squares with men on them: how a board and a set look together. */

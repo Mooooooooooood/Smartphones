@@ -20,7 +20,7 @@ import { trial, TRIAL } from "@/domain/training/practice";
 import { SKILL, type ReviewCard } from "@/domain/training/srs";
 import { launch, serveOut, stored } from "./browser.mts";
 import { Chess } from "chess.js";
-import { book, die, giveAway, maker, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, resign, solve, solveTask, startMatch, useToken, wrongTry, done as finished, type State } from "./uiStates.mts";
+import { book, die, giveAway, maker, match as aMatch, missTask, newPage, oneLine, play, playGame, playLesson, playLine, reach, resign, solve, solveTask, startMatch, useToken, wrongTry, done as finished, type State } from "./uiStates.mts";
 
 let passed = 0, failed = 0;
 function check(what: string, ok: boolean, seen: unknown = "") {
@@ -559,6 +559,43 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
   }
 }
 
+/* ---------- what is shut or used up ---------- */
+
+async function shut(page: Page) {
+  const says = async (what: string | RegExp) => page.getByText(what).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+  await button(page, /^Chest with/);
+  check("the chest says when it opens", await says(/^This chest holds \d+ XP\. It opens after \d lessons\.$/));
+  await button(page, "World after this one");
+  check("a world that is shut names the trial that opens it", await says(`The way here leads through Vera's trial in ${WORLDS[0].name}.`));
+  await page.goto(server.url + "/puzzles/?climb=1");
+  await button(page, /^Hint/);
+  check("without hints the player hears that help comes by itself", await says("No hints left") && await says(/After two misses the right piece lights up/));
+  await button(page, /^Skip/);
+  check("without skips, too", await says("No skips left"));
+}
+
+/* ---------- the profile ---------- */
+
+/** Matches older than the last five can be looked through too, and a title can be put away again. */
+async function lookingBack(page: Page) {
+  const games = page.locator('a[href^="/play/review"]');
+  await games.first().waitFor();
+  const few = await games.count();
+  await page.getByText("Older matches").click();
+  await games.nth(6).waitFor();
+  check("the profile shows five matches, and all seven when asked", few === 5 && (await games.count()) === 7, [few, await games.count()]);
+  check("a bought title stands under the name", (await says(page)).includes("Gambiteer"));
+  await button(page, /Open shop/);
+  await page.getByRole("radio", { name: "Titles" }).click();
+  await button(page, /^Your rank/);
+  await button(page, "Use it");
+  await button(page, "Close");
+  check("the title is put away and the rank is back", !(await says(page)).includes("Gambiteer") && /Knight Initiate|Pawn Recruit/.test(await says(page)), await says(page));
+  await games.nth(6).click();
+  await page.locator("[data-square]").first().waitFor();
+  check("the oldest match opens in the review", page.url().includes("id=1"), page.url());
+}
+
 const started = Date.now();
 await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
@@ -577,6 +614,8 @@ await Promise.all([
   ...[[390, 844], [320, 568]].map(([width, height]) => journey(`the first minutes at ${width} px`, { path: "/", firstLaunch: true }, (page) => firstMinutes(page, width), { viewport: { width, height } })),
   journey("half a lesson", { path: `/academy/${lessonsForTier(0)[0].id}/` }, halfALesson),
   journey("half a match", { path: "/play/" }, halfAMatch),
+  journey("what is shut or used up", { path: "/academy/", seed: { profile: [{ id: "me", xp: 0, coins: 0, streak: 0, lastActiveDate: null, puzzleRating: 400, bestPuzzleRating: 400, playRating: 400, owned: {}, consumables: { "consumable-hint": 0, "consumable-skip": 0 }, updatedAt: 1 }] } }, shut),
+  journey("looking back", { path: "/profile/", local: { "rang-player-title": "gambiteer" }, seed: { profile: [{ id: "me", xp: 0, coins: 0, streak: 0, lastActiveDate: null, puzzleRating: 400, bestPuzzleRating: 400, playRating: 400, owned: { "title-gambiteer": true }, consumables: {}, updatedAt: 1 }], matches: Array.from({ length: 7 }, (_, i) => aMatch(i + 1, "pip", "Pip the Pawn", "win")) } }, lookingBack),
   journey("the capsules", { path: "/", seed: { lessonProgress: finished([lessonsForTier(0)[0].id]) } }, capsules),
   ...[false, true].map((calm) => journey(`the show${calm ? ", calm" : ""}`, { path: "/capsules/", seed: { lessonProgress: finished(lessonsForTier(0).map((l) => l.id)) } }, (page) => shows(page, calm), { reducedMotion: calm ? "reduce" : "no-preference" })),
 ]);

@@ -350,6 +350,8 @@ const noShareSheet = () =>
     await page.getByRole("button", { name: "Export" }).click();
     const said = await page.getByRole("dialog").getByRole("status").innerText();
     check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(said), said);
+    const all = await page.getByRole("dialog").innerText();
+    check("the app speaks of no browser and no home screen", /Reset/.test(all) && !/Safari|home screen/i.test(all), all);
   });
 
 /* ---------- 4. databases as earlier versions left them ---------- */

@@ -38,7 +38,6 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
   const [index, setIndex] = useState(0);
   const [tries, setTries] = useState<(boolean | null)[]>([]); // right at the first try, for every puzzle so far; null: left out
   const [result, setResult] = useState<PuzzleResult & { bonus: number } | null>(null);
-  const [noSkip, setNoSkip] = useState(false);
   useEffect(() => {
     let gone = false;
     void Promise.all([loadPuzzles(), useProfileStore.getState().hydrate()]).then(([book]) => {
@@ -75,10 +74,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
     if (tries.length === index) setTries([...tries, null]);
     setIndex(index + 1);
     setResult(null);
-    setNoSkip(false);
   };
-  const skips = consumables["consumable-skip"] ?? 0;
-  const skip = async () => ((await consumeItem("consumable-skip")) ? next() : setNoSkip(true));
   const coins = result ? result.coins + result.bonus : 0;
   const change = result ? result.ratingAfter - result.ratingBefore : 0;
   return (
@@ -103,10 +99,11 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
           </span>
         ) : null}
         action={mode === "daily" ? <><LinkButton tone="gold" href="/puzzles?climb=1">Climb on</LinkButton><LinkButton small href="/puzzles">All puzzles</LinkButton></> : <Button tone="gold" onClick={next}>{index + 1 < puzzles.length ? "Next puzzle" : "How did it go?"}</Button>}
-        caption={<Caption>{noSkip ? "No skips left. Any move will do: help comes after two misses." : `Difficulty ${puzzle.rating}`}</Caption>}
+        caption={<Caption>Difficulty {puzzle.rating}</Caption>}
         hints={consumables["consumable-hint"] ?? 0}
         onHint={() => void consumeItem("consumable-hint")}
-        foot={puzzles.length > 1 ? <Button small onClick={skip}>Skip<span className="text-soft">{skips} left</span></Button> : null}
+        skips={consumables["consumable-skip"] ?? 0}
+        onSkip={puzzles.length > 1 ? () => void consumeItem("consumable-skip").then((had) => had && next()) : undefined}
         onMiss={(move) => record(false, false, move)}
         onDone={(clean, move) => record(true, clean, move)}
       />

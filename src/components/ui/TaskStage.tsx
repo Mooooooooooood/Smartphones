@@ -18,7 +18,7 @@ const REPLY = 650; // before the opponent moves: time to see what the player did
  * until the opponent has shown it. After the second miss the right man or square lights up, after the third the whole
  * way, so nobody is stuck. In a trial there is one try and no help. A new task needs a new key.
  */
-export default function TaskStage({ task, bar, art, who, trial, solved = "Right", gains, action, caption, foot, hints, onHint, onMiss, onDone }: {
+export default function TaskStage({ task, bar, art, who, trial, solved = "Right", gains, action, caption, foot, hints, skips, onHint, onSkip, onMiss, onDone }: {
   task: Task;
   bar: ReactNode;
   art: string;
@@ -35,6 +35,8 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
   foot?: ReactNode;
   /** How many hints the player still has; left out where they are free. */
   hints?: number;
+  skips?: number;
+  onSkip?: () => void;
   onHint?: () => void;
   /** The first wrong answer. */
   onMiss?: (said: string) => void;
@@ -45,7 +47,7 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
   const [last, setLast] = useState<{ said: string; verdict: Verdict; replied: boolean } | null>(null);
   const [misses, setMisses] = useState<string[]>([]); // since the last right move
   const [asked, setAsked] = useState(false);
-  const [empty, setEmpty] = useState(false);
+  const [empty, setEmpty] = useState<"hints" | "skips" | null>(null);
   const [clean, setClean] = useState(true);
 
   const moves = task.kind !== "tap" && task.kind !== "pick";
@@ -68,7 +70,7 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
     if (phase !== "open") return false;
     const v = answer(task, stand, said);
     if (v.right && !v.done && v.stand === stand) return true; // the same square again
-    setEmpty(false);
+    setEmpty(null);
     setLast({ said, verdict: v, replied: false });
     if (!v.right) {
       if (clean) onMiss?.(said);
@@ -89,8 +91,9 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
     return true;
   }
   function help() {
-    if (hints === 0) return setEmpty(true);
+    if (hints === 0) return setEmpty("hints");
     onHint?.();
+    setEmpty(null);
     setAsked(true);
     setClean(false);
     setLast(null);
@@ -139,7 +142,7 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
           <>
             {/* First, so that no answer moves when something is said about one. */}
             {task.kind === "pick" ? <Choices choices={task.choices.map((c) => c.say)} wrong={misses} onPick={submit} /> : null}
-            {empty ? <Note tone="hint" title="No hints left">Try a move. After two misses the right piece lights up by itself.</Note>
+            {empty ? <Note tone="hint" title={`No ${empty} left`}>Try a move. After two misses the right piece lights up by itself.</Note>
               : phase === "open" && missed ? <Note tone="bad" title={task.kind === "pick" ? undefined : nudge}>{verdict.why}</Note>
               : lit.length ? <Note tone="hint" title="Hint">{task.hint ?? (task.kind === "tap" ? "The ring shows the way." : lit.length > 1 ? "The lit piece goes to the ring." : "The lit piece makes the move.")}</Note>
               : task.kind === "tap" && task.all && stand.found.length ? <Caption>{stand.found.length} of {task.squares.length} found</Caption>
@@ -147,6 +150,7 @@ export default function TaskStage({ task, bar, art, who, trial, solved = "Right"
             {task.kind === "pick" ? (missed ? null : <div className="flex">{foot}</div>) : trial && !foot ? null : (
               <div className="evenly gap-2">
                 {foot}
+                {onSkip ? <Button small onClick={() => (skips ? onSkip() : setEmpty("skips"))}>Skip<span className="text-soft">{skips} left</span></Button> : null}
                 {trial ? null : <Button small aria-disabled={asked || phase !== "open"} onClick={() => !asked && phase === "open" && help()}><Icon name="bulb" size={12} />Hint{hints === undefined ? null : <span className="text-soft">{hints} left</span>}</Button>}
               </div>
             )}
