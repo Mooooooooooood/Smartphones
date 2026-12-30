@@ -23,9 +23,10 @@ const ART = "world-autumn";
 const SET = 10; // about five minutes, then a natural place to stop
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-const question = ({ fen, line, last }: Puzzle, theme?: PuzzleTheme): Task => {
+/** Beginners are told what to look for, others only in a set about one idea. */
+const question = ({ fen, line, last, theme, rating }: Puzzle, named: boolean): Task => {
   const white = fen.split(" ")[1] === "w";
-  return { kind: "move", fen, line, last, black: !white, ask: `${white ? "White" : "Black"} to move. ${theme ? THEME_INTROS[theme] : "Find the move that wins."}` };
+  return { kind: "move", fen, line, last, black: !white, ask: `${white ? "White" : "Black"} to move. ${named || rating < 400 ? THEME_INTROS[theme] : "Find the move that wins."}` };
 };
 
 /** One set of puzzles from the first to its summary. Another one is a new set with a new key. */
@@ -43,7 +44,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
       const { puzzleRating: rating, attemptedPuzzleIds: attempted, solvedPuzzleIds: solved, cards } = useProfileStore.getState();
       setSet({
         rating,
-        puzzles: mode === "daily" ? [dailyPuzzle(book)]
+        puzzles: mode === "daily" ? [dailyPuzzle(book, rating)]
           : mode === "review" ? dueIds(cards, attempted, solved).flatMap((id) => book.find(id) ?? []).slice(0, SET)
           : climbSet(theme ? book.puzzles.filter((p) => p.theme === theme) : book.puzzles, rating, attempted),
       });
@@ -82,7 +83,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
     <>
       <TaskStage
         key={index}
-        task={question(puzzle, theme)}
+        task={question(puzzle, Boolean(theme))}
         art={ART}
         who="gallop"
         solved="Solved"

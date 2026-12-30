@@ -44,7 +44,7 @@ Evidence: `evidence/04/SUMMARY.md`.
 
 | | Before | After |
 |---|---|---|
-| Rated puzzles | 60, up to 1270 | 6,895, from 400 to 2000 |
+| Rated puzzles | 60, up to 1270 | 8,095, from 100 to 2000 |
 | Answers a strong engine wouldn't choose | at least 14 of 60 puzzles, several lessons and trials | 0 of 7,453, checked on every pull request |
 | A wrong move | "Try again" | one true sentence, the opponent's answer on the board, help after the second and third miss |
 | The Puzzle of the Day repeats | after 19 days (median) | after 400 |

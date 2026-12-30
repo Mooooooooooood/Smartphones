@@ -1,13 +1,15 @@
 import { useSyncExternalStore } from "react";
 import type { Puzzle, PuzzleBook } from "@/content/puzzles";
 import { todayKey } from "@/domain/progression/leveling";
+import { ratingTier } from "./ladder";
 
-/** The puzzle of the day: one list in a fixed order, the same for everybody. It starts again when all have had their day. */
+/** The puzzle of the day: a list in a fixed order, which starts again when all have had their day. Beginners have an easier one. */
 const DONE_KEY = "rang-daily-puzzle";
 export const DAILY_PUZZLE_BONUS = 20; // coins
 
-export function dailyPuzzle({ daily }: PuzzleBook, date: string = todayKey()): Puzzle {
-  return daily[(Date.parse(`${date}T00:00Z`) / 86_400_000) % daily.length];
+export function dailyPuzzle({ daily, easyDaily }: PuzzleBook, rating: number, date: string = todayKey()): Puzzle {
+  const list = ratingTier(rating).index ? daily : easyDaily;
+  return list[(Date.parse(`${date}T00:00Z`) / 86_400_000) % list.length];
 }
 
 export function isDailyPuzzleDone(date: string = todayKey()): boolean {

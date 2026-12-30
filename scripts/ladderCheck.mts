@@ -53,8 +53,8 @@ function climb(chance: (puzzleRating: number) => number, puzzlesInAll: number, s
 }
 {
   const first = climbSet(puzzles, 400, {});
-  ok("a newcomer starts with the easiest ones, none twice", first.length === 10 && new Set(first).size === 10 && first.every((p) => p.rating <= 520), first.map((p) => p.rating));
-  const taps = [...readFileSync("ios/App/Tests/PlayTests.swift", "utf8").split('press("Climb"')[1].split('wait("Solved")')[0].matchAll(/tap\("(..)"\)/g)].map((m) => m[1]).join("");
+  ok("a newcomer starts with the easiest ones, none twice", first.length === 10 && new Set(first).size === 10 && first.every((p) => p.rating <= 340) && first[0].rating === Math.min(...puzzles.map((p) => p.rating)), first.map((p) => p.rating));
+  const taps = [...readFileSync("ios/App/Tests/PlayTests.swift", "utf8").split("func firstPuzzle(")[1].split('wait("Solved")')[0].matchAll(/tap\("(..)"\)/g)].map((m) => m[1]).join("");
   ok("the iPhone test taps the answer of the first one", taps === first[0].line[0], [taps, first[0].line[0]]);
   const set = climbSet(puzzles, 1200, {});
   ok("a set starts gently, has its hardest near the end and ends easily", set[0].rating < set[7].rating && set[9].rating < set[7].rating && Math.abs(set[7].rating - 1130) < 20, set.map((p) => p.rating));
@@ -62,9 +62,9 @@ function climb(chance: (puzzleRating: number) => number, puzzlesInAll: number, s
   ok("what was tried doesn't come again", climbSet(puzzles, 400, tried).every((p) => !tried[p.id]));
   const few = puzzles.slice(0, 12);
   ok("a theme that is used up starts again", climbSet(few, 400, Object.fromEntries(few.map((p) => [p.id, true]))).length === 10);
-  const easy = puzzles.filter((p) => p.rating < 460).slice(0, 30);
+  const easy = puzzles.filter((p) => p.rating >= 400 && p.rating < 460).slice(0, 30);
   const long = Object.fromEntries([...easy].reverse().map((p) => [p.id, true])); // the first one was tried first
-  const back = climbSet([...easy, ...puzzles.filter((p) => p.rating > 1000)], 500, long);
+  const back = climbSet([...easy, ...puzzles.filter((p) => p.rating > 1000)], 620, long);
   ok("when nothing new fits, what fits comes back, longest unseen first", back.map((p) => p.id).join() === easy.slice(0, 10).map((p) => p.id).join(), back.map((p) => p.rating));
 
   const best = climb(() => 1, 1000);
@@ -75,7 +75,7 @@ function climb(chance: (puzzleRating: number) => number, puzzlesInAll: number, s
   for (const [who, strength] of [["a slow start", 300], ["an average one", 700], ["a quick one", 1100]] as const) {
     const p = climb((r) => 1 / (1 + 10 ** ((r - strength) / 400)), 300);
     const next = climbSet(puzzles, p.rating, p.attempted);
-    const off = Math.max(...next.map((q, i) => Math.abs(q.rating - Math.max(400, p.rating + [-300, -280, -250, -220, -200, -170, -140, -70, -220, -300][i]))));
+    const off = Math.max(...next.map((q, i) => Math.abs(q.rating - Math.max(100, p.rating + [-300, -280, -250, -220, -200, -170, -140, -70, -220, -300][i]))));
     console.log(`${who}: day 30, rating ${p.rating}, ${Math.round(p.right * 100)} % right, the next set ${next.map((q) => q.rating).join(" ")}`);
     ok(`${who}: on day 30 there are ten new ones, each as hard as it should be`, p.again === 0 && next.every((q) => !p.attempted[q.id]) && off <= 100, off);
   }

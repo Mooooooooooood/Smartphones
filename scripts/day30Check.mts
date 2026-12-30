@@ -66,7 +66,7 @@ function play(pace: keyof typeof PACE, strength: number, days: number, seed = 5)
     const due = training(dueSkills(cards, now));
     for (const id of new Set(due)) cards[SKILL + id] = review(cards[SKILL + id], random() < 0.8, now);
     left -= due.length * takes.task;
-    today.daily = attempt(dailyPuzzle(book, date));
+    today.daily = attempt(dailyPuzzle(book, rating, date));
     for (const id of dueIds(cards, attempted, solved, now).slice(0, 10)) if (left > 0) attempt(book.find(id)!);
 
     // Half of what is left goes to the Academy, the rest to the climb.
@@ -102,6 +102,11 @@ for (const pace of ["quick", "steady"] as const) for (const strength of [400, 70
   const last = log.findLastIndex((d) => d.lessons > 0) + 1;
   const count = STAGES.slice(1).map((name, i) => `${towers.filter((t) => t === i + 1).length} ${name.toLowerCase()}`).join(", ");
   console.log(`${who}: last lesson or trial on day ${last}; ${puzzles} puzzles in 30 days, rating ${rating}; day 30: ${log[29].puzzles} new puzzles, ${Math.round((100 * log[29].right) / log[29].tried)} % right; buildings: ${count}`);
+  // Ten players of this strength, because one alone may just be lucky.
+  const logs = Array.from({ length: 10 }, (_, i) => play(pace, strength, 28, 100 + i).log);
+  const weeks = [0, 7, 14, 21].map((from) => { const days = logs.flatMap((l) => l.slice(from, from + 7)); return Math.round((100 * days.reduce((n, d) => n + d.right, 0)) / days.reduce((n, d) => n + d.tried, 0)); });
+  console.log(`  right at the first try, week by week: ${weeks.join(", ")} %`);
+  ok(`${who}: more right than wrong in every week`, weeks.every((w) => w > 50), weeks);
   const empty = log.flatMap((d, i) => (d.lessons || d.puzzles >= 5 ? [] : [i + 1]));
   ok(`${who}: every day brings a new lesson or at least five new puzzles`, !empty.length, empty);
   ok(`${who}: the puzzle of the day is new on every day`, log.every((d) => d.daily), log.flatMap((d, i) => (d.daily ? [] : [i + 1])));

@@ -13,8 +13,8 @@ const ok = (name: string, cond: boolean, got?: unknown) => {
   else { fail++; console.error("✗", name, got === undefined ? "" : `(got: ${JSON.stringify(got).slice(0, 400)})`); }
 };
 
-const { puzzles, daily, find } = await loadPuzzles();
-const all = [...puzzles, ...daily];
+const book = await loadPuzzles(), { puzzles, daily, easyDaily, find } = book;
+const all = [...puzzles, ...daily, ...easyDaily];
 
 /** What is wrong with a puzzle, or nothing. */
 function fault({ fen, line, last, theme, rating }: Puzzle): string | undefined {
@@ -29,7 +29,7 @@ function fault({ fen, line, last, theme, rating }: Puzzle): string | undefined {
   }
   if (ep !== "-" && !last) return "taking in passing without the move before";
   if (line.length % 2 === 0) return "the opponent has the last word";
-  if (rating < 400 || rating >= 2000) return `rating ${rating}`;
+  if (rating < 100 || rating >= 2000) return `rating ${rating}`;
   const moves = line.map((uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })); // throws on an illegal move
   const mate = game.isCheckmate();
   if (theme === "mate-in-1" && !(mate && line.length === 1)) return "no mate in one";
@@ -47,16 +47,23 @@ ok("no position is asked twice", new Set(all.map((p) => p.fen.split(" ").slice(0
 
 const count = (test: (p: Puzzle) => boolean) => puzzles.filter(test).length;
 ok("5,000 puzzles or more", puzzles.length >= 5000, puzzles.length);
-for (let from = 400; from < 2000; from += 100) ok(`${from} to ${from + 100}: 250 puzzles or more`, count((p) => p.rating >= from && p.rating < from + 100) >= 250, count((p) => p.rating >= from && p.rating < from + 100));
+// Below 400 they are for a few weeks at the very beginning, on boards with few pieces.
+for (let from = 100; from < 2000; from += 100) ok(`${from} to ${from + 100}: ${from < 400 ? 150 : 250} puzzles or more`, count((p) => p.rating >= from && p.rating < from + 100) >= (from < 400 ? 150 : 250), count((p) => p.rating >= from && p.rating < from + 100));
+const pieces = (p: Puzzle) => p.fen.split(" ")[0].replace(/[\d/]/g, "").length;
+ok("a first puzzle: at least half of the pieces are gone, and one move solves it", puzzles.filter((p) => p.rating < 200).every((p) => pieces(p) <= 16 && p.line.length === 1), Math.max(...puzzles.filter((p) => p.rating < 200).map(pieces)));
 for (const t of PUZZLE_THEMES) ok(`${t}: 100 puzzles or more`, count((p) => p.theme === t) >= 100, count((p) => p.theme === t));
 
 // ---- The puzzle of the day ----
 const days = Array.from({ length: 1200 }, (_, i) => new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10));
-const ids = days.map((d) => dailyPuzzle({ puzzles, daily, find }, d).id);
-ok("any 365 days in a row have 365 different puzzles", ids.every((_, i) => i + 365 > ids.length || new Set(ids.slice(i, i + 365)).size === 365));
-ok("none of them is among the others", daily.every((p) => !puzzles.includes(p)));
-ok("they suit most players", daily.every((p) => p.rating >= 500 && p.rating < 900), [Math.min(...daily.map((p) => p.rating)), Math.max(...daily.map((p) => p.rating))]);
+for (const [who, rating] of [["beginners", 400], ["everybody else", 600]] as const) {
+  const ids = days.map((d) => dailyPuzzle(book, rating, d).id);
+  ok(`${who}: any 365 days in a row have 365 different puzzles`, ids.every((_, i) => i + 365 > ids.length || new Set(ids.slice(i, i + 365)).size === 365));
+}
+ok("none of them is among the others", [...daily, ...easyDaily].every((p) => !puzzles.includes(p)));
+const span = (list: Puzzle[]) => [Math.min(...list.map((p) => p.rating)), Math.max(...list.map((p) => p.rating))];
+ok("they suit most players", span(daily)[0] >= 500 && span(daily)[1] < 900, span(daily));
+ok("and a beginner has a chance", span(easyDaily)[0] >= 100 && span(easyDaily)[1] < 400 && days.every((d) => dailyPuzzle(book, 599, d).rating < 400 && dailyPuzzle(book, 600, d).rating >= 500), span(easyDaily));
 
-console.log(`${puzzles.length} puzzles and ${daily.length} for the days\n\n${pass} passed, ${fail} failed`);
+console.log(`${puzzles.length} puzzles and ${daily.length} + ${easyDaily.length} for the days\n\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);
 console.log("✓ All puzzles are sound");

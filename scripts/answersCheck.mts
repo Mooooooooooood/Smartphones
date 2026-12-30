@@ -49,8 +49,8 @@ const faults = (await withStockfish([...seen.values()], async (engine, { where, 
 })).filter(Boolean);
 
 const every = Number(process.argv[process.argv.indexOf("--every") + 1]) || 1;
-const { puzzles, daily } = await loadPuzzles();
-const asked = [...alone, ...[...puzzles, ...daily].filter((_, i) => i % every === 0).map((p) => ({ ...p, id: `puzzle ${p.id}` }))];
+const { puzzles, daily, easyDaily } = await loadPuzzles();
+const asked = [...alone, ...[...puzzles, ...daily, ...easyDaily].filter((_, i) => i % every === 0).map((p) => ({ ...p, id: `puzzle ${p.id}` }))];
 const doubts = (await withStockfish(asked, async (engine, { id, fen, line }) => {
   // Whatever a quick look doubts gets a long one.
   const doubt = (await clearlyBest(engine, fen, line, QUICK)) && (await clearlyBest(engine, fen, line, 400_000));

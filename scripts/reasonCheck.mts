@@ -50,8 +50,9 @@ function checkPuzzles(list: Puzzle[]) {
 if (process.send) {
   // A helper process with its share of the puzzles.
   const [share, shares, every] = process.argv.slice(2).map(Number);
-  const { puzzles, daily } = await loadPuzzles();
-  const all = [...puzzles, ...daily].filter((p) => !HANDMADE.includes(p) && !/^b\d\d-/.test(p.id)).filter((_, i) => i % every === 0);
+  const { puzzles, daily, easyDaily } = await loadPuzzles();
+  // Beginners read the most reasons, and boards with few pieces are quick to go through.
+  const all = [...puzzles, ...daily, ...easyDaily].filter((p) => !HANDMADE.includes(p)).filter((p, i) => i % (p.rating < 400 ? Math.min(every, 5) : every) === 0);
   process.send(checkPuzzles(all.filter((_, i) => i % shares === share)));
   process.disconnect();
 } else {

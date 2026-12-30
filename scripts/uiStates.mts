@@ -184,7 +184,7 @@ const place = (name: string, card?: object, go?: State["go"]): State => ({ name,
 /** A player with some history, whose name is as long as the app allows. */
 const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
 const book = await loadPuzzles();
-const daily = dailyPuzzle(book, DAY);
+const daily = dailyPuzzle(book, PLAYER.profile[0].puzzleRating, DAY);
 /** The day's puzzle may be one where every mistake is of the same kind; this one allows both. */
 const slip = book.puzzles.find((p) => wrongTry(p, true) && wrongTry(p, false))!;
 /** A player who has missed just this puzzle, and before there were cards: it waits in "Your mistakes". */

@@ -34,6 +34,7 @@ final class PlayTests: XCTestCase {
         press("Close", .button)
 
         press("Play", .link)
+        wait("Play Pip")
         picture("play")
         press("Play Pip", .button)
         for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] { move(from, to) }
@@ -53,7 +54,7 @@ final class PlayTests: XCTestCase {
         picture("review")
     }
 
-    /// A lesson, a puzzle and a match without a network on a phone that never had one, and the app still knows all three when it is opened again.
+    /// A lesson, a puzzle and a match without a network on a phone that never had one. The match goes on after the app was closed in the middle of it, and at the end all three are still known.
     func testOffline() {
         let answer = expectation(description: "an answer from the internet, so this would prove nothing")
         answer.isInverted = true
@@ -63,15 +64,19 @@ final class PlayTests: XCTestCase {
         open()
         press("Start", .link, begins: true)
         lessonOne()
-        press("Map", .link)
-        press("Puzzles", .link)
-        firstPuzzle()
+        firstPuzzle(by: "Your first puzzle")
         picture("offline-puzzle")
         press("Leave the puzzles", .link)
         press("Play", .link)
         press("Play Pip", .button)
         for (from, to) in [("e2", "e4"), ("g1", "f3")] { move(from, to) }
         wait("Your move")
+
+        app.terminate()
+        app.launch()
+        press("Play", .link)
+        wait("Your move")
+        picture("offline-match-again")
         giveUp()
 
         app.terminate()
@@ -112,8 +117,8 @@ final class PlayTests: XCTestCase {
     }
 
     /// `npm run test:ladder` compares these taps with the first puzzle.
-    private func firstPuzzle() {
-        press("Climb", .link, begins: true)
+    private func firstPuzzle(by way: String = "Climb") {
+        press(way, .link, begins: true)
         tap("c1")
         tap("c4")
         wait("Solved")

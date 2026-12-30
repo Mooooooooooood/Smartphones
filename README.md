@@ -34,7 +34,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Area | Today |
 |---|---|
 | Academy | 30 lessons in 4 worlds. Each ends in a small game with new tasks every time, and stands on the map as a building that grows when the skill still holds after days and weeks. Each world ends in a trial of ten tasks on the board |
-| Puzzles | 6,895 puzzles rated 400 to 2000, most of them from Lichess's open collection. Sets of ten at the player's level, a Puzzle of the Day from a calendar of its own, and missed ones that come back after 1, 3, 7, 21 and 60 days |
+| Puzzles | 8,095 puzzles rated 100 to 2000: 1,200 easy ones made for the first weeks, most others from Lichess's open collection. Sets of ten at the player's level, a Puzzle of the Day from a calendar of its own, and missed ones that come back after 1, 3, 7, 21 and 60 days |
 | Reasons | Every wrong move is answered with one sentence, and with the opponent's reply on the board when it loses something |
 | Play | 6 rivals on a built-in chess engine, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
 | Openings | 6 repertoires with 11 lines, played along the lights, then from memory, then again days later |

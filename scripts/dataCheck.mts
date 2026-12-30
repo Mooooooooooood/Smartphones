@@ -17,6 +17,7 @@ import { lessonsForTier } from "@/content/academy";
 import { OPENINGS } from "@/content/openings";
 import { loadPuzzles } from "@/content/puzzles";
 import { todayKey } from "@/domain/progression/leveling";
+import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
 import { dailyPuzzle } from "@/domain/training/dailyPuzzle";
 import { inTheApp, launch, returningPlayer, seed, serveOut, stored, type Stored } from "./browser.mts";
 import { finishOpening, play, playLesson, PLAYER, resign, solve, startMatch } from "./uiStates.mts";
@@ -101,12 +102,13 @@ async function lose(page: Page) {
   await resign(page);
 }
 const lesson = lessonsForTier(1)[3].id; // the first one this player hasn't finished
-const today = dailyPuzzle(await loadPuzzles());
+const book = await loadPuzzles();
+const today = (rating: number = DEFAULT_PUZZLE_RATING) => dailyPuzzle(book, rating);
 
 const VISITS: { path: string; act: (page: Page) => Promise<unknown>; coins: number }[] = [
   { path: `/openings/${opening.id}/`, act: (p) => finishOpening(p, opening), coins: 40 },
   { path: `/academy/${lesson}/`, act: (p) => playLesson(p, lesson), coins: 10 },
-  { path: "/puzzles/?daily=1", act: (p) => solve(p, today.line), coins: 20 },
+  { path: "/puzzles/?daily=1", act: (p) => solve(p, today(before.puzzleRating).line), coins: 20 },
   { path: "/play/", act: lose, coins: 0 },
   { path: "/play/review/?id=1", act: leaveAndBuy("Leave the review"), coins: -25 },
   ...["/openings/", "/academy/", "/profile/"].map((path) => ({ path, act: buyHints, coins: -25 })),
@@ -391,7 +393,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
     check(`version ${version}: every row kept in ${names.join(", ")}`, names.every((n) => same(now.tables[n], rows[n])), names.filter((n) => !same(now.tables[n], rows[n])).map((n) => [n, now.tables[n], rows[n]]));
     if (version > 1) {
       await page.goto("/puzzles/?daily=1");
-      await solve(page, today.line);
+      await solve(page, today(OLD_PROFILE[version]?.puzzleRating).line);
       const p = await settled(page, (q) => q.updatedAt > 1);
       check(`version ${version}: the next reward adds to the old progress`, p.xp > xp && p.streak === streak && p.coins >= 20, p);
     }
