@@ -134,6 +134,8 @@ function look(id: string, words: string) {
 type Look = ReturnType<typeof look>;
 const claim = (id: string, words: string, what: string, test: (l: Look) => boolean) => ok(`${id} “${words}”: ${what}`, test(look(id, words)));
 
+const [hello] = ALL_LESSONS[0].steps;
+ok("the very first words say how to win, who begins and that the sides take turns", hello.kind === "talk" && [/king/, /\bwin\b/, /White begins/, /take turns/].every((r) => r.test(`${hello.title} ${hello.text}`)), hello);
 for (const [words, kind] of [["Rooks", "r"], ["Bishops", "b"], ["The queen", "q"], ["The king", "k"], ["Knights", "n"]] as const)
   claim("how-pieces-move", words, "only this piece can take the pawn", ({ game, line }) => { const takes = legal(game).filter((m) => m.captured); return takes.length === 1 && takes[0].piece === kind && uciOf(takes[0]) === line[0]; });
 claim("how-pieces-move", "Knights", "nothing but pawns around the knight", ({ game, line }) => SQUARES.filter((s) => steps(s, line[0]) === 1).every((s) => game.get(s as Square)?.type === "p"));

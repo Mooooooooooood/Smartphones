@@ -5,7 +5,7 @@ export const FOUNDATIONS = world(0, 50, [
   {
     id: "how-pieces-move", title: "How the pieces move", guide: "knight",
     steps: [
-      { kind: "talk", title: "Six pieces, six ways to go", text: "Everybody walks differently here. Take a pawn with each of them, and you know them all." },
+      { kind: "talk", title: "Trap the other king", text: "Then you win. White begins, and the sides take turns, one move each. Six kinds of pieces help you. Take a pawn with every one of them." },
       { kind: "move", ask: "Rooks go straight, as far as they like. Take the pawn.", fen: "7k/8/p7/8/8/8/8/R3K3 w - - 0 1", line: ["a1a6"], no: "The rook can get to the pawn in one move.", why: "Straight ahead or to the side, until something is in the way." },
       { kind: "move", ask: "Bishops go diagonally. Take the pawn.", fen: "7k/8/8/8/5p2/8/8/2B1K3 w - - 0 1", line: ["c1f4"], no: "The bishop can get to the pawn in one move.", why: "A bishop stays on squares of one colour all game long." },
       { kind: "move", ask: "The queen does both, straight and diagonally. Take the pawn.", fen: "7k/8/8/3p4/8/8/8/3QK3 w - - 0 1", line: ["d1d5"], no: "The queen can get to the pawn in one move.", why: "Rook and bishop in one: she is the strongest piece." },
