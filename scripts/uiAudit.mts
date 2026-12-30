@@ -98,6 +98,10 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       add("cut-off text", el, `text ${Math.round(r.width)}×${Math.round(r.height)}, shown ${Math.round(box.right - box.left)}×${Math.round(box.bottom - box.top)}`);
     else if (!box.scrolls && (r.right > width + 1 || r.left < -1)) add("cut-off text", el, "past the screen edge");
   }
+  // A game isn't a web page: a long press selects no words, and the phone doesn't zoom in on a field to type in.
+  const loose = texts.find(({ el }) => getComputedStyle(el).userSelect !== "none" && !el.closest(".select-text"));
+  if (loose) add("a long press selects it", loose.el, "");
+  for (const el of root.querySelectorAll("input:not([type=range],[type=file])")) if (parseFloat(getComputedStyle(el).fontSize) < 16) add("the phone zooms in on it", el, getComputedStyle(el).fontSize);
   // VoiceOver reads each text on its own, and a lone number says nothing.
   for (const el of new Set(texts.map((t) => t.el))) {
     const own = [...el.childNodes].map((n) => (n.nodeType === 3 ? (n as Text).data : "")).join("").trim();

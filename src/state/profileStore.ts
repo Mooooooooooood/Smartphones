@@ -121,7 +121,7 @@ interface ProfileState {
   coins: number;
   owned: IdSet;
 
-  // Sprint 21 — consumable inventory (hint tokens, skips)
+  // Sprint 21 — consumable inventory (hints, skips)
   consumables: Record<string, number>;
 
   hydrated: boolean;

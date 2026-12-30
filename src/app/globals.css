@@ -115,11 +115,16 @@ body {
   line-height: 1.18;
   -webkit-tap-highlight-color: transparent;
 }
+/* A game, not a web page: a long press selects no words, the phone doesn't zoom in on a name that is typed, and a board doesn't bounce under the finger. */
+body, dialog { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input { -webkit-user-select: text; user-select: text; }
+html:has(.stage) { overscroll-behavior: none; }
 html:not([data-font="plain"]) body { -webkit-font-smoothing: none; }
 #app { container-type: inline-size; max-width: 1366px; min-height: 100dvh; margin-inline: auto; }
 @layer base {
   h1, h2, h3 { font-weight: 400; }
   button, input { font: inherit; color: inherit; }
+  input { font-size: max(16px, 1em); }
   button { cursor: pointer; }
   button, a { touch-action: manipulation; }
 }

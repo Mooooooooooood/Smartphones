@@ -2,7 +2,7 @@ import { CONTACT, PRIVACY } from "@/content/privacy";
 import { LinkButton } from "@/components/ui/controls";
 import { StageBar } from "@/components/ui/bars";
 import { Character } from "@/components/ui/art";
-import { Speech, Talk } from "@/components/ui/Stage";
+import { Caption, Speech, Talk } from "@/components/ui/Stage";
 
 export const metadata = { title: "Privacy" };
 
@@ -21,8 +21,8 @@ export default function PrivacyPage() {
           <p className="mt-1 text-soft">{text}</p>
         </section>
       ))}
-      {CONTACT ? <section className="box p-4"><h2 className="text-m">Questions</h2><p className="mt-1 text-soft">Write to {CONTACT}.</p></section> : null}
-      <p className="text-center text-soft">Last changed on {PRIVACY.date}</p>
+      {CONTACT ? <section className="box p-4"><h2 className="text-m">Questions</h2><p className="mt-1 text-soft select-text">Write to {CONTACT}.</p></section> : null}
+      <Caption>Last changed on {PRIVACY.date}</Caption>
       <LinkButton tone="gold" href="/">Play</LinkButton>
     </Talk>
   );

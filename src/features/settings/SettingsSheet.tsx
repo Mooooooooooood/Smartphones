@@ -160,10 +160,10 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
         <Button small tone="bad" className="mt-4 w-[calc(100%-2*var(--px))]" disabled={busy} onClick={() => setAsking("erase")}>Reset all progress</Button>
       </div>
 
-      <Ask open={asking === "erase"} title="Erase everything?" yes="Erase everything" no="Keep my progress" onNo={() => setAsking(null)} onYes={() => replace(resetAll, "Progress cleared. Refreshing…", "Reset failed.")}>
+      <Ask open={asking === "erase"} title="Erase everything?" yes="Erase everything" no="Keep my progress" onNo={() => setAsking(null)} onYes={() => replace(resetAll, "Everything is gone. The game starts again.", "Reset failed.")}>
         Lessons, puzzles, matches, coins and everything you own will be gone. Only a backup can bring them back.
       </Ask>
-      <Ask open={asking !== null && asking !== "erase"} title="Replace your progress?" yes="Replace it" no="Keep what I have" onNo={() => setAsking(null)} onYes={() => { const { backup } = asking as { backup: unknown }; void replace(() => importAll(backup), "Progress imported! Refreshing…", "Import failed."); }}>
+      <Ask open={asking !== null && asking !== "erase"} title="Replace your progress?" yes="Replace it" no="Keep what I have" onNo={() => setAsking(null)} onYes={() => { const { backup } = asking as { backup: unknown }; void replace(() => importAll(backup), "Your progress is back. The game starts again.", "Import failed."); }}>
         The backup takes the place of everything on this device.
       </Ask>
     </Sheet>

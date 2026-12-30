@@ -25,7 +25,7 @@ export default function AboutPage() {
         <p className="mt-1 text-soft">Most puzzles come from real games, out of the open puzzle collection of lichess.org (public domain). The typeface is Jersey by Sarah Cadigan-Fried (SIL Open Font License), the rules of chess come from chess.js by Jeff Hlywa (BSD License). Version {APP_VERSION}.</p>
         <LinkButton small href="/licences" className="mt-3">Licences</LinkButton>
       </section>
-      {CONTACT ? <section className="box p-4"><h2 className="text-m">Questions</h2><p className="mt-1 text-soft">Write to {CONTACT}.</p></section> : null}
+      {CONTACT ? <section className="box p-4"><h2 className="text-m">Questions</h2><p className="mt-1 text-soft select-text">Write to {CONTACT}.</p></section> : null}
       <LinkButton tone="gold" href="/">Play</LinkButton>
     </Talk>
   );
