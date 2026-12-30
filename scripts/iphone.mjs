@@ -21,22 +21,12 @@ console.log(get("xcodebuild", "-version"));
 // ---- Which devices ----
 const sdk = get("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version");
 const runtimes = JSON.parse(sim("list", "-j", "runtimes")).runtimes.filter((r) => r.isAvailable && r.name.startsWith("iOS") && Number(r.version.split(".").slice(0, 2).join(".")) <= Number(sdk.split(".").slice(0, 2).join(".")));
-/** Width and height in points. A folding phone names its screens in another way: it has no size here. */
-const points = ({ bundlePath }) => {
-  const read = (key) => Number(spawnSync("plutil", ["-extract", key, "raw", `${bundlePath}/Contents/Resources/profile.plist`], { encoding: "utf8" }).stdout);
-  return ["Width", "Height"].map((side) => Math.round(read(`mainScreen${side}`) / read("mainScreenScale")) || 0);
-};
-// The newest system for every device: one that came with a single phone runs only that phone.
-const newest = new Map(runtimes.flatMap((r) => r.supportedDeviceTypes.map((t) => [t.identifier, { ...t, runtime: r }])));
-const types = [...newest.values()].map((t) => ({ ...t, size: points(t) })).sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1]);
-console.log(`\nSDK ${sdk} runs:\n${types.map((t) => `  ${t.size.join("×").padEnd(10)} ${t.name}, ${t.runtime.name}`).join("\n")}`);
-const phones = types.filter((t) => t.productFamily === "iPhone" && t.size[0]);
-const all = {
-  "smallest iPhone": phones[0],
-  "largest iPhone": phones.at(-1),
-  "folding iPhone": types.find((t) => t.productFamily === "iPhone" && !t.size[0]),
-  iPad: types.filter((t) => t.productFamily === "iPad").at(-1),
-};
+// Apple's list has the newest device first. Each one gets the newest system it runs: one that came with a single phone runs only that phone.
+const types = [...new Map(runtimes.flatMap((r) => r.supportedDeviceTypes.map((t) => [t.identifier, { ...t, runtime: r }]))).values()];
+console.log(`\nSDK ${sdk} runs: ${types.map((t) => `${t.name} (${t.runtime.name})`).join(", ")}`);
+// By name, because the list has no sizes. No phone with iOS 16 or later is smaller than the SE, and none larger than a Pro Max.
+const named = (name) => types.find((t) => name.test(t.name));
+const all = { "smallest iPhone": named(/^iPhone SE/), "largest iPhone": named(/^iPhone .*Pro Max/), "folding iPhone": named(/^iPhone Duo/), iPad: named(/^iPad Pro 13/) };
 const only = process.argv[2];
 if (only && !all[only]) throw new Error(`There is no ${only} on this Mac.`);
 const devices = Object.entries(all).filter(([role, type]) => type && (!only || role === only));
@@ -81,13 +71,17 @@ const attempt = (what, job) => { try { return job(); } catch (e) { console.log(`
 let failed = 0;
 for (const [role, type] of devices) {
   const name = type.name.replace(/[^\w]+/g, "-").replace(/-$/, "").toLowerCase();
-  console.log(`\n=== ${type.name}, ${type.size.join(" × ")} points, after ${clock()} ===`);
+  console.log(`\n=== ${role}: ${type.name}, ${type.runtime.name}, after ${clock()} ===`);
   const id = sim("create", name, type.identifier, type.runtime.identifier);
   sim("boot", id);
   sim("bootstatus", id, "-b");
   sim("status_bar", id, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4");
   mkdirSync(`${OUT}/${name}`);
-  console.log(`started after ${clock()}`);
+  attempt("its size", () => {
+    sim("io", id, "screenshot", `${OUT}/${name}/home.png`);
+    const png = readFileSync(`${OUT}/${name}/home.png`);
+    console.log(`started after ${clock()}, screen ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
+  });
   const play = (test) => {
     const result = `${OUT}/${name}-${test}.xcresult`;
     const good = show("bash", "-c", `set -o pipefail; xcodebuild test-without-building ${PROJECT.join(" ")} -destination id=${id} -only-testing:Tests/PlayTests/${test} -resultBundlePath ${result} -test-timeouts-enabled YES -maximum-test-execution-time-allowance ${test === "testOffline" ? 240 : 400} 2>&1 | tee ${OUT}/${name}-${test}.txt | grep -E "error:|Test Case|Executed|AUDIT|TEST" | grep -v "^ *t = "`);

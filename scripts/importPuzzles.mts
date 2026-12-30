@@ -16,6 +16,8 @@ import { withStockfish } from "./stockfish.mts";
 import { clearlyBest, QUICK } from "./answers.mts";
 
 const PER_BAND = 340, DAILY = 400;
+/** Stockfish 17 sees a second answer or a better one here, version 16 doesn't: an answer shouldn't be a matter of opinion. */
+const DOUBTED = "r2sGa AXqIZ J0hxX WCdJK 22gns 55zwa DLLsr eEKk9 jGn9t 8N85Y HcWwm JXZOR 0jMUi UhEpP".split(" ");
 const SPARE = 1.35; // candidates per place, because Stockfish turns some down
 
 interface Candidate { id: string; fen: string; line: string[]; rating: number; theme: string; last: string }
@@ -55,7 +57,7 @@ for await (const row of createInterface({ input: spawn("zstd", ["-dc", file], { 
   if (!(Number(rating) >= 400 && Number(rating) < 2000) || Number(deviation) > (easy ? 100 : 90) || Number(popularity) < (easy ? 85 : 90) || Number(plays) < (easy ? 500 : 1000)) continue;
   const theme = themeOf(tags);
   const [last, ...line] = moves.split(" ");
-  if (!theme || line.length > 7) continue;
+  if (!theme || line.length > 7 || DOUBTED.includes(id)) continue;
   (bands[Math.floor(Number(rating) / 100)] ??= []).push({ id, fen: before, line, rating: Number(rating), theme, last });
 }
 console.log(`${rows.toLocaleString("en")} puzzles read; pass the filter: ${Object.entries(bands).map(([b, all]) => `${b}00: ${all.length}`).join(", ")}`);

@@ -1,6 +1,7 @@
 /**
  * Does Stockfish agree with what the app teaches? Every move a lesson or an opening asks for must be as good as the
- * best one, or nearly, and in a puzzle nothing else may come close. Needs Stockfish (see stockfish.mts).
+ * best one, or nearly, and in a puzzle nothing else may come close. Needs Stockfish 16 (see stockfish.mts): it looks at
+ * so many positions, not for so long, so the same version always says the same.
  *
  *   npm run check:answers                  everything, about two minutes on four processors
  *   npm run check:answers -- --every 10    every tenth puzzle

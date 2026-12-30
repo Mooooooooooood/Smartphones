@@ -13,7 +13,7 @@ concurrency:
 jobs:
   gate:
     name: Types, lint, builds, security audit and all suites
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # brings Stockfish 16, with which the puzzles were chosen: every version draws the line a little differently
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
