@@ -2,6 +2,12 @@
 import { ALL_LESSONS, BOSSES, lessonsForTier } from "../src/content/academy/index.ts";
 import { TRIAL } from "../src/domain/training/practice.ts";
 import { achievementViews } from "../src/content/achievements.ts";
+import * as guides from "../src/content/guides.ts";
+import { OPENINGS } from "../src/content/openings.ts";
+import { OPPONENTS } from "../src/content/opponents.ts";
+import { PIECE_UNLOCKS } from "../src/content/pieceUnlocks.ts";
+import { THEME_INTROS, THEME_LABELS } from "../src/content/puzzles/index.ts";
+import { SHOP_ITEMS } from "../src/content/shop.ts";
 import { streakCalendar, isTodayActive } from "../src/domain/progression/streak.ts";
 import type { AcademyState } from "../src/domain/academy/progression.ts";
 
@@ -42,6 +48,8 @@ ok(
   achievementViews({ ...noneStats, academy: { completedLessonIds: {}, bossCleared: { "tier-0": true } } })
     .find((a) => a.id === "first-trial")?.unlocked === true,
 );
+const texts = JSON.stringify([guides, OPENINGS, OPPONENTS, PIECE_UNLOCKS, THEME_INTROS, THEME_LABELS, SHOP_ITEMS, ALL_LESSONS, BOSSES, noneViews]);
+ok(`players read of pieces, never of "men" (${texts.match(/.{0,30}\bm[ae]n\b.{0,30}/)?.[0] ?? "nothing found"})`, !/\bm[ae]n\b/i.test(texts));
 ok("every achievement has name + description", noneViews.every((a) => a.name.length > 0 && a.description.length > 0));
 
 // ---- Streak calendar ----

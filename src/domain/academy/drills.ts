@@ -133,7 +133,7 @@ const DRILLS: Record<string, Make> = {
     const game = boardOf(fen);
     if (!quiet(game) || (man === "P" && row(from) > 6)) return null;
     const takes = legal(game).filter((m) => m.captured);
-    return takes.length === 1 && takes[0].from === from && safe(fen, takes[0]) && { kind: "move", ask: `Take the one black man your ${name} can reach.`, fen, line: [uciOf(takes[0])], no: `Nothing is taken that way. Follow the paths of your ${name}.` };
+    return takes.length === 1 && takes[0].from === from && safe(fen, takes[0]) && { kind: "move", ask: `Take the one black piece your ${name} can reach.`, fen, line: [uciOf(takes[0])], no: `Nothing is taken that way. Follow the paths of your ${name}.` };
   })),
 
   check: (kit) => real(kit, (game, { fen, last }) => {
@@ -298,7 +298,7 @@ const DRILLS: Record<string, Make> = {
     const target = one(kit.random, ["d4", "e4", "d5", "e5"] as const);
     const by = game.attackers(target, me);
     return game.get(target)?.color !== me && by.length > 1 && by.length < 4 && {
-      kind: "tap", all: true, ask: `Tap all your men that attack ${target}. There are ${by.length}.`, fen, last, black: view(game), show: [target], squares: by, why: `${count(by.length, "attacker")} on ${target}: that is how you hold the centre.`,
+      kind: "tap", all: true, ask: `Tap all your pieces that attack ${target}. There are ${by.length}.`, fen, last, black: view(game), show: [target], squares: by, why: `${count(by.length, "attacker")} on ${target}: that is how you hold the centre.`,
       no: (s) => { const p = game.get(s as Square); return !p ? "Nobody stands there." : p.color !== me ? `That is ${SIDE_NAMES[p.color]}'s.` : `The ${NAMES[p.type]} on ${s} doesn't reach ${target}.`; },
     };
   }),
@@ -393,7 +393,7 @@ const DRILLS: Record<string, Make> = {
     if (![3, 4].includes(far(king, star)) || !open(king) || straight(king, star, open)) return null;
     const fen = fenOf({ [king]: "K", ...black });
     const way = shortest(fen, [star], 5);
-    return way.length > far(king, star) && { kind: "trail", ask: `Your king reaches the star in ${way.length} moves. Mind the black men.`, fen, stars: [star] };
+    return way.length > far(king, star) && { kind: "trail", ask: `Your king reaches the star in ${way.length} moves. Mind the black pieces.`, fen, stars: [star] };
   }),
 
   "t3-opposition": ({ random }) => until(() => {

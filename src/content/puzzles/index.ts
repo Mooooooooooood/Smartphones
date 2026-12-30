@@ -43,7 +43,7 @@ export const THEME_INTROS: Record<PuzzleTheme, string> = {
   fork: "Attack two things with one move.",
   pin: "One of them can't move without losing more.",
   skewer: "Attack the big one, then take what stands behind it.",
-  "discovered-attack": "Move one man and let the one behind it strike.",
+  "discovered-attack": "Move one piece and let the one behind it strike.",
   "remove-defender": "Take away the guard first.",
   promotion: "A pawn is on its way to the last row.",
 };

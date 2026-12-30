@@ -8,7 +8,7 @@ export const STRATEGY = world(2, 70, [
       { kind: "talk", title: "Four squares matter most", text: "Every game starts with a fight for the middle: d4, e4, d5 and e5. From there I reach both sides in one jump or two." },
       { kind: "demo", ask: "White steps into the middle, and Black answers.", fen: START, show: ["d4", "e4", "d5", "e5"], line: ["e2e4", "e7e5", "g1f3"], note: "The knight attacks e5. Pieces fight for the centre, too." },
       { kind: "move", ask: "Send a pawn into the centre, two steps.", fen: START, line: ["e2e4"], also: ["d2d4"], no: (uci) => ({ text: /^[de]2/.test(uci) ? "The right pawn, but let it take two steps." : "Take the pawn in front of your king or your queen." }), why: "It takes space and opens the way for your pieces." },
-      { kind: "tap", all: true, ask: "Tap all your men that attack e5. There are 2.", fen: "rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3", show: ["e5"], squares: ["d4", "f3"], no: "That one doesn't reach e5.", why: "Two attackers, one protector: Black has to do something." },
+      { kind: "tap", all: true, ask: "Tap all your pieces that attack e5. There are 2.", fen: "rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3", show: ["e5"], squares: ["d4", "f3"], no: "That one doesn't reach e5.", why: "Two attackers, one protector: Black has to do something." },
     ],
   },
   {
@@ -50,7 +50,7 @@ export const STRATEGY = world(2, 70, [
   {
     id: "t2-pawn-structure", title: "Healthy pawns", guide: "pawn",
     steps: [
-      { kind: "talk", title: "We stand together", text: "Side by side we protect each other. A pawn with no friend on the next file is isolated. Two on one file are doubled. Both are weak." },
+      { kind: "talk", title: "We stand together", text: "We protect each other diagonally, one step ahead. A pawn with no friend on the next file is isolated. Two on one file are doubled. Both are weak." },
       { kind: "demo", ask: "This pawn has no friend on the next files.", fen: "4k3/pp3ppp/8/3p4/8/8/PP3PPP/4K3 w - - 0 1", show: ["d5"], note: "It is isolated: only pieces can protect it." },
       { kind: "tap", ask: "Two white pawns are doubled. Tap one of them.", fen: "4k3/ppp2ppp/8/8/8/2P5/P1P2PPP/4K3 w - - 0 1", squares: ["c2", "c3"], no: (s) => (/^[abfgh]2$/.test(s) ? "That one is the only white pawn on its file." : "Look at the white pawns. Where do two stand on one file?"), why: "They stand on one file and can't protect each other." },
       { kind: "demo", ask: "No black pawn can stop this one or take it.", fen: "4k3/pp4pp/8/3P4/8/8/PP4PP/4K3 w - - 0 1", show: ["d5", "d6", "d7", "d8"], note: "It is a passed pawn, and it dreams of a crown. Push it when it is safe." },

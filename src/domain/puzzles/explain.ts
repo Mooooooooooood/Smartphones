@@ -74,7 +74,7 @@ export function whyNot(fen: string, uci: string, line: string[]): Reason | null 
   const mine = NAMES[move.piece];
   if (kingOf(game, other(me))) {
     if (game.isStalemate()) return { text: `${them} has no move left, and that is stalemate. The game is a draw.`, cost: 50 };
-    if (game.isInsufficientMaterial() && !deadBefore) return { text: "Now neither side has enough men left to win. The game is a draw." };
+    if (game.isInsufficientMaterial() && !deadBefore) return { text: "Now neither side has enough pieces left to win. The game is a draw." };
   }
 
   if (line[0]?.length === 5 && move.promotion !== "q" && uci.slice(0, 4) === line[0].slice(0, 4)) return { text: `A queen is worth more than a ${NAMES[move.promotion!]}.` };
@@ -211,11 +211,11 @@ export function whyMate(game: Chess): string {
   const king = kingOf(game, side)!;
   const by = game.attackers(king, other(side));
   const own = neighbours(king).filter((s) => game.get(s)?.color === side);
-  if (own.length === neighbours(king).length) return "The king's own men stand on every square around him.";
+  if (own.length === neighbours(king).length) return "The king's own pieces stand on every square around him.";
   if (by.length > 1) return "Nothing helps against two checks at once.";
   const guard = neighbours(king).includes(by[0]) ? game.attackers(by[0], other(side))[0] : undefined;
   if (guard) return `Your ${NAMES[game.get(guard)!.type]} on ${guard} protects it from the king.`;
-  if (own.length > 1) return `The king is shut in by his own men${own.length < 4 ? ` on ${list(own.sort())}` : ""}.`;
+  if (own.length > 1) return `The king is shut in by his own pieces${own.length < 4 ? ` on ${list(own.sort())}` : ""}.`;
   return "Every square around the king is covered.";
 }
 

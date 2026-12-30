@@ -8,7 +8,7 @@ export const ENDGAMES = world(3, 80, [
       { kind: "talk", title: "Now I go myself", text: "The queens are gone, so nobody hunts the king any more. Now he is a strong piece: walk him to the middle and to the pawns." },
       { kind: "demo", ask: "No queens left, so the king walks to the middle.", fen: "8/pp3k2/8/8/8/8/PP3K2/8 w - - 0 1", line: ["f2e3", "f7e6", "e3d4"], note: "In the middle he reaches the pawns on both sides." },
       { kind: "move", ask: "Step towards the middle with your king.", fen: "4k3/pp3ppp/8/8/8/8/PP3PPP/4K3 w - - 0 1", line: ["e1e2"], also: ["e1d2"], no: "The pawns can wait. The king first, one row up.", why: "Every step of his counts now." },
-      { kind: "trail", ask: "Your king reaches the star in 4 moves. Mind the black men.", fen: "8/p7/8/8/8/2pK4/8/4b3 w - - 0 1", stars: ["g3"], why: "The straight way isn't always free." },
+      { kind: "trail", ask: "Your king reaches the star in 4 moves. Mind the black pieces.", fen: "8/p7/8/8/8/2pK4/8/4b3 w - - 0 1", stars: ["g3"], why: "The straight way isn't always free." },
     ],
   },
   {
@@ -27,6 +27,7 @@ export const ENDGAMES = world(3, 80, [
       { kind: "demo", ask: "Draw a square from the pawn to the last row.", fen: "8/8/8/8/7P/8/8/k6K w - - 0 1", show: ["h5", "h6", "h7", "h8", "g8", "f8", "e8", "d8", "d7", "d6", "d5", "d4", "e4", "f4", "g4"], note: "A king who can step into it catches the pawn. This one is too far away." },
       { kind: "pick", ask: "The pawn runs. White moves first. Does the black king catch it?", fen: "8/8/8/8/1P3k2/8/8/6K1 w - - 0 1", show: ["b8"], why: "The pawn needs 4 steps, the king 4. He takes it on the last row.", choices: [{ say: "He catches it" }, { say: "It gets through", no: "The pawn needs 4 steps. Count the king's steps to the same square." }] },
       { kind: "pick", ask: "The pawn runs. White moves first. Does the black king catch it?", fen: "8/8/8/7P/8/3k4/8/K7 w - - 0 1", show: ["h8"], why: "The pawn needs 3 steps, the king 5.", choices: [{ say: "He catches it", no: "The pawn needs 3 steps. Count the king's steps to the same square." }, { say: "It gets through" }] },
+      { kind: "move", ask: "Black's pawn runs. Step into its square with your king.", fen: "8/8/2K5/7p/8/8/8/k7 w - - 0 1", line: ["c6d5"], no: "From there he comes too late. Count his steps to h1, and the pawn's.", why: "From d5 he needs 4 steps to h1, and so does the pawn. He takes it there." },
     ],
   },
   {
@@ -41,7 +42,7 @@ export const ENDGAMES = world(3, 80, [
   {
     id: "t3-promotion", title: "Make a new queen", guide: "queen", theme: "promotion",
     steps: [
-      { kind: "talk", title: "One pawn is enough", text: "With few men left, one pawn more often wins the game: it becomes a queen. So count the steps before you swap the last pieces." },
+      { kind: "talk", title: "One pawn is enough", text: "With few pieces left, one pawn more often wins the game: it becomes a queen. So count the steps before you swap the last pieces." },
       { kind: "tap", ask: "White moves. One pawn can't be caught by the king. Tap it.", fen: "8/8/2k5/2P3P1/8/P7/8/6K1 w - - 0 1", squares: ["g5"], no: "The king gets there in time. Count the steps of the others.", why: "It needs 3 steps to the last row, and the king needs 4." },
       { kind: "demo", ask: "Three against three. The one in the middle goes first.", fen: "8/ppp5/8/PPP5/8/8/8/K5k1 w - - 0 1", line: ["b5b6", "a7b6", "c5c6", "b7c6", "a5a6"], note: "Two pawns given, and the third one can't be stopped any more." },
       { kind: "move", ask: "Black took with the other pawn. Which one do you give now?", fen: "8/pp6/1p6/P1P5/8/8/8/K5k1 w - - 0 1", line: ["a5a6"] },

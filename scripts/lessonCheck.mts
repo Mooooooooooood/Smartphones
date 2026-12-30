@@ -32,7 +32,7 @@ const SQUARES = [..."abcdefgh"].flatMap((f) => [..."12345678"].map((r) => f + r)
 const TWO_LINES = 90;
 const plain = (where: string, text: string, most: number) => {
   ok(`${where}: at most ${most} characters`, text.length <= most && text.length > 1, `${text} (${text.length})`);
-  ok(`${where}: plain words`, !/[!–—…]|\b[KQRBN]x?[a-h][1-8]|\bO-O\b|\b[a-h]x[a-h][1-8]|\d\.\s*[a-h][1-8]|undefined/.test(text), text);
+  ok(`${where}: plain words`, !/[!–—…]|\bm[ae]n\b|\b[KQRBN]x?[a-h][1-8]|\bO-O\b|\b[a-h]x[a-h][1-8]|\d\.\s*[a-h][1-8]|undefined/.test(text), text);
 };
 
 // ---- The steps ----
@@ -203,7 +203,7 @@ claim("t1-removing-the-defender", "Or chase him", "the king alone, and the pawn 
 for (const words of ["The last row", "The helper", "The two rooks", "The smothered king", "And one from"]) claim("t1-mate-in-one", words, "checkmate", ({ last }) => mate(last));
 
 claim("t2-center", "White steps", "the knight attacks e5", ({ last }) => near(last, "e5", "w") === "f3");
-claim("t2-center", "Tap all your men", "all of them, and Black has one protector", ({ game, step, squares }) => near(game, "e5", "w") === squares && step.ask.includes(`There are ${squares.split(",").length}.`) && game.attackers("e5", "b").length === 1);
+claim("t2-center", "Tap all your pieces", "all of them, and Black has one protector", ({ game, step, squares }) => near(game, "e5", "w") === squares && step.ask.includes(`There are ${squares.split(",").length}.`) && game.attackers("e5", "b").length === 1);
 
 claim("t2-develop", "Every move", "nobody stands between king and rook", ({ last }) => !last.get("f1") && !last.get("g1"));
 claim("t2-develop", "Bring out a knight", "eight squares and two of the centre, four from the edge", () => ["f3", "c3"].every((s) => { const to = from(`8/8/8/8/8/${s === "f3" ? "5N2" : "2N5"}/8/8 w - - 0 1`, s); return to.length === 8 && to.filter((t) => ["d4", "e4", "d5", "e5"].includes(t)).length === 2; }) && from("8/8/8/8/8/N7/8/8 w - - 0 1", "a3").length === 4 && from("8/8/8/8/8/7N/8/8 w - - 0 1", "h3").length === 4);
@@ -243,6 +243,8 @@ for (const step of lessonById("t3-square-rule")!.steps) if (step.kind === "pick"
   ok(`t3-square-rule ${pawn}: the numbers and the end of the race`, step.why!.startsWith(`The pawn needs ${p} steps, the king ${k}.`) && (movesToGo(step.fen) > 0) === (step.choices.find((c) => !c.no)!.say === "It gets through") && step.show!.join() === `${pawn[0]}8`, { p, k, go: movesToGo(step.fen) });
 }
 
+claim("t3-square-rule", "Black's pawn runs", "one step only brings the king to the last row in time", ({ game, line, step }) => { const pawn = at(game, "p", "b")[0], n = row(pawn) - 1; return from(step.fen, at(game, "k", "w")[0]).filter((s) => steps(s, `${pawn[0]}1`) <= n).join() === line[0].slice(2) && step.why!.includes(`${n} steps to ${pawn[0]}1`); });
+
 claim("t3-king-pawn", "The king steps", "nobody stops the pawn", ({ last }) => movesToGo(last.fen().replace(" b ", " w ")) > 0);
 claim("t3-king-pawn", "Which move keeps", "a real choice", ({ game }) => { const n = winners(game.fen()).length; return n > 0 && n <= legal(game).length / 2; });
 
@@ -254,6 +256,18 @@ for (const words of ["Your king protects", "Careful"]) claim("t3-queen-mate", wo
 claim("t3-queen-mate", "Careful", "a careless move is stalemate", ({ game }) => legal(game).some((m) => end(game.fen(), [uciOf(m)]).isStalemate()));
 claim("t3-rook-mate", "The kings face each other when", "checkmate, face to face, after a waiting move", ({ last, fen, line }) => mate(last) && row(at(last, "k", "w")[0]) === row(at(last, "k", "b")[0]) && steps(at(last, "k", "w")[0], at(last, "k", "b")[0]) === 2 && legal(end(fen, line.slice(0, 3))).length === 1);
 claim("t3-rook-mate", "The kings face each other. Now", "face to face, and checkmate", ({ game, last }) => facing(game) && mate(last));
+
+// ---- Rules that no board of a lesson shows: the words, and a board where the rule decides ----
+const rule = (id: string, words: string, holds: boolean) => ok(`${id}: “${words}”`, holds && lessonById(id)!.steps.some((s) => (s.kind === "talk" ? s.text : s.kind === "demo" ? s.note : s.why ?? "").includes(words)));
+const takes = (fen: string, square: string) => legal(boardOf(fen)).filter((m) => m.captured && m.from === square).map((m) => m.to as string).sort().join();
+rule("how-pieces-move", "He may never step where he could be taken", from("8/8/8/8/8/2pK4/8/7k w - - 0 1", "d3").join() !== "" && !from("8/8/8/8/8/2pK4/8/7k w - - 0 1", "d3").includes("d2"));
+rule("check", "you may not leave him in it", !from("4r2k/8/8/8/8/8/P7/4K3 w - - 0 1", "a2").length);
+rule("check", "nothing can take back", !near(look("check", "Way one").last, "e7", "b"));
+rule("castling", "or would cross an attacked square or land on one", from("7k/8/8/8/8/8/8/4K2R w K - 0 1", "e1").includes("g1") && ["5r1k", "6rk"].every((r) => !from(`${r}/8/8/8/8/8/8/4K2R w K - 0 1`, "e1").includes("g1")));
+rule("promotion", "on the last row a pawn turns into a new piece", legal(boardOf("7k/P7/8/8/8/8/8/K7 w - - 0 1")).filter((m) => m.from === "a7").every((m) => m.promotion));
+rule("t1-pins", "it can only take the piece that pins it", takes("4k3/4r3/3P1P2/8/8/8/8/4R1K1 b - - 0 1", "e7") === "e1" && takes("4k3/4n3/8/3P1P2/8/8/8/4R1K1 b - - 0 1", "e7") === "");
+rule("t2-pawn-structure", "protect each other diagonally, one step ahead", near(boardOf("4k3/8/8/3P4/2P1P3/8/8/4K3 w - - 0 1"), "d5", "w") === "c4,e4" && !near(boardOf("4k3/8/8/8/3PP3/8/8/4K3 w - - 0 1"), "d4", "w"));
+ok("lesson one doesn't say that the pawn takes", !/Take a pawn with every/.test(JSON.stringify(ALL_LESSONS[0].steps)));
 
 console.log(`${ALL_LESSONS.length} lessons, ${ALL_LESSONS.flatMap((l) => l.steps).length} steps`);
 console.log(`\n${pass} passed, ${fail} failed`);

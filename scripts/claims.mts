@@ -25,6 +25,7 @@ export function falseClaim(fen: string, uci: string, line: string[]): string | n
   if (!said || said.text.length < 20) return "no reason";
   if (said.text.length > TWO_LINES) return `too long: ${said.text}`;
   const wrong = (what: string) => `${what}: "${said.text}"`;
+  if (/\bm[ae]n\b/.test(said.text)) return wrong("beginners know pieces, not men");
   const game = new Chess(fen);
   const me = game.turn();
   const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -148,11 +149,11 @@ export function falsePraise(p: Puzzle): string | null {
     let m: RegExpMatchArray | null;
     if ((m = s.match(/^Checkmate with the (\w+) on (\w\d)\.$/))) { if (moves.at(-1)!.to !== m[2] || !is(end, m[2], me, m[1])) return wrong("another piece mates"); }
     else if ((m = s.match(/^Your (\w+) on (\w\d) protects it from the king\.$/))) { if (!is(end, m[2], me, m[1]) || !end.attackers(moves.at(-1)!.to, me).includes(m[2] as Square)) return wrong("no protection"); }
-    else if ((m = s.match(/^The king is shut in by his own men(?: on ([\w, ]+))?\.$/))) {
+    else if ((m = s.match(/^The king is shut in by his own pieces(?: on ([\w, ]+))?\.$/))) {
       const king = end.findPiece({ type: "k", color: them })[0];
       const own = neighbours(king).filter((n) => end.get(n as Square)?.color === them).sort();
       if (own.length < 2 || (m[1] && m[1] !== own.join(", ").replace(/, ([^,]*)$/, " and $1"))) return wrong(`his own men are on ${own}`);
-    } else if (/^The king's own men stand on every square around him\.$/.test(s)) { if (neighbours(end.findPiece({ type: "k", color: them })[0]).some((n) => end.get(n as Square)?.color !== them)) return wrong("there is room"); }
+    } else if (/^The king's own pieces stand on every square around him\.$/.test(s)) { if (neighbours(end.findPiece({ type: "k", color: them })[0]).some((n) => end.get(n as Square)?.color !== them)) return wrong("there is room"); }
     else if (/^Nothing helps against two checks at once\.$/.test(s)) { if (end.attackers(end.findPiece({ type: "k", color: them })[0], me).length < 2) return wrong("one check"); }
     else if (/^Every square around the king is covered\.$/.test(s)) continue; // true of every checkmate
     else if ((m = s.match(/^The (\w+) on (\w\d) attacks (?:the ([\w, ]+)|(two|three) (\w+)s) at once\.$/))) {

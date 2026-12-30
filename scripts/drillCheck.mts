@@ -257,8 +257,9 @@ for (const skill of SKILLS) {
 
     // What is said: short enough for two lines below the board, and never a placeholder.
     const sayings = [t.why, ...(t.kind === "pick" ? t.choices.map((c) => c.no) : t.kind === "tap" ? BOARD.filter((s) => !t.squares.includes(s)).map((s) => no(t, s)) : [])].filter((s) => s !== undefined);
-    if (t.ask.length > 80 || /!|undefined|NaN|\bnull\b/.test(t.ask)) fault(t, "the question");
-    for (const s of sayings) if (s.length > 90 || s.length < 5 || /!|undefined|NaN|\bnull\b/.test(s)) fault(t, `said "${s}" (${s.length})`);
+    const odd = /!|undefined|NaN|\bnull\b|\bm[ae]n\b/; // beginners know pieces, not "men"
+    if (t.ask.length > 80 || odd.test(t.ask)) fault(t, "the question");
+    for (const s of sayings) if (s.length > 90 || s.length < 5 || odd.test(s)) fault(t, `said "${s}" (${s.length})`);
     if (t.kind === "pick" && (t.choices.filter((c) => !c.no).length !== 1 || new Set(t.choices.map((c) => c.say)).size !== t.choices.length)) fault(t, "the choices");
     if (t.kind === "tap" && !t.squares.length) fault(t, "no square");
 
