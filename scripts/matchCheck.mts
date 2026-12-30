@@ -177,7 +177,7 @@ ok("a hint for an old position is never shown", await until(() => plies() === 2)
   await until(() => Boolean(store().hint));
   store().move("g1", "g7");
   ok("a hint is help, too", await until(() => store().result?.pending === false) && store().result!.helped && store().result!.ratingAfter === store().result!.ratingBefore);
-  at("vex", MATE);
+  at("pip", MATE); // against Vex a newcomer has nothing to lose
   void store().requestHint();
   await until(() => Boolean(store().hint));
   store().resignMatch();

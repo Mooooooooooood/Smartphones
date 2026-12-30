@@ -10,6 +10,7 @@ import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
 import { OPPONENTS, remark } from "../src/content/opponents.ts";
 import { resolveSide } from "../src/domain/chess/side.ts";
 import { buildReplay, describe, moveInWords } from "../src/domain/chess/replay.ts";
+import { SAMPLE_GAME } from "./sampleGame.mts";
 
 let pass = 0;
 let fail = 0;
@@ -85,6 +86,25 @@ console.log(`fingerprint of the 12 games: ${played.digest("hex").slice(0, 12)}`)
   ok("each opponent takes a hanging piece at least as often as the one below", takes.every((n, i) => i === 0 || n >= takes[i - 1]));
   ok("the weakest often misses it, the strongest never does", takes[0] < 60 && takes.at(-1) === 80);
 }
+
+// A rival who says they love a piece really moves it more often than somebody of the same strength.
+const sample = new Chess();
+sample.loadPgn(SAMPLE_GAME);
+for (const opp of OPPONENTS.filter((o) => o.loves)) {
+  const moves = (who: typeof opp) => {
+    const rng = dice(5), game = new Chess();
+    let n = 0;
+    for (const san of sample.history()) {
+      for (let i = 0; i < 4; i++) if (game.get(chooseOpponentMove(game.fen(), who, rng)!.from)!.type === opp.loves) n++;
+      game.move(san);
+    }
+    return n;
+  };
+  const [loving, plain] = [moves(opp), moves({ ...opp, loves: undefined })];
+  console.log(`${opp.id} moves the ${opp.loves} ${loving} times, somebody of the same strength ${plain}, out of ${4 * sample.history().length}`);
+  ok(`${opp.id}: loves to move the ${opp.loves}`, loving >= plain * 1.3);
+}
+ok("the rook, the knight and the bishop have somebody who loves them", OPPONENTS.map((o) => o.loves ?? "").join("") === "rnb");
 
 // The same dice give the same game.
 {

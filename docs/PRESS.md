@@ -11,7 +11,7 @@ which can be looked through move by move afterwards. Progress stays on the devic
 | Lessons | 30 in four worlds, each world closed by a trial |
 | Puzzles | more than 8,000, rated 100 to 2000, and one for every day of the year |
 | Openings | six, first shown, then played from memory |
-| Rivals | six, from a beginner to a strong club player's level as far as the app's own tests can tell |
+| Rivals | six. In games between computers each is 300 to 550 points stronger than the one before, and the strongest holds its own against Stockfish set to 1800. Nobody has measured them against people |
 | Accounts, ads, tracking | none |
 
 **Where things come from.** Pixel art, texts and code are made for Pawnquest. Most puzzles come from real games, out of the

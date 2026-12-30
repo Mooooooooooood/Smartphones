@@ -5,12 +5,15 @@ export interface Opponent {
   id: string;
   name: string;
   level: string;
+  /** In hundreds, as measured by `npm run strength`: the steps in games between neighbours, the upper end against Stockfish. */
   rating: number;
   xpReward: number;
   /** Engine search depth (1–4). */
   depth: number;
   /** Engine weakening, 0 (near-random) → 1 (always best). */
   skill: number;
+  /** The piece they speak of and love to move. */
+  loves?: "r" | "n" | "b";
   /** Bea warns the player before a move that gives something away, and moves may be taken back. */
   coach?: true;
   /** The landscape they live in. */
@@ -36,7 +39,7 @@ export const OPPONENTS: Opponent[] = [
     id: "pip",
     name: "Pip the Pawn",
     level: "Newcomer",
-    rating: 300,
+    rating: 100,
     xpReward: 18,
     depth: 1,
     skill: 0.05,
@@ -61,7 +64,8 @@ export const OPPONENTS: Opponent[] = [
     rating: 400,
     xpReward: 24,
     depth: 1,
-    skill: 0.25,
+    skill: 0.35,
+    loves: "r",
     coach: true,
     home: "world-snow",
     says: {
@@ -80,10 +84,11 @@ export const OPPONENTS: Opponent[] = [
     id: "gallop",
     name: "Gallop the Knight",
     level: "Trickster",
-    rating: 600,
+    rating: 700,
     xpReward: 32,
     depth: 2,
-    skill: 0.5,
+    skill: 0.55,
+    loves: "n",
     coach: true,
     home: "world-autumn",
     says: {
@@ -102,7 +107,7 @@ export const OPPONENTS: Opponent[] = [
     id: "vex",
     name: "Vex the Rival",
     level: "Challenger",
-    rating: 900,
+    rating: 1000,
     xpReward: 50,
     depth: 2,
     skill: 0.8,
@@ -123,10 +128,11 @@ export const OPPONENTS: Opponent[] = [
     id: "sable",
     name: "Sable the Bishop",
     level: "Club player",
-    rating: 1200,
+    rating: 1300,
     xpReward: 70,
     depth: 3,
     skill: 0.92,
+    loves: "b",
     home: "world-forest",
     says: {
       hello: "The long diagonals are mine. Show me your plan.",
@@ -143,8 +149,8 @@ export const OPPONENTS: Opponent[] = [
   {
     id: "onyx",
     name: "Onyx the King",
-    level: "Master of the peak",
-    rating: 1600,
+    level: "King of the peak",
+    rating: 1800,
     xpReward: 100,
     depth: 4,
     skill: 1,

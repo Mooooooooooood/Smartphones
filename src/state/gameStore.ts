@@ -159,7 +159,7 @@ export const useGameStore = create<GameState>((set, get) => {
     const opp = opponentById(opponentId);
     // The bot thinks while it hesitates, so a strong one takes no longer than it must.
     const [mv] = await Promise.all([
-      engine.run("move", game.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1 }),
+      engine.run("move", game.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1, loves: opp?.loves }),
       new Promise((r) => setTimeout(r, 420 + Math.random() * 380)),
     ]);
     if (get().game !== game || !get().botThinking) return; // left, resigned or restarted meanwhile

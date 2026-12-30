@@ -44,6 +44,7 @@
     "check:iphone": "node scripts/iphone.mjs",
     "check:perf": "tsx scripts/perfCheck.mts --moves 5",
     "shots": "tsx scripts/storeShots.mts",
+    "strength": "tsx scripts/strength.mts",
     "genmusic": "node scripts/genMusic.mjs",
     "art": "node scripts/art/build.mjs"
   },

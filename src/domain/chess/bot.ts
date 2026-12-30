@@ -1,4 +1,4 @@
-import type { PieceSymbol, Square } from "chess.js";
+import { Chess, type PieceSymbol, type Square } from "chess.js";
 import { searchRootMoves } from "./search";
 
 /**
@@ -19,6 +19,8 @@ export interface BotStrength {
   depth: number;
   /** 0 = plays near-random, 1 = always the engine's best move. */
   skill: number;
+  /** The piece they love to move. */
+  loves?: PieceSymbol;
 }
 
 function uciToMove(uci: string): BotMove {
@@ -33,7 +35,7 @@ function uciToMove(uci: string): BotMove {
  */
 export function chooseOpponentMove(
   fen: string,
-  { depth, skill }: BotStrength,
+  { depth, skill, loves }: BotStrength,
   rng: () => number = Math.random,
 ): BotMove | null {
   const { moves } = searchRootMoves(fen, { maxDepth: Math.max(1, depth), played: skill === 1 ? "" : undefined });
@@ -46,10 +48,12 @@ export function chooseOpponentMove(
   // Otherwise sample from the top-K, softmax-weighted by score (temperature rises
   // as skill falls). skill = 1 collapses to always-best.
   const k = Math.max(1, Math.min(moves.length, Math.round(1 + (1 - skill) * 5)));
-  const top = moves.slice(0, k);
   const temp = 40 + (1 - skill) * 260; // centipawns
-  const best = top[0].scoreCp;
-  const weights = top.map((m) => Math.exp((m.scoreCp - best) / temp));
+  const best = moves[0].scoreCp;
+  // A move with the piece they love counts three times, and joins the band when it costs a third of a pawn at most.
+  const board = loves && new Chess(fen), loved = (uci: string) => Boolean(board && board.get(uci.slice(0, 2) as Square)?.type === loves);
+  const top = moves.filter((m, i) => i < k || (m.scoreCp >= best - 33 && loved(m.uci)));
+  const weights = top.map((m) => Math.exp((m.scoreCp - best) / temp) * (loved(m.uci) ? 3 : 1));
   const sum = weights.reduce((a, b) => a + b, 0);
   let r = rng() * sum;
   for (let i = 0; i < top.length; i++) {
