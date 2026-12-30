@@ -10,7 +10,9 @@ const PACKAGES = [
 /** Read while the app is built, so names, versions and terms are those of what is installed. Equal texts are shown once. */
 export function licences(): { names: string[]; text: string }[] {
   const root = join(/* turbopackIgnore: true */ process.cwd());
-  const found = new Map<string, string[]>([[readFileSync(join(root, "src/content/OFL.txt"), "utf8"), ["Jersey 10", "Jersey 15"]]]);
+  // Next.js ships core-js for old browsers without its licence. The file itself says which version it is.
+  const old = /version:"([\d.]+)",mode:"global"/.exec(readFileSync(join(root, "node_modules/next/dist/build/polyfills/polyfill-nomodule.js"), "utf8"))?.[1];
+  const found = new Map<string, string[]>([[readFileSync(join(root, "src/content/OFL.txt"), "utf8"), ["Jersey 10", "Jersey 15"]], [readFileSync(join(root, "src/content/core-js.txt"), "utf8"), [`core-js ${old}`]]]);
   for (const path of PACKAGES) {
     const folder = join(root, "node_modules", path);
     const { name, version = "" } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));

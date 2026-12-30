@@ -109,6 +109,8 @@ for (const name of shipped) {
   const has = texts.find((l) => l.names.includes(named));
   ok(`${named}: its licence is in the app`, has !== undefined && /copyright/i.test(has.text) && has.text.length > 900, has?.text.length);
 }
+const old = read("node_modules/next/dist/build/polyfills/polyfill-nomodule.js").match(/version:"([\d.]+)",mode:"global"/)?.[1]; // Next.js ships it for old browsers, without a package of its own
+ok(`core-js ${old}: its licence is in the app`, texts.some((l) => l.names.includes(`core-js ${old}`) && /Copyright \(c\) 2014-2024 Denis Pushkarev/.test(l.text)));
 const fonts = [...read("src/app/layout.tsx").matchAll(/= (\w+)\(\{ subsets/g)].map(([, name]) => name.replace("_", " "));
 for (const font of fonts) ok(`${font}: its licence is in the app`, texts.some((l) => l.names.includes(font) && /SIL OPEN FONT LICENSE Version 1\.1/.test(l.text) && /Copyright 2023/.test(l.text)));
 ok("the typeface is found", fonts.length === 2, fonts);
