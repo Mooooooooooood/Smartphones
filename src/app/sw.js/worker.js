@@ -27,24 +27,10 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-/** iPhones ask for sound in parts and won't play a whole file sent instead. */
-async function part(response, range) {
-  const file = await response.blob();
-  const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(range) ?? [];
-  if (from === undefined || Number(from) >= file.size) return new Response(file, { headers: response.headers });
-  const last = Math.min(to === "" ? Infinity : Number(to), file.size - 1);
-  return new Response(file.slice(Number(from), last + 1, file.type), {
-    status: 206,
-    headers: { "Content-Range": `bytes ${from}-${last}/${file.size}`, "Accept-Ranges": "bytes", "Content-Length": String(last - from + 1) },
-  });
-}
-
 async function answer(request, path, isPage) {
   const cache = await caches.open(CACHE);
   const response = (await cache.match(path)) || (path.startsWith(BUILT) && (await caches.match(path)));
-  if (!response) return fetch(request).catch(async (error) => (isPage && (await cache.match("/offline"))) || Promise.reject(error));
-  const range = request.headers.get("range");
-  return range ? part(response, range) : response;
+  return response || fetch(request).catch(async (error) => (isPage && (await cache.match("/offline"))) || Promise.reject(error));
 }
 
 self.addEventListener("fetch", (event) => {

@@ -152,12 +152,9 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
     await play(page, "e2e4");
     await page.getByRole("group", { name: "move 2." }).waitFor(); // the reply has been played
   });
-  await step("the music file, in parts, the way iPhones ask for it", async () => {
-    const part = await page.evaluate(async () => {
-      const res = await fetch("/audio/ambient.wav", { headers: { range: "bytes=100-199" } });
-      return [res.status, (await res.arrayBuffer()).byteLength, res.headers.get("content-range")?.split("/")[0]].join();
-    });
-    if (part !== "206,100,bytes 100-199") throw new Error(part);
+  await step("the music", async () => {
+    const seconds = await page.evaluate(async () => (await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await (await fetch("/audio/ambient.wav")).arrayBuffer())).duration);
+    if (seconds < 10) throw new Error(`${seconds} s`);
   });
   await step("an address that doesn't exist says so", async () => {
     await page.goto("/nowhere");
