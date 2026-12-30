@@ -80,3 +80,16 @@ How to see it all:
 
 The computer rivals think on the device. All pages, pictures and puzzles are inside the app; it loads no website. Most puzzles come from a public-domain collection of positions from real games, and a chess engine confirmed every answer.
 ```
+
+## Pictures
+
+In [`pictures/`](pictures), one folder for each size that App Store Connect asks for: iPhone 6.9 and 6.3 inches, both displays of the folding iPhone (asked for from April 2027), iPad 13 inches. All of them show the running app; `npm run shots` takes them anew. In this order:
+
+1. “Learn chess as a pixel quest”: Home at dusk, with the day's three quests
+2. “Every wrong move gets a reason”: a puzzle after a wrong move, and the answer on the board
+3. “A friend warns you before a slip”: Bea in a match, before the queen is lost
+4. “You learn by moving the pieces”: a lesson, one capture after the next
+5. “What you learn grows into a town”: the map, with houses and towers for what is still known
+6. “Prizes are earned, never sold”: the capsule machine, with what is left in it
+7. “Six rivals, from gentle to strong”: the choice before a match
+8. “See where the game turned”: the review, at the move that cost most

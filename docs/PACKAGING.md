@@ -41,6 +41,12 @@ npm run check:iphone -- offline   # the first two, and a second time with every 
 GitHub runs both on every pull request (`.github/workflows/iphone.yml`, a fresh Mac for each device) and keeps the
 pictures for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIST.md`](QA_CHECKLIST.md).
 
+## Store pictures
+
+`npm run shots` takes them from the running game, eight for each size that App Store Connect asks for, into
+[`store/pictures/`](store/pictures/). What stands on them is written in `scripts/storePictures.mts`. Take them again
+after every change that one of them shows; `npm run test:store` compares sizes and texts.
+
 ## What was changed in Capacitor's template
 
 | File | Why |
@@ -56,4 +62,3 @@ pictures for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIS
 
 - A version for Android. `@capacitor/android` is installed, but there is no `android/` folder, and nobody has tried it.
 - Signing, TestFlight and the store page: they need the owner's Apple account.
-- Store pictures in the sizes that Apple asks for.

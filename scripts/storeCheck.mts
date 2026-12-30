@@ -8,6 +8,7 @@ import { OPENINGS } from "@/content/openings";
 import { OPPONENTS } from "@/content/opponents";
 import { CONTACT, PRIVACY } from "@/content/privacy";
 import { DEVICE_KEYS } from "@/data/backupSchema";
+import { PICTURES, SIZES } from "./storePictures.mts";
 
 let passed = 0;
 const failed: string[] = [];
@@ -84,6 +85,18 @@ const settings = read("src/features/settings/SettingsSheet.tsx");
 ok("it names buttons that exist", [">Export<", ">Reset all progress<"].every((b) => settings.includes(b.slice(0, -1)) || settings.includes(b)));
 ok("the only file the app loads by itself is its own tune", /const SRC = "\/audio\//.test(read("src/lib/music.ts")) && read("src/lib/music.ts").match(/\bfetch\(/g)?.length === 1 && read("src/lib/music.ts").includes("fetch(SRC)"));
 ok("the app itself sends nothing", source.filter(([f]) => f !== "lib/music.ts").every(([f, text]) => !/\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket|new EventSource/.test(text) || f.startsWith("app/sw.js")), source.filter(([, text]) => /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(text)).map(([f]) => f));
+
+/* ---------- the pictures ---------- */
+
+ok("six to ten pictures, each with a short line that nobody has to scroll for", PICTURES.length >= 6 && PICTURES.length <= 10 && PICTURES.every((p) => p.words.length <= 36), PICTURES.map((p) => p.words.length));
+const told = [...listing.slice(listing.indexOf("## Pictures")).matchAll(/^\d+\. “(.+)”/gm)].map(([, words]) => words);
+ok("LISTING.md names them in their order", told.join() === PICTURES.map((p) => p.words).join(), told);
+for (const [size, [width, height]] of Object.entries(SIZES)) {
+  const folder = `docs/store/pictures/${size}`, files = existsSync(folder) ? readdirSync(folder).sort() : [];
+  ok(`${size}: one picture for each line`, files.join() === PICTURES.map((p, i) => `${String(i + 1).padStart(2, "0")}-${p.state}.png`).join(), files);
+  // The head of a PNG: width, height, bits, kind of colour. Kind 2 is red, green and blue; App Store Connect refuses transparency.
+  for (const file of files) { const png = readFileSync(`${folder}/${file}`); ok(`${size}/${file}: ${width} × ${height}, not transparent`, png.readUInt32BE(16) === width && png.readUInt32BE(20) === height && png[24] === 8 && png[25] === 2, [png.readUInt32BE(16), png.readUInt32BE(20), png[25]]); }
+}
 
 /* ---------- the licences of what others made ---------- */
 

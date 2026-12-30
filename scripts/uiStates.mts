@@ -268,6 +268,7 @@ export const STATES: State[] = [
   { name: "academy-locked", path: "/academy/", ...player, go: async (p) => { if (await p.getByRole("button", { name: "World after this one" }).isVisible()) await button(p, "World after this one"); await p.locator("button.stop").first().click(); } },
   { name: "academy-chest", path: "/academy/", seed: { lessonProgress: done(tier0.slice(0, 4)) }, go: (p) => button(p, /^Chest/) },
   { name: "academy-trial", path: "/academy/", seed: { lessonProgress: done(tier0) } },
+  { name: "academy-town", path: "/academy/", seed: { ...PLAYER, bossResults: [], lessonProgress: done(tier0), reviewState: tier0.map((id, i) => skill(id, [4, 3, 4, 2, 4, 3, 4, 3][i], 9 + i)) }, local: LOCAL },
   lessonAt("how-pieces-move", 0),
   lessonAt("coordinates", 1),
   lessonAt("captures", 3, "demo-over", (p) => p.locator(".hush").first().waitFor({ state: "detached" })),
