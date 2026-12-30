@@ -7,7 +7,7 @@
  *   npm run build:static && npm run check:journey [-- <part of a journey's name>]
  */
 import { readFileSync } from "node:fs";
-import type { BrowserContextOptions, Page } from "playwright";
+import type { BrowserContextOptions, Locator, Page } from "playwright";
 import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
 import { MACHINES } from "@/content/capsules";
 import { WORLDS } from "@/content/academy/worlds";
@@ -456,27 +456,26 @@ async function shows(page: Page, calm: boolean) {
 
 /** Goes every way of the review notes once. What a note names has to be there, and what is looked for has to stand in the note. */
 async function reviewNotes(page: Page) {
-  const notes = readFileSync("docs/store/LISTING.md", "utf8").split("## Review notes")[1].match(/^\d\. .+$/gm)!;
+  const notes = readFileSync("docs/store/LISTING.md", "utf8").split("## Review notes")[1].split("\n## ")[0].match(/^\d\. .+$/gm)!;
   const tab = (name: string) => page.locator(".tabbar").getByRole("link", { name }).click();
-  const there = async (...found: Promise<number>[]) => (await Promise.all(found)).every(Boolean);
+  const there = async (...all: Locator[]) => { for (const one of all) await one.first().waitFor(); return true; };
   const lessons = lessonsForTier(0);
   const WAYS: [names: string[], go: () => Promise<boolean>][] = [
     [["Welcome", "Skip"], async () => { await button(page, "Skip"); await page.locator(".tabbar").waitFor(); return true; }],
     [["Academy", "Vera's trial", "ten tasks", "eight right"], async () => {
       await tab("Academy");
-      await page.getByRole("link", { name: lessons[0].title }).first().waitFor();
-      return TRIAL.tasks === 10 && TRIAL.pass === 8 && there(...lessons.map((l) => page.getByRole("link", { name: l.title }).count()), page.getByRole("link", { name: /^Vera's trial/ }).count());
+      return TRIAL.tasks === 10 && TRIAL.pass === 8 && there(...lessons.map((l) => page.getByRole("link", { name: l.title })), page.getByRole("link", { name: /^Vera's trial/ }));
     }],
     [["Openings", "Academy"], async () => {
       await page.getByRole("link", { name: "Openings" }).click();
-      return there(...OPENINGS.map((o) => page.getByRole("link", { name: o.name }).first().waitFor().then(() => 1)));
+      return there(...OPENINGS.map((o) => page.getByRole("link", { name: o.name })));
     }],
     [["Puzzles", "Climb", "set of ten", "single move", "puzzle of the day"], async () => {
       await tab("Puzzles");
-      const daily = await page.getByRole("link", { name: /^Puzzle of the day/ }).count();
+      await there(page.getByRole("link", { name: /^Puzzle of the day/ }));
       await page.getByRole("link", { name: /^Climb/ }).first().click();
       await page.getByRole("img", { name: "Puzzle 1 of 10" }).waitFor();
-      return daily === 1 && climbSet(book.puzzles, DEFAULT_PUZZLE_RATING, {}).slice(0, 3).every((p) => p.line.length === 1);
+      return climbSet(book.puzzles, DEFAULT_PUZZLE_RATING, {}).slice(0, 3).every((p) => p.line.length === 1);
     }],
     [["Play", "Hint", "Resign", "Look through the game"], async () => {
       await button(page, "Leave the puzzles").catch(() => page.getByRole("link", { name: "Leave the puzzles" }).click());
@@ -494,31 +493,32 @@ async function reviewNotes(page: Page) {
     [["Shop", "coins at the top", "pieces, boards, colours, titles", "hints and skips"], async () => {
       await page.goto(server.url);
       await button(page, "Open shop");
-      return there(...["Boards", "Pieces", "Heroes", "Titles", "Items"].map((name) => page.getByRole("radio", { name }).count()));
+      return there(...["Boards", "Pieces", "Heroes", "Titles", "Items"].map((name) => page.getByRole("radio", { name })));
     }],
     [["Capsule machine", "Home", "first lesson", "first token"], async () => {
       await page.goto(server.url);
-      await page.locator(".tabbar").waitFor();
+      await page.getByRole("link", { name: /^(Start|Continue)/ }).waitFor();
       const before = await page.getByRole("link", { name: /^Capsule machine/ }).count();
       await page.goto(`${server.url}/academy/${lessons[0].id}/`);
       await playLesson(page, lessons[0].id);
       await page.getByRole("heading", { name: "Camp built" }).waitFor();
+      for (let i = 0; i < 100 && !(await saved(page)).tables.lessonProgress.length; i++) await page.waitForTimeout(40); // no finger leaves as fast as a check
       await page.goto(server.url);
       await page.getByRole("link", { name: "Capsule machine, 1 token" }).click();
-      await page.getByRole("button", { name: "Use a token" }).waitFor();
-      return !before && there(page.getByRole("list", { name: "Capsules left" }).count());
+      return !before && there(page.getByRole("button", { name: "Use a token" }), page.getByRole("list", { name: "Capsules left" }));
     }],
     [["Settings", "Home", "sounds", "vibration", "letters", "export and import", "privacy policy", "reset"], async () => {
       await page.goto(server.url);
       await button(page, "Settings");
       const at = page.getByRole("dialog", { name: "Settings" });
-      return there(...["Sounds", "Vibration"].map((name) => at.getByRole("switch", { name }).count()), at.getByRole("radiogroup", { name: "Letters" }).count(), ...["Export", "Import", /^Reset/].map((name) => at.getByRole("button", { name }).count()), at.getByRole("link", { name: "Privacy" }).count());
+      return there(...["Sounds", "Vibration"].map((name) => at.getByRole("switch", { name })), at.getByRole("radiogroup", { name: "Letters" }), ...["Export", "Import", /^Reset/].map((name) => at.getByRole("button", { name })), at.getByRole("link", { name: "Privacy" }));
     }],
   ];
   check("review notes: as many ways as are walked here", notes.length === WAYS.length, notes);
   for (const [i, [names, go]] of WAYS.entries()) {
     const missing = names.filter((n) => !notes[i]?.toLowerCase().includes(n.toLowerCase()));
-    check(`review notes, way ${i + 1}: ${names[0]}`, (await go().catch((e) => String(e).split("\n")[0])) === true && !missing.length, [missing, notes[i]]);
+    const went = await go().catch((e) => String(e).slice(0, 400));
+    check(`review notes, way ${i + 1}: ${names[0]}`, went === true && !missing.length, [went, missing, notes[i]]);
   }
 }
 
