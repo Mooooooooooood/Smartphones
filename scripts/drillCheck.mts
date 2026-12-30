@@ -240,16 +240,17 @@ ok("every lesson has its game", same(SKILLS, ALL_LESSONS.map((l) => l.id)), SKIL
 let seed = Number(process.argv[2] ?? 1);
 const random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const kit: Kit = { random, book: await loadPuzzles(), rating: 400 };
-let slowest = 0;
+const made: { ms: number; again: () => void }[] = [];
 for (const skill of SKILLS) {
   const wrong: string[] = [];
   const EACH = /how-pieces|king-activity/.test(skill) ? 30 : 100; // stars take long to count again
   const fault = (t: Task, what: string) => { if (wrong.length < 4) wrong.push(`${what}: ${t.ask} ${t.fen} ${JSON.stringify(t).slice(0, 300)}`); };
   const boards = new Set<string>();
   for (let i = 0; i < EACH; i++) {
+    const [from, how] = [seed, { ...kit, rating: 400 + (i % 5) * 300, short: i % 3 === 2 }];
     const began = performance.now();
-    const t = drill(skill, { ...kit, rating: 400 + (i % 5) * 300, short: i % 3 === 2 });
-    slowest = Math.max(slowest, performance.now() - began);
+    const t = drill(skill, how);
+    made.push({ ms: performance.now() - began, again: () => { seed = from; drill(skill, how); } });
     boards.add(t.fen + t.ask + (t.show ?? "") + (t.kind === "trail" ? t.stars : ""));
     const men = menIn(t.fen);
     if (!THEMES.includes(skill) && !AGAIN[skill](t, men)) fault(t, "solved differently");
@@ -291,7 +292,10 @@ for (const skill of SKILLS) {
   ok(`${skill}: ${EACH} tasks, solved again`, !wrong.length, wrong);
   ok(`${skill}: hardly ever the same one twice`, boards.size >= EACH * (skill.startsWith("t2-") ? 0.35 : 0.5), boards.size);
 }
-ok("a new task is there at once", slowest < 250, `${Math.round(slowest)} ms`);
+// The slowest ones once more: the best of five times is the task's own, not what else the machine was doing.
+const time = (f: () => void) => { const began = performance.now(); f(); return performance.now() - began; };
+const slowest = Math.max(...made.sort((a, b) => b.ms - a.ms).slice(0, 20).map((m) => Math.min(...[1, 2, 3, 4, 5].map(() => time(m.again)))));
+ok("a new task is there at once", slowest < 100, `${Math.round(slowest)} ms`);
 console.log(`  ${SKILLS.length} skills, the slowest task made in ${Math.round(slowest)} ms`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
