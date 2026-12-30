@@ -168,7 +168,12 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
 
   const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
-  const runs = texts.filter(({ r }) => !(scrolled && r.top < clock)).map(({ el, r: { left, top, right, bottom } }) => {
+  // What lies under a bar that stays in place is read in the next part of the page.
+  const covered = ({ el, r }: (typeof texts)[number]) => [[r.left + 2, r.top + 2], [(r.left + r.right) / 2, (r.top + r.bottom) / 2], [r.right - 2, r.bottom - 2]].some(([x, y]) => {
+    const over = document.elementFromPoint(x, y);
+    return Boolean(over && !el.contains(over) && !over.contains(el) && passing(el, over));
+  });
+  const runs = texts.filter((t) => !(scrolled && t.r.top < clock) && !covered(t)).map(({ el, r: { left, top, right, bottom } }) => {
     // Letters stand in a box that is a little higher than their line: what lies above the line is not behind them.
     const own = el.getBoundingClientRect();
     [top, bottom] = [Math.max(top, own.top), Math.min(bottom, own.bottom)];
@@ -323,7 +328,7 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
       found.problems.push(...next);
       const board = await onStage(page);
       if (board) await resize(page, view.width, view.height); // the landscape above a board grows with the window
-      results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board || !whole }) : undefined });
+      results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board || (!whole && !(await page.locator(".tabbar").isVisible())) }) : undefined });
     }
   } catch (e) {
     loading.push({ kind: "could not reach", what: (e as Error).message.split("\n")[0].slice(0, 140), detail: "" });
