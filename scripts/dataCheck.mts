@@ -78,7 +78,8 @@ async function player(name: string, run: (page: Page, context: BrowserContext) =
   const page = await context.newPage();
   page.on("dialog", (d) => void d.accept());
   try {
-    if (rows) { await page.goto("/"); await seed(page, rows); }
+    // The level comes from the rows, not from playing, so the window that celebrates it would lie over the page at some moment.
+    if (rows) { await page.goto("/"); await seed(page, rows); await page.evaluate(() => localStorage.setItem("rang-seen-level", "99")); }
     await run(page, context);
   } catch (e) {
     check(`${name}: steps ran`, false, [...String(e).split("\n").slice(0, 3), "On the screen:", await page.locator("body").innerText().catch(() => "nothing")]);
