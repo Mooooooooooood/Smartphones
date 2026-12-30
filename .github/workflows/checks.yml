@@ -30,11 +30,19 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq stockfish && npm run check:answers
 
   browser:
-    name: Screens, saved progress, offline, touches and timings in a real browser
+    name: ${{ matrix.part }} in a real browser
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: "Every screen", checks: "check:ui" }
+          - { part: "Every screen with large letters", checks: "check:text" }
+          - { part: "Every screen with plain letters", checks: "check:plain" }
+          - { part: "Saved progress, offline, touches, sounds, VoiceOver's names and timings", checks: "check:moments check:data check:journey check:offline check:board check:voice check:perf" }
     runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium for 26.04, which ubuntu-latest now is
     timeout-minutes: 20
     concurrency:
-      group: browser-${{ github.ref }}
+      group: ${{ matrix.part }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
@@ -45,22 +53,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:static && npm run build # the export for the app, then the website that Vercel serves
-        id: build
-      - run: npm run check:ui
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:text
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:moments
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:data
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:journey
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:offline
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:board
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:voice
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: npm run check:perf
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - name: ${{ matrix.checks }}
+        run: |
+          for check in ${{ matrix.checks }}; do npm run $check || failed="$failed $check"; done
+          if [ "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi
