@@ -88,7 +88,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     range.selectNodeContents(node);
     const r = range.getBoundingClientRect();
     const box = shown(el, r);
-    if (r.width < 1 || box.empty) continue;
+    if (r.width < 1 || box.empty || (box.right - box.left < 1.5 && box.bottom - box.top < 1.5)) continue; // one pixel is what a word gets that only VoiceOver reads
     const decorative = el.closest('[aria-hidden="true"]') && !/[\p{L}\p{N}]/u.test(node.data);
     if (decorative) continue;
     texts.push({ el, r, text: node.data.trim() });
@@ -128,7 +128,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
     .filter((el) => seen(el) && !el.matches(":disabled,[aria-disabled=true],.skip-link,[type=file]") && !el.closest("[data-square]") && !el.querySelector("[data-square]"))
     .filter((el) => !shown(el.parentElement!, el.getBoundingClientRect()).empty)
-    .filter((el) => { const r = el.getBoundingClientRect(); return r.height > 160 || (r.top >= (scrolled ? clock : 0) - 0.5 && r.bottom <= innerHeight + 0.5); }); // the rest is looked at when all of it is on screen
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.height > 160 || (r.top >= (scrolled ? clock + 4 : 0) - 0.5 && r.bottom <= innerHeight - (end ? 0 : 4) + 0.5); }); // the rest is looked at when all of it is on screen, with the frame of up to 4 points that lies around the box
   for (const el of controls) {
     const r = el.getBoundingClientRect();
     let [w, h] = [r.width, r.height];
@@ -274,18 +274,19 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
   for (let y = 0, height = await scroll(0); ; y += tall - 160) {
     if (y) await scroll(y);
     const end = y + tall >= height;
-    const { runs, ...part } = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP, end });
-    const pale = async () => {
+    const look = () => page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP, end });
+    const { runs, ...part } = await look();
+    const pale = async (now: typeof runs) => {
       const style = await page.addStyleTag({ content: HIDE_TEXT });
       const png = (await page.screenshot()).toString("base64");
       await style.evaluate((el) => (el as Element).remove());
-      return page.evaluate(contrast, { png, runs });
+      return page.evaluate(contrast, { png, runs: now });
     };
-    // On a busy machine the picture can still show the window in its last size. What is really too pale is so the second time, too.
-    let faint = await pale();
+    // On a busy machine the picture can still show the window in its last size, or a review ends in between and the page is another one. What is really too pale is so the second time, too, measured from the start.
+    let faint = await pale(runs);
     if (faint.length) {
       await page.waitForTimeout(500);
-      faint = await pale();
+      faint = await pale((await look()).runs);
     }
     problems.push(...[...part.problems, ...faint].filter((p) => !problems.some((q) => q.kind === p.kind && q.what === p.what && q.detail === p.detail)));
     square = part.square;
