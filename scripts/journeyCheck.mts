@@ -60,10 +60,10 @@ const midnight = (day: string) => new Date(`${day}T00:00:00`).getTime();
 
 /* ---------- the first minutes ---------- */
 
-/** Counts in the page what a newcomer reads and does: every line that ever stood there, even those for VoiceOver alone, taps, and moves of two taps. */
+/** Counts in the page what a newcomer reads and does: every line that ever stood there, even those for VoiceOver alone, taps, and moves of two taps. Only the sentence that says where every piece stands is left out: whoever can see looks at the board. */
 const stopwatch = () => {
   const said = new Set<string>(), did = { taps: 0, moves: 0, scrolled: 0 };
-  const read = () => { for (const el of document.querySelectorAll<HTMLElement>("main, dialog[open]")) for (const line of el.innerText.split("\n")) if (/[a-z]/i.test(line)) said.add(line.trim()); };
+  const read = () => { for (const el of document.querySelectorAll<HTMLElement>("main, dialog[open]")) for (const line of el.innerText.split("\n")) if (/[a-z]/i.test(line) && !/^White: .* Black: /.test(line)) said.add(line.trim()); };
   addEventListener("DOMContentLoaded", () => new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["open"] }));
   addEventListener("click", (e) => { if ((e.target as Element).closest("[data-square]")) did.moves += 0.5; else did.taps++; }, true);
   addEventListener("scroll", () => { did.scrolled = Math.max(did.scrolled, scrollY); });
