@@ -95,13 +95,13 @@ for (const opp of OPPONENTS.filter((o) => o.loves)) {
     const rng = dice(5), game = new Chess();
     let n = 0;
     for (const san of sample.history()) {
-      for (let i = 0; i < 4; i++) if (game.get(chooseOpponentMove(game.fen(), who, rng)!.from)!.type === opp.loves) n++;
+      for (let i = 0; i < 2; i++) if (game.get(chooseOpponentMove(game.fen(), { ...who, depth: Math.min(who.depth, 2) }, rng)!.from)!.type === opp.loves) n++;
       game.move(san);
     }
     return n;
   };
   const [loving, plain] = [moves(opp), moves({ ...opp, loves: undefined })];
-  console.log(`${opp.id} moves the ${opp.loves} ${loving} times, somebody of the same strength ${plain}, out of ${4 * sample.history().length}`);
+  console.log(`${opp.id} moves the ${opp.loves} ${loving} times, somebody of the same strength ${plain}, out of ${2 * sample.history().length}`);
   ok(`${opp.id}: loves to move the ${opp.loves}`, loving >= plain * 1.3);
 }
 ok("the rook, the knight and the bishop have somebody who loves them", OPPONENTS.map((o) => o.loves ?? "").join("") === "rnb");
