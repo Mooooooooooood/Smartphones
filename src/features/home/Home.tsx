@@ -45,7 +45,7 @@ export default function Home() {
     : xp === 0 ? "Learn chess, one small quest at a time."
     : ready ? "All three done. Your chest is ready."
     : today.bonusClaimed ? "All done for today. Well played."
-    : `${run > 1 ? `${run} days in a row. ` : ""}${LEFT[3 - done]}`;
+    : `${run > 1 ? `A run of ${run} days. ` : ""}${LEFT[3 - done]}`;
 
   const usual = xp > 0 && !opened && !ready; // the flame and the box below say the same
 

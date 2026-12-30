@@ -25,7 +25,7 @@ import { Week } from "@/features/home/Moments";
 
 export default function ProfileScreen() {
   const state = useProfileStore();
-  const { xp, completed, bossCleared, puzzleRating, solvedPuzzleIds, matches, claimedRewards, claimReward, hydrated } = state;
+  const { xp, completed, bossCleared, puzzleRating, playRating, solvedPuzzleIds, matches, claimedRewards, claimReward, hydrated } = state;
   const [run, best, played, tokens] = [runOf(state), bestRun(state), daysPlayed(state), tokensLeft(state)];
   const { form, color } = useHero();
   const name = usePlayerName();
@@ -77,14 +77,15 @@ export default function ProfileScreen() {
           <p className="mt-2 text-soft">{level.span - level.intoLevel} XP to level {level.level + 1}</p>
           <LinkButton tone="gold" href={step.href} className="mt-3 w-[calc(100%-2*var(--px))]">{step.cta}</LinkButton>
         </section>
-        <ul className="evenly text-center">
+        <ul className="grid grid-cols-2 text-center">
           <Tile icon="trophy" value={`${wins}`} what={wins === 1 ? "win" : "wins"} />
-          <Tile icon="puzzle" value={`${puzzleRating}`} what="strength" />
           <Tile icon="book" value={`${lessons.done}/${lessons.total}`} what="lessons" />
+          <Tile icon="puzzle" value={`${puzzleRating}`} what="puzzle strength" />
+          <Tile icon="swords" value={`${playRating}`} what="match strength" />
         </ul>
         <Row href="/capsules" picture={<Icon name="capsule" size={24} />} title="Capsule machine">{PRIZES.filter((p) => state.owned[p.id]).length} of {PRIZES.length} found{tokens ? `, ${tokens} ${tokens === 1 ? "token" : "tokens"} to use` : ""}</Row>
         <section className="box p-3">
-          <h2 className="mb-2 text-m">{run > 1 ? `${run} days in a row` : "Your week"}</h2>
+          <h2 className="mb-2 text-m">{run > 1 ? `A run of ${run} days` : "Your week"}</h2>
           <Week />
           <p className="mt-2 text-soft">A lesson, a puzzle or a match lights the flame. Up to {DAYS_OFF} days off in a row cost nothing.</p>
         </section>

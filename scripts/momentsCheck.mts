@@ -1,5 +1,5 @@
 /**
- * The five moments that should feel special: a capture, a check, checkmate, a new level and another day in a row.
+ * The five moments that should feel special: a capture, a check, checkmate, a new level and another day of a run.
  * Each has to move, sound and buzz in a way of its own. With Reduce Motion nothing moves, and all the rest stays.
  * In the iPhone app the phone's own motor gets the same rhythm. Whether it feels right only a real phone can tell.
  * And the music: an iPhone ignores the loudness of an audio element, so what is heard is measured before the loudspeaker.
@@ -94,13 +94,13 @@ async function moments(motion: "no-preference" | "reduce", app = false) {
     check: await onBoard("e2e4", "f7f6", "d1h5"),
     checkmate: await onBoard("f2f3", "e7e5", "g2g4", "d8h4"),
     "a new level": await atHome(/^Level/, { "rang-seen-level": "1", "rang-seen-streak": DAY }),
-    "a day in a row": await atHome(/in a row/, { "rang-seen-level": "99", "rang-seen-streak": "" }),
+    "a day of a run": await atHome(/^A run of/, { "rang-seen-level": "99", "rang-seen-streak": "" }),
   };
 }
 
 const [full, calm, app] = await Promise.all([moments("no-preference"), moments("reduce"), moments("reduce", true)]);
 const names = Object.keys(full) as (keyof typeof full)[];
-const SAID = { capture: /takes a pawn/, check: /Check\.$/, checkmate: /Checkmate\.$/, "a new level": /Level \d+/, "a day in a row": /5 days in a row/ };
+const SAID = { capture: /takes a pawn/, check: /Check\.$/, checkmate: /Checkmate\.$/, "a new level": /Level \d+/, "a day of a run": /A run of 5 days/ };
 for (const name of names) {
   const others = names.filter((n) => n !== name);
   const own = full[name].moves.filter((m) => !others.some((n) => full[n].moves.includes(m)));

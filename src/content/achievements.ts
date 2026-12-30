@@ -62,7 +62,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: "weekly-warrior",
     name: "Weekly Warrior",
     icon: "flame",
-    description: "Learn, solve or play on 7 days in a row.",
+    description: "Reach a run of 7 days. Learn, solve or play to keep it going.",
     progress: (s) => ({ current: Math.min(s.bestRun, 7), target: 7 }),
   },
   {

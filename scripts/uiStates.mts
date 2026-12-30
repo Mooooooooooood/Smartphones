@@ -258,7 +258,7 @@ export const STATES: State[] = [
   { name: "new-hero", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true }) }, go: (p) => p.getByRole("dialog", { name: "A new hero" }).waitFor() },
   { name: "level-up", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-level": "1" }, go: (p) => p.getByRole("dialog", { name: /^Level/ }).waitFor() },
   { name: "gift", path: "/", seed: { ...PLAYER, rewardClaims: ["days-3", "days-7"].map(claim) }, local: LOCAL, go: (p) => p.getByRole("dialog", { name: "A gift for 20 days" }).waitFor() },
-  { name: "streak", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-streak": "" }, go: (p) => p.getByRole("dialog", { name: /in a row/ }).waitFor() },
+  { name: "streak", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-streak": "" }, go: (p) => p.getByRole("dialog", { name: /^A run of/ }).waitFor() },
   { name: "settings", path: "/", ...player, go: (p) => button(p, "Settings"), way: "switches to set, and a cross" },
   { name: "settings-erase", path: "/", ...player, way: "keep or erase", go: async (p) => { await button(p, "Settings"); await button(p, /^Reset/); } },
   ...(["Boards", "Pieces", "Heroes", "Titles", "Items"]).map((part): State => ({ name: `shop-${part.toLowerCase()}`, path: "/", ...player, go: async (p) => { await button(p, "Open shop"); await p.getByRole("radio", { name: part }).click(); await p.getByRole("dialog").getByRole("listitem").nth(1).getByRole("button").click(); } })),

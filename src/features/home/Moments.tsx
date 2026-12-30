@@ -5,7 +5,7 @@ import atlas from "@/art/atlas.json";
 import { useProfileStore, selectLevel, puzzlesSolvedCount, academyStateFrom, daysPlayed } from "@/state/profileStore";
 import { pieceViews, pieceTitle } from "@/content/pieceUnlocks";
 import { rankForLevel } from "@/domain/progression/rank";
-import { GIFTS, lastDays } from "@/domain/progression/days";
+import { DAYS_OFF, GIFTS, lastDays } from "@/domain/progression/days";
 import { todayKey } from "@/domain/progression/leveling";
 import { useIdentity, getSeenPieces, markPiecesSeen, getSeenLevel, setSeenLevel, getSeenStreak, setSeenStreak, isCelebSeeded, markCelebSeeded, setPlayerPiece } from "@/lib/playerIdentity";
 import { burst } from "@/lib/choices";
@@ -43,7 +43,7 @@ function Moment({ label, sound, onClose, children }: { label: string; sound: () 
 }
 
 /**
- * What the player has just reached, one thing at a time: a new hero, a new level, a gift for days played, another day in a row.
+ * What the player has just reached, one thing at a time: a new hero, a new level, a gift for days played, another day of a run.
  * What was reached before the first visit counts as seen.
  */
 export default function Moments() {
@@ -111,14 +111,15 @@ export default function Moments() {
 
   if (streak > 1 && lastActiveDate === todayKey() && getSeenStreak() !== lastActiveDate)
     return (
-      <Moment label={`${streak} days in a row`} sound={fx.streak} onClose={() => setSeenStreak(lastActiveDate)}>
+      <Moment label={`A run of ${streak} days`} sound={fx.streak} onClose={() => setSeenStreak(lastActiveDate)}>
         <div className="relative mx-auto w-fit [--px:5px]">
           <span className="kindle block"><Icon name="flame" size={24} /></span>
           <span className="embers" aria-hidden>{[-7, 5, -2, 8, -5, 3, -9, 6].map((dx, i) => <i key={dx} style={{ "--dx": dx, "--i": i } as CSSProperties} />)}</span>
         </div>
-        <h2 className="mt-2 text-l">{streak} days in a row</h2>
+        <h2 className="mt-2 text-l">A run of {streak} days</h2>
         <div className="mt-3"><Week /></div>
         <Button tone="gold" className="mt-4 w-[calc(100%-2*var(--px))]" onClick={() => setSeenStreak(lastActiveDate)}>Keep it burning</Button>
+        <p className="mt-2 text-soft">Up to {DAYS_OFF} days off in a row cost nothing.</p>
       </Moment>
     );
   return null;

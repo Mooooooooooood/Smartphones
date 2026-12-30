@@ -53,7 +53,7 @@ export default function Place({ lesson, news, onPlay, onAgain }: { lesson: Lesso
     >
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{grown ? `${STAGES[stage]} built` : again ? "Not in a row yet" : news ? "You still know it" : STAGES[stage]}</h2>
-        <p className="mt-1 text-soft">{again ? "Six tasks are plenty. Take a break, or try once more." : outlook(stage, card)}</p>
+        <p className="mt-1 text-soft">{again ? "Six tasks are plenty. Take a break, or try once more." : first ? "Next, find a move all by yourself. The small game that makes this camp a hut can wait." : outlook(stage, card)}</p>
         {news?.what === "camp" ? <p className="mt-3 flex flex-wrap justify-center gap-x-6 text-m"><span>+{lesson.xpReward} XP</span><Count icon="coin" size={16} what="+10 coins">+10</Count><Token /></p>
           : news?.token ? <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3">It still held after a week.<Token /></p> : null}
       </section>

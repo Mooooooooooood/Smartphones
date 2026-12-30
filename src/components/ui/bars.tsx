@@ -39,7 +39,7 @@ export function TopBar() {
             <Meter value={level.progress} />
           </span>
         </Link>
-        {run ? <Count icon="flame" size={16} what={run === 1 ? "1 day in a row" : `${run} days in a row`} className="text-s">{run}</Count> : null}
+        {run ? <Count icon="flame" size={16} what={`A run of ${run} ${run === 1 ? "day" : "days"}`} className="text-s">{run}</Count> : null}
         <button type="button" className="icon-btn !flex items-center text-s" onClick={() => { fx.tap(); setOpen("shop"); }}><Icon name="coin" />{coins.toLocaleString("en")}<span className="sr-only"> coins. Open shop</span></button>
         <button type="button" aria-label="Settings" className="icon-btn -mr-2" onClick={() => { fx.tap(); setOpen("settings"); }}><Sign name="gear" /></button>
       </header>

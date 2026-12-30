@@ -39,7 +39,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Reasons | Every wrong move is answered with one sentence, and with the opponent's reply on the board when it loses something |
 | Play | 6 rivals on a built-in chess engine, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
 | Openings | 6 repertoires with 11 lines, played along the lights, then from memory, then again days later |
-| Progress | XP, levels, days in a row, coins, shop, achievements, hero pieces, backup export and import |
+| Progress | XP, levels, runs of days, coins, shop, achievements, hero pieces, backup export and import |
 | Capsule machine | 70 prizes in seven machines of ten: friends, boards, chess sets, hero colours and things that fill seven landscapes. Only learning and first wins bring tokens for it. The odds stand on the machine, and nothing comes twice |
 
 ### Known issues
@@ -114,7 +114,7 @@ scripts/           test suites; art/ paints every picture of the game
 ## Progression rules
 - **XP curve:** cumulative XP to reach level N = `50·N·(N−1)` → 0 / 100 / 300 / 600 / 1000 …
 - **XP is awarded once** per lesson, puzzle and trial (guarded in the store and persisted). Matches award XP every time.
-- **Days in a row:** +1 on each day with a lesson, a solved puzzle or a match. Up to two days off in a row cost nothing, after more the run starts again. Days played in all and the longest run never go away, and 3, 7, 14, 30, 50, 75, 100 and 150 days played bring gifts of 30 to 350 coins.
+- **A run of days:** +1 on each day with a lesson, a solved puzzle or a match. Up to two days off in a row cost nothing, after more the run starts again. Days played in all and the longest run never go away, and 3, 7, 14, 30, 50, 75, 100 and 150 days played bring gifts of 30 to 350 coins.
 - **Buildings:** a finished lesson is a camp, its small game won makes it a hut, reviews after 1 and 3 days a house, after 7 and 21 more days a tower. A miss brings the review back tomorrow, but no building ever falls.
 - **Puzzle rating:** only the first try at a puzzle counts, and nobody climbs with a hint. A match with help doesn't raise the strength either.
 - **Unlocking:** a world's lessons can be taken in any order, and its trial is open from the start. Passing the trial (8 of 10) opens the next world. Lessons left out stay open.

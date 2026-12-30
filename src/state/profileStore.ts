@@ -88,7 +88,7 @@ export interface RecordMatchArgs {
 
 interface ProfileState {
   xp: number;
-  /** Days in a row as of `lastActiveDate`. What it is worth today says `runOf`. */
+  /** The run of days as of `lastActiveDate`. What it is worth today says `runOf`. */
   streak: number;
   lastActiveDate: string | null;
   /** Every day that something was played. */
@@ -532,7 +532,7 @@ export function selectLevel(xp: number): LevelInfo {
 }
 
 type Days = Pick<ProfileState, "streak" | "lastActiveDate" | "days">;
-/** Days in a row as it stands today. */
+/** The run of days as it stands today. */
 export const runOf = (s: Days) => runNow(s.lastActiveDate, s.streak);
 /** The oldest saves know the run, but not the days it was made of. */
 export const daysPlayed = (s: Days) => Math.max(s.days.length, s.streak);
