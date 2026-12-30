@@ -45,4 +45,3 @@ next-env.d.ts
 
 # what `npm run check:iphone` leaves behind
 /iphone-output/
-/iphone-offline/

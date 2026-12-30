@@ -35,7 +35,7 @@ target "Tests" if you want to run the tests there.
 
 ```bash
 npm run check:iphone              # four devices in the Simulator: smallest and largest iPhone, folding one, iPad
-npm run check:iphone -- offline   # the first two again, with every web address out of reach
+npm run check:iphone -- offline   # the first two, and a second time with every web address out of reach (asks for the Mac's password)
 ```
 
 GitHub runs both on every pull request (`.github/workflows/checks.yml`, job `iphone`) and keeps the pictures

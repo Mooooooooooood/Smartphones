@@ -6,15 +6,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   gate:
     name: Types, lint, builds, security audit and all suites
     runs-on: ubuntu-24.04 # brings Stockfish 16, with which the puzzles were chosen: every version draws the line a little differently
-    timeout-minutes: 15
+    timeout-minutes: 20
+    concurrency:
+      group: gate-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
@@ -33,7 +32,10 @@ jobs:
   browser:
     name: Screens, saved progress, offline, touches and timings in a real browser
     runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium for 26.04, which ubuntu-latest now is
-    timeout-minutes: 15
+    timeout-minutes: 20
+    concurrency:
+      group: browser-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
@@ -62,9 +64,12 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
 
   iphone:
-    name: The app on four devices in Apple's Simulator, then without a network
+    name: The app on four devices in Apple's Simulator, and without a network
     runs-on: xcode-27 # GitHub lends one of these at a time and drops whoever waits 15 minutes, so every device takes its turn on the same Mac
-    timeout-minutes: 90
+    timeout-minutes: 140 # each device has a limit of its own, because a job that runs out of time loses its log and all pictures
+    concurrency:
+      group: iphone-${{ github.ref }}
+      cancel-in-progress: false # an hour's work: a newer version waits until it is done
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
@@ -73,22 +78,52 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run cap:sync -- ios
-      - run: npm run check:iphone
+        id: ready
+      - name: Smallest iPhone
+        run: npm run check:iphone -- smallest offline
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 50
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         with:
-          name: With a network
+          name: Smallest iPhone
           path: |
             iphone-output
-            !iphone-output/*.xcresult
+            !iphone-output/**/*.xcresult
           retention-days: 30
-      - run: npm run check:iphone -- offline
-        if: ${{ !cancelled() }}
+      - name: Largest iPhone
+        run: npm run check:iphone -- largest offline
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 35
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         with:
-          name: Without a network
+          name: Largest iPhone
           path: |
-            iphone-offline
-            !iphone-offline/*.xcresult
+            iphone-output
+            !iphone-output/**/*.xcresult
+          retention-days: 30
+      - name: Folding iPhone
+        run: npm run check:iphone -- folding
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        with:
+          name: Folding iPhone
+          path: |
+            iphone-output
+            !iphone-output/**/*.xcresult
+          retention-days: 30
+      - name: Large iPad
+        run: npm run check:iphone -- iPad
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        with:
+          name: Large iPad
+          path: |
+            iphone-output
+            !iphone-output/**/*.xcresult
           retention-days: 30

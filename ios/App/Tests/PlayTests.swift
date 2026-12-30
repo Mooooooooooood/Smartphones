@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Plays the app on Apple's Simulator. `npm run check:iphone` runs it.
@@ -5,65 +6,37 @@ final class PlayTests: XCTestCase {
     private let app = XCUIApplication()
     private var page: XCUIElement { app.webViews.firstMatch }
 
-    override func setUp() { continueAfterFailure = false }
-
-    /// A puzzle and a match without a network, and the app still knows the player when it is opened again.
-    func testOffline() {
-        let answer = expectation(description: "an answer from the internet, so this would prove nothing")
-        answer.isInverted = true
-        URLSession.shared.dataTask(with: URL(string: "https://www.apple.com")!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
-        wait(for: [answer], timeout: 5)
-
-        open()
-        press("Puzzles", .link)
-        press("Climb", .link, begins: true)
-        tap("c1")
-        tap("c4")
-        wait("Solved")
-        picture("offline-puzzle")
-        press("Leave the puzzles", .link)
-
-        press("Play", .link)
-        press("Play Pip", .button)
-        for (from, to) in [("e2", "e4"), ("g1", "f3")] {
-            wait("Your move")
-            tap(from)
-            tap(to)
-        }
-        wait("Your move")
-        giveUp()
-        app.terminate()
-        app.launch()
-        press("Profile", .link)
-        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 15), "the match is gone after a restart")
-        picture("offline")
+    override func setUp() {
+        continueAfterFailure = false
+        print("Reduce Motion is \(UIAccessibility.isReduceMotionEnabled ? "on" : "off")")
     }
 
-    /// Like a newcomer, with a picture at every station.
+    /// Like a newcomer: the first lesson, the first puzzle, the first match and its review, with a picture at every station.
     func testFirstVisit() {
         open()
         picture("home")
-
-        press("Academy", .link)
+        press("Start", .link, begins: true)
+        picture("lesson")
+        lessonOne()
+        picture("camp")
+        press("Map", .link)
         picture("academy")
+
         press("Puzzles", .link)
         picture("puzzles")
+        firstPuzzle()
+        picture("puzzle")
+        press("Leave the puzzles", .link)
         press("Profile", .link)
         picture("profile")
         press("Settings", .button)
         picture("settings")
         press("Close", .button)
 
-        // Three moves against the first rival, then the end that every newcomer may choose.
         press("Play", .link)
         picture("play")
         press("Play Pip", .button)
-        for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] {
-            wait("Your move")
-            tap(from)
-            picture("board-\(from)")
-            tap(to)
-        }
+        for (from, to) in [("e2", "e4"), ("g1", "f3"), ("d2", "d4")] { move(from, to) }
         wait("Your move")
         picture("match")
 
@@ -75,21 +48,83 @@ final class PlayTests: XCTestCase {
         giveUp()
         picture("result")
         press("Look through the game", .link)
-        wait("First moment", seconds: 60)
+        let ready = page.buttons.matching(NSPredicate(format: "label == 'First moment' OR label == 'Done'")).firstMatch
+        XCTAssertTrue(ready.waitForExistence(timeout: 60), "the review never came to an end")
         picture("review")
     }
 
-    // MARK: - Hands and eyes
+    /// A lesson, a puzzle and a match without a network on a phone that never had one, and the app still knows all three when it is opened again.
+    func testOffline() {
+        let answer = expectation(description: "an answer from the internet, so this would prove nothing")
+        answer.isInverted = true
+        URLSession.shared.dataTask(with: URL(string: "https://www.apple.com")!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
+        wait(for: [answer], timeout: 5)
 
-    private func open() {
+        open()
+        press("Start", .link, begins: true)
+        lessonOne()
+        press("Map", .link)
+        press("Puzzles", .link)
+        firstPuzzle()
+        picture("offline-puzzle")
+        press("Leave the puzzles", .link)
+        press("Play", .link)
+        press("Play Pip", .button)
+        for (from, to) in [("e2", "e4"), ("g1", "f3")] { move(from, to) }
+        wait("Your move")
+        giveUp()
+
+        app.terminate()
         app.launch()
-        if page.buttons["Skip"].waitForExistence(timeout: 30) { press("Skip") }
+        press("Profile", .link)
+        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 20), "the match is gone after a restart")
+        picture("offline-profile")
+        press("Academy", .link)
+        let camp = page.links.matching(NSPredicate(format: "label CONTAINS 'Camp'")).firstMatch
+        XCTAssertTrue(camp.waitForExistence(timeout: 20), "the lesson is gone after a restart")
+        picture("offline-academy")
     }
 
-    private func press(_ name: String, _ kind: XCUIElement.ElementType = .any, begins: Bool = false, line: UInt = #line) {
-        let thing = page.descendants(matching: kind).matching(NSPredicate(format: begins ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
-        XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
-        thing.tap()
+    /// What VoiceOver finds on the main screens, and what Apple's own accessibility audit says about them (information, not a verdict).
+    func testAudit() {
+        open()
+        look("home")
+        for tab in ["Academy", "Puzzles", "Profile", "Play"] {
+            press(tab, .link)
+            look(tab.lowercased())
+        }
+        press("Play Pip", .button)
+        wait("Your move")
+        look("match")
+    }
+
+    // MARK: - Stretches of the way
+
+    /// From the first words to the camp. `npm run test:lessons` compares these moves with the lesson.
+    private func lessonOne() {
+        press("Continue", .button)
+        for (from, to) in [("a1", "a6"), ("c1", "f4"), ("d1", "d5"), ("e3", "e4"), ("d3", "f2"), ("e2", "e4")] {
+            tap(from)
+            tap(to)
+            press("Continue", .button)
+        }
+        wait("Camp built")
+    }
+
+    /// `npm run test:ladder` compares these taps with the first puzzle.
+    private func firstPuzzle() {
+        press("Climb", .link, begins: true)
+        tap("c1")
+        tap("c4")
+        wait("Solved")
+    }
+
+    private func move(_ from: String, _ to: String) {
+        wait("Your move")
+        tap(from)
+        tap(to)
+        let playOn = page.buttons["Play on"] // Bea holds the answer back when the move gives something away
+        if playOn.waitForExistence(timeout: 2) { playOn.tap() }
     }
 
     private func giveUp() {
@@ -100,6 +135,23 @@ final class PlayTests: XCTestCase {
         press("Continue", .button)
     }
 
+    // MARK: - Hands and eyes
+
+    /// The welcome lies over Home and hides it, but only on the first start.
+    private func open() {
+        app.launch()
+        let skip = page.buttons["Skip"], home = page.links["Home"]
+        for _ in 0..<60 where !skip.exists && !home.exists { Thread.sleep(forTimeInterval: 1) }
+        if skip.exists { skip.tap() }
+        XCTAssertTrue(home.waitForExistence(timeout: 20), "Home never came")
+    }
+
+    private func press(_ name: String, _ kind: XCUIElement.ElementType, begins: Bool = false, line: UInt = #line) {
+        let thing = page.descendants(matching: kind).matching(NSPredicate(format: begins ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
+        XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
+        thing.tap()
+    }
+
     /// A square says its name first: "e2, white pawn".
     private func tap(_ square: String, line: UInt = #line) {
         let found = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", square + ",")).firstMatch
@@ -107,24 +159,28 @@ final class PlayTests: XCTestCase {
         found.tap()
     }
 
-    private func wait(_ text: String, seconds: TimeInterval = 20, line: UInt = #line) {
+    private func wait(_ text: String, line: UInt = #line) {
         let found = page.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: seconds), "\(text) never came", line: line)
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "\(text) never came", line: line)
     }
 
-    /// What the screen shows, what VoiceOver finds on it, and what Apple's own accessibility audit says about it (information, not a verdict).
     private func picture(_ name: String) {
-        Thread.sleep(forTimeInterval: 0.8) // until everything has arrived
-        for kept in [XCTAttachment(screenshot: XCUIScreen.main.screenshot()), XCTAttachment(string: page.debugDescription)] {
-            kept.name = name
-            kept.lifetime = .keepAlways
-            add(kept)
+        keep(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), name)
+    }
+
+    private func look(_ name: String) {
+        Thread.sleep(forTimeInterval: 1) // until everything has arrived
+        keep(XCTAttachment(string: page.debugDescription), "voiceover-\(name)")
+        guard #available(iOS 17.0, *) else { return }
+        try? app.performAccessibilityAudit { issue in
+            print("AUDIT \(name): \(issue.compactDescription) \(issue.element?.label ?? "")")
+            return true
         }
-        if #available(iOS 17.0, *) {
-            try? app.performAccessibilityAudit { issue in
-                print("AUDIT \(name): \(issue.compactDescription) \(issue.element?.label ?? "")")
-                return true
-            }
-        }
+    }
+
+    private func keep(_ attachment: XCTAttachment, _ name: String) {
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

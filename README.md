@@ -27,7 +27,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
-| On an iPhone | Builds and starts in Apple's Simulator; not tried on a real phone | Not tried |
+| On an iPhone | Builds with Xcode 27 on every pull request; not played there yet | Not tried |
 
 ### What's in it
 

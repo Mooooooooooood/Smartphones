@@ -3,6 +3,7 @@
  * reason, and what the words claim about a board is true on it. Whether a taught move is a good one is Stockfish's
  * question (answersCheck.mts), and the small game at the end has its own check (drillCheck.mts). `npm run test:lessons`
  */
+import { readFileSync } from "node:fs";
 import type { Chess, Color, PieceSymbol, Square } from "chess.js";
 import { ALL_LESSONS, lessonById, type Step } from "@/content/academy";
 import { CAST } from "@/content/guides";
@@ -136,6 +137,8 @@ const claim = (id: string, words: string, what: string, test: (l: Look) => boole
 
 const [hello] = ALL_LESSONS[0].steps;
 ok("the very first words say how to win, who begins and that the sides take turns", hello.kind === "talk" && [/king/, /\bwin\b/, /White begins/, /take turns/].every((r) => r.test(`${hello.title} ${hello.text}`)), hello);
+const played = [...readFileSync("ios/App/Tests/PlayTests.swift", "utf8").split("func lessonOne()")[1].split('wait("Camp built")')[0].matchAll(/\("(..)", "(..)"\)/g)].map(([, a, b]) => a + b);
+ok("the iPhone test plays the moves of lesson one", played.join() === ALL_LESSONS[0].steps.flatMap((s) => (s.kind === "move" ? s.line : [])).join(), played);
 for (const [words, kind] of [["Rooks", "r"], ["Bishops", "b"], ["The queen", "q"], ["The king", "k"], ["Knights", "n"]] as const)
   claim("how-pieces-move", words, "only this piece can take the pawn", ({ game, line }) => { const takes = legal(game).filter((m) => m.captured); return takes.length === 1 && takes[0].piece === kind && uciOf(takes[0]) === line[0]; });
 claim("how-pieces-move", "Knights", "nothing but pawns around the knight", ({ game, line }) => SQUARES.filter((s) => steps(s, line[0]) === 1).every((s) => game.get(s as Square)?.type === "p"));
