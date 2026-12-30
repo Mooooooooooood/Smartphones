@@ -43,7 +43,7 @@ One plain sentence says what the move gives away, and the board shows the answer
 
 What you can do
 • Play through 30 lessons on a real board, from how a rook moves to winning endgames
-• Take four trials that open the next world. If you know the rules already, take them early
+• Take four trials, one at the end of each world. If you know the rules already, take them early
 • Solve more than 8,000 puzzles at your own strength, and another one every day
 • Learn 6 openings: first shown, then played from memory
 • Play 6 rivals, from Pip, who has only just started, to Onyx

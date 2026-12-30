@@ -33,7 +33,7 @@ Apple allows a label only when people can do everything common in the app that w
 | Label | Claim it? | Evidence |
 |---|---|---|
 | Dark Interface | Yes | The interface is always light text on dark |
-| Sufficient Contrast | Yes | `npm run check:ui`: at least 4.5 to 1 for text on every screen, by day and by night |
+| Sufficient Contrast | Yes | `npm run check:ui`: at least 4.5 to 1 for text and 3 to 1 for large text on every screen, by day and by night |
 | Differentiate Without Color Alone | Yes | Marks on the board differ in shape, results have a sign and a word |
 | Reduced Motion | Yes | With the setting on, everything stands still and nothing is missing; the iPhone test plays that way |
 | Larger Text | After a look at a real iPhone | `npm run check:text`: every screen at 150 and 200 %, in pixel letters and in plain ones, without cut or covered text, in a desktop browser |

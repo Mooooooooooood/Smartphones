@@ -327,7 +327,8 @@ export const STATES: State[] = [
   { name: "promotion", path: "/play/", go: promote },
   { name: "forbidden", path: "/play/", go: async (p) => { await button(p, /^Practice board/); for (const uci of ["e2e4", "e7e5", "d2d4", "f8b4"]) await play(p, uci); for (const s of ["a2", "a4"]) await tap(p, s); } },
   { name: "review", path: "/play/review/?id=3", ...player, go: reviewed },
-  { name: "review-moment", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); } },
+  // The second of three: the king steps the wrong way, and the game is lost.
+  { name: "review-moment", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); await button(p, "Show me"); await button(p, "Next moment"); } },
   { name: "review-wrong", path: "/play/review/?id=3", ...player, go: async (p) => {
     await reviewed(p);
     await button(p, "First moment");
