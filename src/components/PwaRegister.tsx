@@ -13,6 +13,8 @@ export default function PwaRegister() {
     readProgress();
     document.addEventListener("visibilitychange", readProgress);
     primeOnFirstGesture();
+    // Safari doesn't focus a button that is tapped, and a window it opens couldn't give the focus back.
+    document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>("button, a")?.focus({ preventScroll: true }), true);
     if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out
     // The native app brings its files along, and the development server's change by the minute.
     if (isNative() || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

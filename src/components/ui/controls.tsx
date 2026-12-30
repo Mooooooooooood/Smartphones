@@ -74,16 +74,22 @@ export function Segments<T extends string>({ label, options, value, onChange }: 
   );
 }
 
-/** A window over the screen. The browser holds the focus inside, closes it on Escape and hushes what lies behind. */
+/** A window over the screen. The browser holds the focus inside, closes it on Escape and hushes what lies behind. Afterwards the reading goes on at the button that opened it, or on the page if that is gone. */
 export function Sheet({ open, onClose, label, className = "", children }: { open: boolean; onClose: () => void; label: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const d = ref.current!;
-    if (open && !d.open) {
-      d.showModal();
-      if (d.classList.contains("full")) d.focus(); // a whole screen: its name is read first, and no button starts out framed
-    }
-    else if (!open && d.open) d.close();
+    if (!open) return;
+    const d = ref.current!, from = document.activeElement as HTMLElement;
+    d.showModal();
+    if (d.classList.contains("full")) d.focus(); // a whole screen: its name is read first, and no button starts out framed
+    return () => {
+      d.close();
+      setTimeout(() => { // what comes instead is there by then, and has perhaps taken the focus
+        if (document.activeElement !== document.body) return;
+        if (from.isConnected) from.focus({ preventScroll: true });
+        if (document.activeElement === document.body) document.getElementById("main")!.focus({ preventScroll: true });
+      });
+    };
   }, [open]);
   return (
     <dialog ref={ref} tabIndex={-1} aria-label={label} className={className} onClose={(e) => { if (open && e.target === e.currentTarget) onClose(); /* a window inside this one closes for itself */ }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>

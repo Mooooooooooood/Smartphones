@@ -181,7 +181,8 @@ export async function playGame(page: Page, id: string, won = true) {
     await on.click();
   }
 }
-const lessonAt = (id: string, step: number, name?: string, then?: (page: Page, task: Task) => Promise<unknown>): State => {
+/** A lesson that is open, at one of its steps. */
+export const lessonAt = (id: string, step: number, name?: string, then?: (page: Page, task: Task) => Promise<unknown>): State => {
   const { kind } = lessonById(id)!.steps[step];
   const before = lessonsForTier(lessonById(id)!.tier).map((l) => l.id);
   return {

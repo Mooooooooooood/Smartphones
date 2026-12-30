@@ -125,6 +125,7 @@ html:not([data-font="plain"]) body { -webkit-font-smoothing: none; }
 }
 a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid transparent; }
 :focus-visible { outline: calc(1.5 * var(--px)) solid #fff; outline-offset: var(--px); }
+[tabindex="-1"]:not(button, a):focus-visible { outline: 0; } /* a place to read from, nothing to press */
 
 @layer components {
   /* ---------- pictures ---------- */
@@ -264,14 +265,13 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .shade { position: absolute; inset: 0; z-index: 1; background: rgb(12 7 36 / 0.62); animation: appear 0.3s steps(4) var(--travel) backwards; }
   .barred { position: absolute; z-index: 75; inset-inline: calc(8 * var(--px)); display: grid; place-items: center; min-height: calc(2 * var(--sq)); pointer-events: none; } /* beside the numbers */
   .barred > .box { padding: 8px 12px; text-align: center; pointer-events: auto; animation: rise 0.18s steps(5); }
-  .crowning { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(8 5 24 / 0.6); font: 400 var(--fixed)/1.0714 var(--font-jersey-10); }
+  .crowning { display: grid; font: 400 var(--fixed)/1.0714 var(--font-jersey-10); }
   .crowning button:not(.icon-btn) { display: grid; justify-items: center; gap: calc(2 * var(--px)); min-width: calc(32 * var(--px)); padding: 0 calc(2 * var(--px)) calc(5 * var(--px)); text-transform: capitalize; }
   .files { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: var(--px); text-align: center; font: 400 var(--fixed)/1.0714 var(--font-jersey-10); color: var(--color-soft); }
   @media (max-width: 359px) { .board { --px: 1.5px; } }
 
   /* ---------- windows ---------- */
   dialog { margin: auto; padding: 0; max-width: min(100vw - 24px, 23.6 * var(--fixed)); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width: 100%; border: 0; background: transparent; color: inherit; overflow: auto; overscroll-behavior: contain; }
-  dialog:focus-visible { outline: 0; }
   dialog::backdrop { background: rgb(8 5 24 / 0.82); }
   dialog[open] { animation: rise 0.2s steps(5) both; }
   dialog.full { max-width: none; max-height: none; width: 100vw; height: 100dvh; background: var(--color-page); }

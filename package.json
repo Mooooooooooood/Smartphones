@@ -37,6 +37,7 @@
     "check:data": "tsx scripts/dataCheck.mts",
     "check:offline": "tsx scripts/offlineCheck.mts",
     "check:board": "tsx scripts/boardCheck.mts",
+    "check:voice": "tsx scripts/voiceCheck.mts",
     "check:journey": "tsx scripts/journeyCheck.mts",
     "check:answers": "tsx scripts/answersCheck.mts",
     "check:iphone": "node scripts/iphone.mjs",

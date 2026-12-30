@@ -9,6 +9,7 @@ import { barred } from "@/domain/puzzles/explain";
 import { usePieceSet } from "@/lib/pieceSet";
 import { fx } from "@/lib/feedback";
 import { Icon, PieceSprite, Sign, Sprite } from "./art";
+import { Sheet } from "./controls";
 
 export type Mark = "from" | "to" | "selected" | "target" | "capture" | "check" | "hint" | "ring" | "show" | "good" | "bad";
 
@@ -84,6 +85,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move; the rest belongs to the same position
   }, [seen.n]);
+
 
   function putDown() {
     setSelected(null);
@@ -167,12 +169,12 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
     else if (to) refuse(p.sq, to);
   }
   function keys(e: KeyboardEvent) {
-    if (e.key === "Escape" && (selected || crowning || no)) {
+    if (e.key === "Escape" && (selected || no)) {
       putDown();
       e.stopPropagation();
     }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (!step || crowning) return;
+    if (!step) return;
     e.preventDefault();
     const sq = name(Math.min(7, Math.max(0, col(cursor) + step[0])), Math.min(7, Math.max(0, row(cursor) + step[1])));
     setCursor(sq);
@@ -193,6 +195,7 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
   const Tag = interactive ? "button" : "span";
   return (
     <div className="mx-auto w-(--board)">
+      {interactive ? <p className="sr-only">{men(seen.men)}</p> : null}
       <div
         ref={root}
         className="board"
@@ -266,30 +269,32 @@ export default function Board({ fen, flipped = false, last, marks = {}, stars = 
         <div role="status" className="barred" style={at < 4 ? { top: `calc(${at} * var(--sq))` } : { bottom: `calc(${6 - at} * var(--sq))` }}>
           {why ? <p className="box box-paper" onClick={() => setNo(null)}>{why.text}</p> : null}
         </div>
-        {crowning ? (
-          <span className="crowning" role="dialog" aria-label="Your pawn becomes a new piece">
-            <span className="box box-paper">
-              <span className="flex items-center justify-between pl-3">
-                Pick your new piece
-                <button type="button" className="icon-btn !text-ink" aria-label="Take the move back" onClick={putDown}><Sign name="close" /></button>
-              </span>
-              <span className="flex">
-                {(["q", "n", "r", "b"] as const).map((k) => (
-                  <button key={k} type="button" autoFocus={k === "q"} onClick={() => go(crowning.from, crowning.to, k)}>
-                    <PieceSprite set={set} kind={k} side={game.turn()} />
-                    {PIECE_NAMES[k]}
-                  </button>
-                ))}
-              </span>
-            </span>
-          </span>
-        ) : null}
       </div>
       <div className="files" aria-hidden>{Array.from({ length: 8 }, (_, c) => <span key={c}>{name(c, 0)[0]}</span>)}</div>
       <p className="sr-only" aria-live="polite">{seen.n ? say(seen, fen) : ""}</p>
+      <Sheet open={Boolean(crowning)} onClose={putDown} label="Your pawn becomes a new piece">
+        <div className="crowning box box-paper">
+          <div className="flex justify-center">
+            {(["q", "n", "r", "b"] as const).map((k) => (
+              <button key={k} type="button" onClick={() => go(crowning!.from, crowning!.to, k)}>
+                <PieceSprite set={set} kind={k} side={game.turn()} />
+                {PIECE_NAMES[k]}
+              </button>
+            ))}
+          </div>
+          {/* Second, so that the queen has the focus and not the way back. */}
+          <div className="order-first flex items-center justify-between pl-3">
+            Pick your new piece
+            <button type="button" className="icon-btn !text-ink" aria-label="Take the move back" onClick={putDown}><Sign name="close" /></button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }
 
-/** "White: king g1, pawn a2. Black: king e8." */
-const men = (all: Step["men"]) => (["w", "b"] as const).map((side) => `${SIDE_NAMES[side]}: ${all.filter((m) => m.side === side).map((m) => `${PIECE_NAMES[m.kind]} ${m.at}`).join(", ") || "nothing"}.`).join(" ");
+/** "White: king g1, pawns a2, b2. Black: king e8." */
+const men = (all: Step["men"]) => (["w", "b"] as const).map((side) => `${SIDE_NAMES[side]}: ${(["k", "q", "r", "b", "n", "p"] as const).flatMap((kind) => {
+  const at = all.filter((m) => m.side === side && m.kind === kind).map((m) => m.at).sort();
+  return at.length ? `${PIECE_NAMES[kind]}${at.length > 1 ? "s" : ""} ${at.join(", ")}` : [];
+}).join(", ") || "nothing"}.`).join(" ");

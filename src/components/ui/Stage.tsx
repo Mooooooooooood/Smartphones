@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { nameOf } from "@/content/guides";
 import { Character, scenery, Sign, type Mood } from "./art";
 
@@ -8,8 +8,8 @@ import { Character, scenery, Sign, type Mood } from "./art";
 export const SAYS = "says";
 export const readFromTop = () => document.getElementById(SAYS)?.focus({ preventScroll: true });
 
-/** Not every new screen is a new address, so the browser doesn't always start it at the top. */
-const useTop = () => useEffect(() => { scrollTo(0, 0); }, []);
+/** Not every new screen is a new address, so the browser doesn't always start it at the top, and a screen reader isn't told. */
+const useTop = () => useEffect(() => { scrollTo(0, 0); readFromTop(); }, []);
 
 /**
  * Every screen with a board: bar, someone who speaks, the board, and below it what the player can do, all in one landscape.
@@ -56,11 +56,15 @@ export function Speech({ who, title, children }: { who?: string; title?: string;
 export const Caption = ({ className = "", children }: { className?: string; children: ReactNode }) => <div className={`box caption ${className}`}>{children}</div>;
 
 const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text-bad", "close"], hint: ["box-gold", "text-gold", "bulb"] } as const;
-/** What came of the player's last move, below the board. Scrolls into view when it is new. `gains`: what it brought, beside the title. Without a title the sign stands before the words. */
+/** What came of the player's last move, below the board. Scrolls into view when it is new. `gains`: what it brought, beside the title. Without a title the sign stands before the words. With an `action` the board is done, so the reading goes on here and not 64 squares away. */
 export function Note({ tone, title, gains, children, action }: { tone: keyof typeof TONES; title?: string; gains?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   const [frame, text, sign] = TONES[tone];
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current!.scrollIntoView({ block: "nearest" }); });
+  const leads = Boolean(action);
+  useEffect(() => { if (leads) ref.current!.focus({ preventScroll: true }); }, [leads]);
   return (
-    <section ref={(el) => el?.scrollIntoView({ block: "nearest" })} className={`note box ${frame}`} role="status">
+    <section ref={ref} tabIndex={-1} className={`note box ${frame}`} role="status">
       {title ? <div className="flex flex-wrap items-center gap-x-4"><h2 className={`flex items-center gap-2 text-m ${text}`}><Sign name={sign} />{title}</h2>{gains}</div> : null}
       {children ? <div className={title ? "mt-1 text-s" : "flex gap-2 text-s"}>{title ? null : <Sign name={sign} className={text} />}<div>{children}</div></div> : null}
       {action ? <div className="evenly">{action}</div> : null}

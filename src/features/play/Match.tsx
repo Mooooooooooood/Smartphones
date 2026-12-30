@@ -52,13 +52,9 @@ export function Match() {
       {result ? (
         <Note tone={result.outcome === "win" ? "good" : "hint"} title={result.outcome === "win" ? "You won" : result.outcome === "loss" ? `${name} won` : "A draw"} action={<Button tone="gold" onClick={() => setSeen(true)}>Continue</Button>}>{ending(result)}</Note>
       ) : warning ? (
-        <>
-          <Caption>{helped ? "Take it back?" : "Take it back? With help, this match can't raise your strength."}</Caption>
-          <div className="evenly gap-2">
-            <Button onClick={decide(playOn)}>Play on</Button>
-            <Button tone="gold" onClick={decide(undo)}>Take it back</Button>
-          </div>
-        </>
+        <Note tone="hint" action={<><Button onClick={decide(playOn)}>Play on</Button><Button tone="gold" onClick={decide(undo)}>Take it back</Button></>}>
+          {helped ? "Take it back?" : "Take it back? With help, this match can't raise your strength."}
+        </Note>
       ) : (
         <>
           {hint ? <HintNote hint={hint} /> : <Score you={userColor} rival={name} />}

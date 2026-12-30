@@ -60,5 +60,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:board
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - run: npm run check:voice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run check:perf
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
