@@ -42,14 +42,14 @@ function play(pace: keyof typeof PACE, strength: number, days: number, seed = 5)
   const academy = { completedLessonIds: {} as Record<string, boolean>, bossCleared: {} as Record<string, boolean> };
   let rating = DEFAULT_PUZZLE_RATING;
   const climb = () => climbSet(book.puzzles, rating, Object.fromEntries(tried.toReversed().map((id) => [id, true])));
-  const log: { lessons: number; puzzles: number; daily: boolean; right: number; tried: number }[] = [];
+  const log: { lessons: number; puzzles: number; daily: boolean; right: number; tried: number; climbed: boolean[] }[] = [];
 
   for (let day = 0; day < days; day++) {
     const now = new Date(2027, 0, 1 + day, 18).getTime();
     const date = `2027-${String(new Date(now).getMonth() + 1).padStart(2, "0")}-${String(new Date(now).getDate()).padStart(2, "0")}`;
-    const today = { lessons: 0, puzzles: 0, daily: false, right: 0, tried: 0 };
+    const today = { lessons: 0, puzzles: 0, daily: false, right: 0, tried: 0, climbed: [] as boolean[] };
     let left = MINUTES * 60;
-    const attempt = (p: (typeof book.puzzles)[number]) => {
+    const attempt = (p: (typeof book.puzzles)[number], climbing = false) => {
       const right = lucky(p.rating);
       const fresh = !attempted[p.id];
       if (fresh) rating = nextRating(rating, p.rating, right, provisionalK(Object.keys(attempted).length));
@@ -60,6 +60,7 @@ function play(pace: keyof typeof PACE, strength: number, days: number, seed = 5)
       left -= takes.puzzle;
       today.tried++;
       today.right += Number(right);
+      if (climbing) today.climbed.push(right);
       return fresh;
     };
 
@@ -86,7 +87,7 @@ function play(pace: keyof typeof PACE, strength: number, days: number, seed = 5)
       } else break;
     }
     while (left > 0) {
-      for (const p of climb()) if (left > 0) today.puzzles += Number(attempt(p));
+      for (const p of climb()) if (left > 0) today.puzzles += Number(attempt(p, true));
     }
     log.push(today);
   }
@@ -104,9 +105,12 @@ for (const pace of ["quick", "steady"] as const) for (const strength of [400, 70
   console.log(`${who}: last lesson or trial on day ${last}; ${puzzles} puzzles in 30 days, rating ${rating}; day 30: ${log[29].puzzles} new puzzles, ${Math.round((100 * log[29].right) / log[29].tried)} % right; buildings: ${count}`);
   // Ten players of this strength, because one alone may just be lucky.
   const logs = Array.from({ length: 10 }, (_, i) => play(pace, strength, 28, 100 + i).log);
-  const weeks = [0, 7, 14, 21].map((from) => { const days = logs.flatMap((l) => l.slice(from, from + 7)); return Math.round((100 * days.reduce((n, d) => n + d.right, 0)) / days.reduce((n, d) => n + d.tried, 0)); });
-  console.log(`  right at the first try, week by week: ${weeks.join(", ")} %`);
+  const byWeek = (tries: (d: (typeof log)[number]) => [right: number, tried: number]) => [0, 7, 14, 21].map((from) => { const days = logs.flatMap((l) => l.slice(from, from + 7)).map(tries); return Math.round((100 * days.reduce((n, d) => n + d[0], 0)) / days.reduce((n, d) => n + d[1], 0)); });
+  const [weeks, climbs] = [byWeek((d) => [d.right, d.tried]), byWeek((d) => [d.climbed.filter(Boolean).length, d.climbed.length])];
+  // Old mistakes bring the rest down: this player never learns from one.
+  console.log(`  right at the first try, week by week: ${climbs.join(", ")} % in the climb; with old mistakes and the puzzle of the day ${weeks.join(", ")} %`);
   ok(`${who}: more right than wrong in every week`, weeks.every((w) => w > 50), weeks);
+  ok(`${who}: about eight in ten in the climb, or better`, climbs.every((w) => w >= 72), climbs);
   const empty = log.flatMap((d, i) => (d.lessons || d.puzzles >= 5 ? [] : [i + 1]));
   ok(`${who}: every day brings a new lesson or at least five new puzzles`, !empty.length, empty);
   ok(`${who}: the puzzle of the day is new on every day`, log.every((d) => d.daily), log.flatMap((d, i) => (d.daily ? [] : [i + 1])));

@@ -4,6 +4,7 @@
  */
 import { Chess } from "chess.js";
 import { loadPuzzles, PUZZLE_THEMES, type Puzzle } from "../src/content/puzzles/index.ts";
+import { expectedScore } from "../src/domain/progression/rating.ts";
 import { dailyPuzzle } from "../src/domain/training/dailyPuzzle.ts";
 
 let pass = 0;
@@ -62,7 +63,9 @@ for (const [who, rating] of [["beginners", 400], ["everybody else", 600]] as con
 ok("none of them is among the others", [...daily, ...easyDaily].every((p) => !puzzles.includes(p)));
 const span = (list: Puzzle[]) => [Math.min(...list.map((p) => p.rating)), Math.max(...list.map((p) => p.rating))];
 ok("they suit most players", span(daily)[0] >= 500 && span(daily)[1] < 900, span(daily));
-ok("and a beginner has a chance", span(easyDaily)[0] >= 100 && span(easyDaily)[1] < 400 && days.every((d) => dailyPuzzle(book, 599, d).rating < 400 && dailyPuzzle(book, 600, d).rating >= 500), span(easyDaily));
+ok("and a beginner has a chance", span(easyDaily)[0] >= 100 && span(easyDaily)[1] < 400 && days.every((d) => dailyPuzzle(book, 719, d).rating < 400 && dailyPuzzle(book, 720, d).rating >= 500), span(easyDaily));
+const odds = (rating: number) => days.reduce((sum, d) => sum + expectedScore(rating, dailyPuzzle(book, rating, d).rating), 0) / days.length;
+ok("whoever gets the puzzle of the day solves it more often than not", [400, 500, 600, 719, 720, 800, 1000].every((r) => odds(r) >= 0.5), [400, 500, 600, 719, 720, 800, 1000].map(odds));
 
 console.log(`${puzzles.length} puzzles and ${daily.length} + ${easyDaily.length} for the days\n\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);
