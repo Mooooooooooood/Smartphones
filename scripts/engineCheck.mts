@@ -90,7 +90,6 @@ const blunderGame = ["e2e4", "e7e5", "f1c4", "f8c5", "d1h5", "d8e7", "h5f7", "e7
 const analysis = await analyzeGame(blunderGame, { depth: 2 });
 ok("analysis returns one entry per move", analysis.perMove.length === blunderGame.length);
 ok("the Qxf7+ blunder is flagged mistake/blunder", ["mistake", "blunder"].includes(analysis.perMove[6]?.classification));
-ok("accuracy is reported for both sides", analysis.accuracy.white >= 0 && analysis.accuracy.white <= 100 && analysis.accuracy.black >= 0 && analysis.accuracy.black <= 100);
 ok("a best-move suggestion exists for the blunder", typeof analysis.perMove[6]?.bestUci === "string" && analysis.perMove[6].bestUci.length >= 4);
 ok("throwing the queen away is the game's key moment for White, and Black has none", keyMoments(analysis, "w").join() === "6" && keyMoments(analysis, "b").length === 0);
 {

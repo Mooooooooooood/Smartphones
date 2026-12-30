@@ -144,10 +144,10 @@ try {
   while (!done && Date.now() - opened < 60_000) {
     const now = await page.evaluate(() => ({
       bar: document.querySelector('[role="progressbar"][aria-label*="review" i]')?.getAttribute("aria-valuenow"),
-      accuracy: /\d+%[\s\S]*\d+%/.test(document.body.innerText),
+      over: /Good moves: you \d+ of \d+/.test(document.body.innerText),
     }));
     if (now.bar) progress.add(now.bar);
-    done = now.accuracy;
+    done = now.over;
     await page.waitForTimeout(150);
   }
   const reviewMs = Date.now() - opened;

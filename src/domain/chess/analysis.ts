@@ -4,8 +4,8 @@ import { searchRootMoves } from "./search";
 /**
  * Post-game analysis built on the homegrown search. For every played move we
  * compare it to the engine's best at the same position: the centipawn loss
- * classifies the move (best → blunder) and feeds an accuracy %. Runs chunked so
- * a full game never blocks the UI.
+ * classifies the move (best → blunder). Runs chunked so a full game never blocks
+ * the UI.
  */
 
 export type MoveQuality = "best" | "good" | "inaccuracy" | "mistake" | "blunder";
@@ -27,7 +27,6 @@ export interface MoveEval {
 
 export interface GameAnalysis {
   perMove: MoveEval[];
-  accuracy: { white: number; black: number };
 }
 
 export interface AnalyzeOpts {
@@ -47,11 +46,6 @@ function classify(cpLoss: number, isBest: boolean): MoveQuality {
   if (cpLoss < 120) return "inaccuracy";
   if (cpLoss < 250) return "mistake";
   return "blunder";
-}
-
-/** Per-move accuracy from centipawn loss (transparent linear model, capped). */
-function moveAccuracy(cpLoss: number): number {
-  return Math.max(0, 100 - Math.min(cpLoss, 1000) / 8);
 }
 
 /** How likely a side wins, 0 to 100, from its centipawns. The usual curve for games between people. */
@@ -82,8 +76,6 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
   const { depth = 2, nodeBudget = 80000, timeMs = 400, onProgress, startFen } = opts;
   const game = startFen ? new Chess(startFen) : new Chess();
   const perMove: MoveEval[] = [];
-  const accSum = { w: 0, b: 0 };
-  const accCount = { w: 0, b: 0 };
 
   for (let i = 0; i < moves.length; i++) {
     const uci = moves[i];
@@ -100,8 +92,6 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
     const evalCp = side === "w" ? playedScore : -playedScore; // White-positive eval bar
 
     perMove.push({ ply: i, side, uci, bestUci: best?.uci ?? uci, cpLoss, evalCp, classification: classify(cpLoss, isBest) });
-    accSum[side] += moveAccuracy(cpLoss);
-    accCount[side]++;
 
     // Advance the game by the played move.
     try {
@@ -113,11 +103,5 @@ export async function analyzeGame(moves: string[], opts: AnalyzeOpts = {}): Prom
     if ((i & 3) === 3) await nextTick();
   }
 
-  return {
-    perMove,
-    accuracy: {
-      white: accCount.w ? Math.round(accSum.w / accCount.w) : 100,
-      black: accCount.b ? Math.round(accSum.b / accCount.b) : 100,
-    },
-  };
+  return { perMove };
 }

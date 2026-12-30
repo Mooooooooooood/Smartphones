@@ -9,8 +9,9 @@ import { nameOf } from "@/content/guides";
 import { opponentById } from "@/content/opponents";
 import { keyMoments, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
 import { createEngine } from "@/domain/chess/engineClient";
-import { boardOf, PIECE_NAMES } from "@/domain/chess/men";
+import { boardOf } from "@/domain/chess/men";
 import { buildReplay, describe, frameUci, moveInWords, type ReplayFrame } from "@/domain/chess/replay";
+import { does, whyNot, whyRight } from "@/domain/puzzles/explain";
 import { useGameStore } from "@/state/gameStore";
 import { fx } from "@/lib/feedback";
 import { Sign } from "@/components/ui/art";
@@ -44,6 +45,8 @@ export default function ReviewScreen() {
 const NOTATION: Partial<Record<MoveQuality, string>> = { inaccuracy: "?!", mistake: "?", blunder: "??" };
 const VERDICT: Record<MoveQuality, string> = { best: "The best move.", good: "A good move.", inaccuracy: "Not bad, but there was more.", mistake: "A mistake.", blunder: "That cost a lot." };
 const COUNT = ["", "One moment", "Two moments", "Three moments"];
+/** What a slip cost, measured in men. */
+const price = (cp: number) => `It cost about ${cp < 200 ? "a pawn" : cp < 400 ? "a bishop" : cp < 700 ? "a rook" : "a queen"}.`;
 
 /** The whole game to step through. Before each of the player's costliest moves the board stops and asks for a better one. */
 function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
@@ -55,6 +58,7 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
   const [tried, setTried] = useState<{ fen: string; from: string; to: string; ok?: boolean; best?: boolean } | null>(null);
   const [misses, setMisses] = useState(0);
   const [shown, setShown] = useState(false);
+  const [said, setSaid] = useState(""); // about the last try
 
   // At most 450 ms for each side's move: 30 moves take under 30 s on any phone.
   useEffect(() => {
@@ -69,14 +73,19 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
   const moments = useMemo(() => (analysis ? keyMoments(analysis, side) : []), [analysis, side]);
   const asks = moments.includes(ply); // the position before one of them
   const best = analysis?.perMove[ply]?.bestUci ?? "";
+  // The player's move that the screen talks about: the next one while it asks for a better one, otherwise the last.
+  const at = asks ? ply : ply - 1;
+  const judged = analysis?.perMove[at];
+  const slip = judged?.side === side && /mistake|blunder/.test(judged.classification);
+  const why = useMemo(() => (slip || asks ? whyNot(frames[at].fen, frameUci(frames[at + 1]), []) : null), [slip, asks, frames, at]);
   const next = moments.find((m) => m > ply);
   const leave = () => (history.length > 1 ? router.back() : router.push("/play"));
-  const goTo = (n: number) => { setPly(Math.max(0, Math.min(total, n))); setTried(null); setMisses(0); setShown(false); };
+  const goTo = (n: number) => { setPly(Math.max(0, Math.min(total, n))); setTried(null); setMisses(0); setShown(false); setSaid(""); };
 
   function attempt(from: Square, to: Square, promotion?: PieceSymbol) {
     const game = boardOf(frame.fen);
     const uci = `${from}${to}${promotion ?? ""}`;
-    if (uci === frameUci(frames[ply + 1])) return false; // the move from the game
+    if (uci === frameUci(frames[ply + 1])) { setSaid("That is the move from the game."); return false; }
     game.move({ from, to, promotion });
     const now = { fen: game.fen(), from, to };
     const judge = (ok: boolean) => {
@@ -84,6 +93,7 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
       if (ok) return fx.correct();
       fx.wrong();
       setMisses((n) => n + 1);
+      setSaid(whyNot(frame.fen, uci, [])?.text ?? "Nothing is lost, but there is more here.");
       setTimeout(() => setTried((t) => (t?.fen === now.fen ? null : t)), 900);
     };
     setTried(now);
@@ -96,24 +106,28 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
   const line = () => {
     if (asks) {
       if (tried?.ok) return "Much better.";
-      if (tried) return tried.ok === false ? "Not strong enough yet." : "Let me see…";
+      if (tried && tried.ok === undefined) return "Let me see…";
       if (shown) return "Do you see it now?";
-      if (misses > 1) return `Look at your ${PIECE_NAMES[boardOf(frame.fen).get(best.slice(0, 2) as Square)!.type]} on ${best.slice(0, 2)}.`;
-      if (misses) return "Try something else. Checks and captures first.";
-      return `Here you chose ${moveInWords(frame.fen, frameUci(frames[ply + 1]))}. What is better?`;
+      if (said) return `${said}${misses > 1 ? " Try the lit piece." : ""}`;
+      return `${why?.text ?? `You played ${moveInWords(frame.fen, frameUci(frames[ply + 1]))}. ${price(judged!.cpLoss)}`} Make a better move.`;
     }
     if (ply) {
       const mine = frame.color === side;
-      const { classification: q, bestUci } = analysis?.perMove[ply - 1] ?? {};
-      const slip = q === "mistake" || q === "blunder";
-      return [describe(frame, mine, rival), q && (mine || slip) && VERDICT[q], slip && `Better was ${moveInWords(frames[ply - 1].fen, bestUci!)}.`].filter(Boolean).join(" ");
+      const what = describe(frame, mine, rival);
+      if (!judged) return what;
+      const better = /mistake|blunder/.test(judged.classification) ? ` Better was ${moveInWords(frames[ply - 1].fen, judged.bestUci)}.` : "";
+      if (slip) return `${why?.text ?? `${what} ${price(judged.cpLoss)}`}${better}`;
+      return mine || better ? `${what} ${VERDICT[judged.classification]}${better}` : what;
     }
     if (!analysis) return "Let me look through your game.";
-    const { white, black } = analysis.accuracy;
-    return `Accuracy: you ${side === "w" ? white : black}%, ${rival} ${side === "w" ? black : white}%. ${moments.length ? `${COUNT[moments.length]} cost you the most.` : "No big slip anywhere."}`;
+    const good = (mine: boolean) => { const all = analysis.perMove.filter((m) => (m.side === side) === mine); return `${all.filter((m) => /best|good/.test(m.classification)).length} of ${all.length}`; };
+    return `Good moves: you ${good(true)}, ${rival} ${good(false)}. ${moments.length ? `${COUNT[moments.length]} cost you the most.` : "No big slip anywhere."}`;
   };
+  /** What a better move does: it wins something, keeps what the move from the game gave away, or does something on the board. */
+  const gain = (uci: string) => whyRight({ fen: frame.fen, line: [uci] }) || (why?.cost && !whyNot(frame.fen, uci, [])?.cost ? (why.cost > 99 ? "Then there is no checkmate." : "Then no piece is lost.") : does(frame.fen, uci)) || "The strongest move in this position.";
 
-  const played = analysis?.perMove[ply - 1];
+  const played = asks ? undefined : judged;
+  const sign = judged ? (NOTATION[judged.classification] ?? "") : "";
   const marks: Record<string, Mark> = !asks
     ? played && frame.color === side && played.classification !== "inaccuracy" ? { [frame.to!]: NOTATION[played.classification] ? "bad" : "good" } : {}
     : tried ? { [tried.from]: "from", [tried.to]: tried.ok === undefined ? "to" : tried.ok ? "good" : "bad" }
@@ -126,7 +140,7 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
       bar={
         <StageBar exit={leave} exitLabel="Leave the review">
           <h1>You and {rival}</h1>
-          <p className="text-soft" role="status">{!analysis ? `Checking move ${Math.ceil(checked / 2) || 1} of ${Math.ceil(total / 2)}…` : ply ? `Move ${Math.ceil(ply / 2)} of ${Math.ceil(total / 2)}: ${frame.san}${played ? (NOTATION[played.classification] ?? "") : ""}` : { win: "You won", loss: `${rival} won`, draw: "A draw" }[match.result]}</p>
+          <p className="text-soft" role="status">{!analysis ? `Checking move ${Math.ceil(checked / 2) || 1} of ${Math.ceil(total / 2)}…` : at >= 0 ? `Move ${Math.ceil((at + 1) / 2)} of ${Math.ceil(total / 2)}: ${frames[at + 1].san}${sign}` : { win: "You won", loss: `${rival} won`, draw: "A draw" }[match.result]}</p>
         </StageBar>
       }
       art={opponentById(match.opponentId)?.home ?? "world-meadow"}
@@ -137,7 +151,7 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
     >
       {tried?.ok || shown ? (
         <Note tone={shown ? "hint" : "good"} title={shown ? "This was better" : "That is better"} action={onwards}>
-          {shown ? `${better[0].toUpperCase()}${better.slice(1)}.` : tried?.best ? "The strongest move in this position." : `The strongest was ${better}.`}
+          {shown ? `${better[0].toUpperCase()}${better.slice(1)}. ${gain(best)}` : tried?.best ? gain(best) : `The strongest was ${better}. ${gain(best)}`}
         </Note>
       ) : (
         <>
