@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { Chess } from "chess.js";
 import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
-import { OPPONENTS } from "../src/content/opponents.ts";
+import { OPPONENTS, remark } from "../src/content/opponents.ts";
 import { resolveSide } from "../src/domain/chess/side.ts";
 import { buildReplay, describe, moveInWords } from "../src/domain/chess/replay.ts";
 
@@ -152,6 +152,30 @@ ok("resolveSide random → black (rng>=0.5)", resolveSide("random", () => 0.8) =
   ok("a move that could have been played, in words", [["e2e4", "pawn to e4"], ["g1f3", "knight to f3"]].every(([uci, words]) => moveInWords(new Chess().fen(), uci) === words));
   ok("a capture that could have been played", moveInWords("4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", "e4d5") === "pawn takes d5");
   ok("castling and promotion that could have been played", moveInWords("4k3/P7/8/8/8/8/8/4K2R w K - 0 1", "e1g1") === "castling" && moveInWords("4k3/P7/8/8/8/8/8/4K2R w K - 0 1", "a7a8q") === "pawn to a8, a new queen");
+}
+
+// Rivals answer what happens on the board, each in their own words and with a face that fits.
+{
+  const after = (rival: (typeof OPPONENTS)[number], player: "w" | "b", ...sans: string[]) => {
+    const game = new Chess();
+    for (const san of sans) game.move(san);
+    return remark(rival, game.history({ verbose: true }) as unknown as Parameters<typeof remark>[1], player);
+  };
+  const reacts = OPPONENTS.every((rival) => {
+    const { says } = rival;
+    const cases: [ReturnType<typeof remark>, string, string][] = [
+      [after(rival, "w"), says.hello, "idle"],
+      [after(rival, "w", "e4", "d5", "exd5"), says.lost, "sad"],
+      [after(rival, "b", "e4", "d5", "exd5"), says.took, "happy"],
+      [after(rival, "w", "e4", "f6", "Qh5+"), says.checked, "shock"],
+      [after(rival, "b", "e4", "f6", "Qh5+"), says.check, "smug"],
+      [after(rival, "w", "e4", "e5", "Nf3", "Nc6", "Bb5", "a6"), says.quiet[0], "idle"],
+    ];
+    return cases.every(([seen, line, mood]) => seen.line === line && seen.mood === mood);
+  });
+  ok("every rival greets, and answers a capture and a check on either side", reacts);
+  const lines = OPPONENTS.flatMap(({ says: { quiet, ...rest } }) => [...Object.values(rest), ...quiet]);
+  ok(`${lines.length} lines, no two the same, none longer than 90 characters, nobody shouts`, new Set(lines).size === lines.length && lines.every((l) => l.length <= 90 && !l.includes("!")));
 }
 
 // Old/empty matches are handled safely (no crash, returns null).

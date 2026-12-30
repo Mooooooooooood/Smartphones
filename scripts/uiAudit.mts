@@ -46,7 +46,7 @@ interface Problem { kind: string; what: string; detail: string }
 
 /** Runs in the page. Everything visible is measured, the board's own squares are counted apart. */
 function inspect({ minText, minTap, end }: { minText: number; minTap: number; end: boolean }) {
-  const problems: Problem[] = [];
+  const problems: Problem[] = document.getAnimations().map((a) => ({ kind: "moves with Reduce Motion", what: (a as CSSAnimation).animationName ?? a.id, detail: "" }));
   const width = document.documentElement.clientWidth;
   const root = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1) ?? document.body;
   const label = (el: Element) =>

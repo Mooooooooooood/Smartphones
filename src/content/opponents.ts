@@ -42,7 +42,7 @@ export const OPPONENTS: Opponent[] = [
     says: {
       hello: "I just learned how the pieces move. Let's have fun.",
       check: "Check. Did I do that right?",
-      checked: "Eek, my king! Where can he hide?",
+      checked: "Eek, my king. Where can he hide?",
       took: "I got one. Can I keep it?",
       lost: "Oh no, I needed that one.",
       quiet: ["Hm. Which one should I move?", "I like the squares in the middle.", "Your knights jump so far."],

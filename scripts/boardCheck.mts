@@ -83,6 +83,9 @@ async function swipe(page: Page, from: { x: number; y: number }, to: { x: number
 await Promise.all([
   (async () => {
     const { page, middle, name, said } = await board();
+    const start = middle("g1");
+    await swipe(page, start, { x: start.x + 6, y: start.y - 5 });
+    check("a tap that drifts by 8 px still picks the piece up", (await name("g1")) === "g1, white knight, selected", await name("g1"));
     await swipe(page, middle("e2"), middle("e4"));
     check("a finger drags a pawn to e4, and the page stays where it is", (await name("e4")) === "e4, white pawn" && (await page.evaluate(() => scrollY)) === 0, [await name("e4"), await page.evaluate(() => scrollY)]);
     await swipe(page, middle("d7"), { x: 200, y: 20 });
