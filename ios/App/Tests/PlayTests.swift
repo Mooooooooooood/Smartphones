@@ -7,10 +7,22 @@ final class PlayTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    /// A match, and the app still knows the player when it is opened again. The network is off for this test alone,
-    /// so it takes no pictures on the way: GitHub gives up on a machine that it can't reach for a few minutes.
+    /// A puzzle and a match without a network, and the app still knows the player when it is opened again.
     func testOffline() {
+        let answer = expectation(description: "an answer from the internet, so this would prove nothing")
+        answer.isInverted = true
+        URLSession.shared.dataTask(with: URL(string: "https://www.apple.com")!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
+        wait(for: [answer], timeout: 5)
+
         open()
+        press("Puzzles", .link)
+        press("Climb", .link, begins: true)
+        tap("c1")
+        tap("c4")
+        wait("Solved")
+        picture("offline-puzzle")
+        press("Leave the puzzles", .link)
+
         press("Play", .link)
         press("Play Pip", .button)
         for (from, to) in [("e2", "e4"), ("g1", "f3")] {
@@ -74,8 +86,8 @@ final class PlayTests: XCTestCase {
         if page.buttons["Skip"].waitForExistence(timeout: 30) { press("Skip") }
     }
 
-    private func press(_ name: String, _ kind: XCUIElement.ElementType = .any, line: UInt = #line) {
-        let thing = page.descendants(matching: kind)[name].firstMatch
+    private func press(_ name: String, _ kind: XCUIElement.ElementType = .any, begins: Bool = false, line: UInt = #line) {
+        let thing = page.descendants(matching: kind).matching(NSPredicate(format: begins ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
         thing.tap()
     }
