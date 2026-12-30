@@ -37,6 +37,7 @@ const VIEWS = [
   { name: "390", width: 390, height: 844, colours: true },
   { name: "430", width: 430, height: 932 },
   { name: "iPad 820", width: 820, height: 1180 },
+  { name: "iPad 1180", width: 1180, height: 820 },
   { name: "390 night", width: 390, height: 844, colours: true, night: true },
 ];
 const TABS = 6; // pages open at once
@@ -44,7 +45,7 @@ const TABS = 6; // pages open at once
 interface Problem { kind: string; what: string; detail: string }
 
 /** Runs in the page. Everything visible is measured, the board's own squares are counted apart. */
-function inspect({ minText, minTap }: { minText: number; minTap: number }) {
+function inspect({ minText, minTap, end }: { minText: number; minTap: number; end: boolean }) {
   const problems: Problem[] = [];
   const width = document.documentElement.clientWidth;
   const root = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1) ?? document.body;
@@ -95,6 +96,9 @@ function inspect({ minText, minTap }: { minText: number; minTap: number }) {
       add("cut-off text", el, `text ${Math.round(r.width)}×${Math.round(r.height)}, shown ${Math.round(box.right - box.left)}×${Math.round(box.bottom - box.top)}`);
     else if (!box.scrolls && (r.right > width + 1 || r.left < -1)) add("cut-off text", el, "past the screen edge");
   }
+  // What scrolls away under a bar that stays in place is no overlap, unless the page ends there.
+  const stays = (el: Element) => { for (let p: Element | null = el; p && p !== root; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
+  const passing = (a: Element, b: Element) => !end && stays(a) !== stays(b);
   for (let i = 0; i < texts.length; i++)
     for (let j = i + 1; j < texts.length; j++) {
       const [a, b] = [texts[i], texts[j]];
@@ -102,13 +106,14 @@ function inspect({ minText, minTap }: { minText: number; minTap: number }) {
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       const [pa, pb] = [a, b].map((t) => ((t.r.left + t.r.right) / 2 >= 0 ? document.elementFromPoint((t.r.left + t.r.right) / 2, (t.r.top + t.r.bottom) / 2) : null));
-      if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb))) add("overlapping text", a.el, `with "${label(b.el)}"`);
+      if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
     }
 
   // Controls
   const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
     .filter((el) => seen(el) && !el.matches(":disabled,[aria-disabled=true],.skip-link,[type=file]") && !el.closest("[data-square]") && !el.querySelector("[data-square]"))
-    .filter((el) => !shown(el.parentElement!, el.getBoundingClientRect()).empty);
+    .filter((el) => !shown(el.parentElement!, el.getBoundingClientRect()).empty)
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.height > 160 || (r.top >= -0.5 && r.bottom <= innerHeight + 0.5); }); // the rest is looked at when all of it is on screen
   for (const el of controls) {
     const r = el.getBoundingClientRect();
     let [w, h] = [r.width, r.height];
@@ -131,7 +136,7 @@ function inspect({ minText, minTap }: { minText: number; minTap: number }) {
       const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (w > 2 && h > 2 && !(getComputedStyle(a).position === "fixed" || a.closest("nav") || b.closest("nav"))) add("overlapping controls", a, `with "${label(b)}"`);
+      if (w > 2 && h > 2 && !passing(a, b)) add("overlapping controls", a, `with "${label(b)}"`);
     }
 
   const square = document.querySelector("[data-square]")?.getBoundingClientRect().width;
@@ -141,7 +146,7 @@ function inspect({ minText, minTap }: { minText: number; minTap: number }) {
     for (let p: Element | null = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
     const px = parseFloat(s.fontSize);
     return {
-      what: label(el), color: s.color, opacity, box: [r.left + scrollX, r.top + scrollY, r.width, r.height],
+      what: label(el), color: s.color, opacity, box: [r.left, r.top, r.width, r.height],
       need: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5,
       skip: Boolean(el.closest(":disabled,[aria-disabled=true]")),
     };
@@ -186,13 +191,37 @@ async function contrast({ png, runs }: { png: string; runs: ReturnType<typeof in
 const HIDE_TEXT = "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}";
 const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 
+/** Resizes, and waits until the page has been drawn in its new size: the layouts depend on the height. */
+async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate((size) => new Promise<void>((done) => {
+    const look = () => requestAnimationFrame(() => (`${innerWidth}x${innerHeight}` === size ? requestAnimationFrame(() => done()) : look()));
+    look();
+  }), `${width}x${height}`);
+}
+
 async function audit(page: Page, colours?: boolean): Promise<{ problems: Problem[]; square?: number }> {
-  // Tall enough to hold the whole page, so nothing has to be scrolled into view.
+  // Tall enough to hold the whole page; an iPad on its side only as tall as it is wide, because then it would stand up. The rest is scrolled into view.
   const view = page.viewportSize()!;
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await page.setViewportSize({ width: view.width, height: Math.max(view.height, Math.min(height, 4000)) });
-  const { problems, runs, square } = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP });
-  if (!colours) return { problems, square };
+  const scroll = (to: number) => page.evaluate((to) => {
+    const windows = [...document.querySelectorAll("dialog[open]")];
+    const box = windows.find((d) => d.scrollHeight > d.clientHeight + 1) ?? document.scrollingElement!;
+    box.scrollTo(0, to);
+    return Math.max(document.documentElement.scrollHeight, ...windows.map((d) => d.scrollHeight + 24));
+  }, to);
+  const tall = Math.max(view.height, Math.min(await scroll(0), view.width > view.height ? view.width - 1 : 4000));
+  await resize(page, view.width, tall);
+  const problems: Problem[] = [];
+  let runs: ReturnType<typeof inspect>["runs"] = [], square: number | undefined;
+  for (let y = 0, height = await scroll(0); ; y += tall - 160) {
+    if (y) await scroll(y);
+    const end = y + tall >= height;
+    const part = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP, end });
+    problems.push(...part.problems.filter((p) => !problems.some((q) => q.kind === p.kind && q.what === p.what && q.detail === p.detail)));
+    ({ runs, square } = part);
+    if (end) break;
+  }
+  if (!colours) { await scroll(0); return { problems, square }; }
   const style = await page.addStyleTag({ content: HIDE_TEXT });
   const png = (await page.screenshot()).toString("base64");
   await style.evaluate((el) => (el as Element).remove());
@@ -221,7 +250,7 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
   try {
     await reach(page, url, state);
     for (const view of VIEWS) {
-      await page.setViewportSize({ width: view.width, height: view.height });
+      await resize(page, view.width, view.height);
       await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
       await page.waitForTimeout(200);
       const found = await audit(page, view.colours); // leaves the window as tall as the page
