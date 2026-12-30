@@ -18,7 +18,7 @@ import { OPENINGS } from "@/content/openings";
 import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
 import { todayKey } from "@/domain/progression/leveling";
 import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
-import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
+import { inTheApp, launch, returningPlayer, seed, serveOut } from "./browser.mts";
 import { finishOpening, play, playLesson, PLAYER, resign, startMatch } from "./uiStates.mts";
 
 let passed = 0;
@@ -95,7 +95,7 @@ async function player(name: string, run: (page: Page, context: BrowserContext) =
     if (rows) { await page.goto("/"); await seed(page, rows); }
     await run(page, context);
   } catch (e) {
-    check(`${name}: steps ran`, false, String(e).split("\n").slice(0, 3));
+    check(`${name}: steps ran`, false, [...String(e).split("\n").slice(0, 3), "On the screen:", await page.locator("body").innerText().catch(() => "nothing")]);
   }
   await context.close();
 }
@@ -353,10 +353,8 @@ const sharedBackup = () =>
 
 const noShareSheet = () =>
   player("backup in the app without a share sheet", async (page) => {
-    await page.addInitScript(() => {
-      (window as { Capacitor?: object }).Capacitor = { isNativePlatform: () => true };
-      (navigator as { canShare?: unknown }).canShare = undefined;
-    });
+    await page.addInitScript(inTheApp);
+    await page.addInitScript(() => { (navigator as { canShare?: unknown }).canShare = undefined; });
     await page.goto("/profile/");
     await settings(page);
     await page.getByRole("button", { name: "Export" }).click();

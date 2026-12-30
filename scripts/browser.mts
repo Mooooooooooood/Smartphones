@@ -66,3 +66,15 @@ export async function seed(page: Page, tables: Record<string, object[]>) {
     localStorage.removeItem("rang-celeb-seeded"); // take the new standing as already celebrated
   }, tables);
 }
+
+/** Init script: the page finds what Apple's web view and Capacitor put into it in the iPhone app. Vibrations go to `felt.buzz`, if a check keeps one. */
+export function inTheApp() {
+  Object.assign(window, {
+    webkit: { messageHandlers: { bridge: {} } },
+    Capacitor: {
+      isNativePlatform: () => true,
+      PluginHeaders: [{ name: "Haptics", methods: [{ name: "impact", rtype: "promise" }] }],
+      nativePromise: async (_plugin: string, _method: string, { style }: { style: string }) => void (window as { felt?: { buzz: unknown[] } }).felt?.buzz.push(style),
+    },
+  });
+}

@@ -1,13 +1,15 @@
 /**
  * The five moments that should feel special: a capture, a check, checkmate, a new level and another day in a row.
  * Each has to move, sound and buzz in a way of its own. With Reduce Motion nothing moves, and all the rest stays.
+ * In the iPhone app the phone's own motor gets the same rhythm. Whether it feels right only a real phone can tell.
  *
  *   npx tsx scripts/momentsCheck.mts
  *
  * Needs an export first (`npm run build:static`). Exits 1 when a check fails.
  */
 import type { Page } from "playwright";
-import { launch, seed, serveOut } from "./browser.mts";
+import { beats } from "@/lib/haptics";
+import { inTheApp, launch, seed, serveOut } from "./browser.mts";
 import { DAY, PLAYER, play } from "./uiStates.mts";
 
 let failed = 0, count = 0;
@@ -49,12 +51,13 @@ function listen() {
     requestAnimationFrame(watch);
   })();
 }
-async function moments(motion: "no-preference" | "reduce") {
+async function moments(motion: "no-preference" | "reduce", app = false) {
   /** A player of its own for each moment, because the practice board remembers its last game. */
   const player = async () => {
     const context = await browser.newContext({ baseURL: server.url, viewport: { width: 390, height: 844 }, reducedMotion: motion });
     await context.addInitScript(() => { globalThis.__name = (f) => f; localStorage.setItem("rang-onboarded", "1"); });
     await context.addInitScript(listen);
+    if (app) await context.addInitScript(inTheApp);
     return context.newPage();
   };
   const during = async (page: Page, act: () => Promise<void>, words: () => Promise<string>): Promise<Felt> => {
@@ -94,7 +97,7 @@ async function moments(motion: "no-preference" | "reduce") {
   };
 }
 
-const [full, calm] = await Promise.all([moments("no-preference"), moments("reduce")]);
+const [full, calm, app] = await Promise.all([moments("no-preference"), moments("reduce"), moments("reduce", true)]);
 const names = Object.keys(full) as (keyof typeof full)[];
 const SAID = { capture: /takes a pawn/, check: /Check\.$/, checkmate: /Checkmate\.$/, "a new level": /Level \d+/, "a day in a row": /5 days in a row/ };
 for (const name of names) {
@@ -104,6 +107,8 @@ for (const name of names) {
   if (own.length) console.log(`      ${own.join(", ")}; ${full[name].notes.length} notes; buzz ${JSON.stringify(full[name].buzz)}`);
   for (const sense of ["notes", "buzz"] as const)
     check(`${name}: ${sense === "notes" ? "a sound" : "a vibration"} of its own`, full[name][sense].length > 0 && others.every((n) => JSON.stringify(full[n][sense]) !== JSON.stringify(full[name][sense])), full[name][sense]);
+  const asked = full[name].buzz.flatMap((pattern) => beats(pattern as number[]).map(([weight]) => weight.toUpperCase()));
+  check(`${name}, in the iPhone app: the phone's motor is asked for it (${asked.join(", ").toLowerCase()})`, JSON.stringify(app[name].buzz) === JSON.stringify(asked), app[name].buzz);
   if (/^c/.test(name)) check(`${name}: nothing gives it away before the piece has landed`, full[name].early.length === 0, full[name].early);
   check(`${name}, Reduce Motion: nothing moves`, calm[name].moves.length === 0, calm[name].moves);
   check(`${name}, Reduce Motion: same sound and vibration, and words that say it`, JSON.stringify([calm[name].notes, calm[name].buzz]) === JSON.stringify([full[name].notes, full[name].buzz]) && SAID[name].test(calm[name].words), calm[name]);
