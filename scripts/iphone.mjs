@@ -4,7 +4,7 @@
 //   npm run check:iphone -- offline            the first two, and a second time while no web address can be reached (asks for the Mac's password)
 // Needs macOS with Xcode, no Apple account. Pictures and messages land in iphone-output/. LIMIT=45 ends it after 45 minutes at the latest.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { basename, join } from "node:path";
 
@@ -125,16 +125,43 @@ function playOrRepeat(test, id, dir) {
   return play(test, id, dir);
 }
 
+/**
+ * What a new device starts at once and this app doesn't need. GitHub's Macs never got through all of it: load 500, then no answer to anything
+ * (actions/runner-images#15553). The names are the ones measured in quran/quran-ios#1391, without sharingd, which the share sheet may ask.
+ */
+const LEFT_OUT = `PosterBoard chronod contacts.postersyncd liveactivitiesd nanotimekitcompaniond nanoprefsyncd activitysharingd activityawardsd wcd
+  mobileassetd assetsubscriptiond triald modelcatalogd modelmanagerd jetpackassetd managedassetsd accessibility.axassetsd assetsd assetsd.nebulad
+  photoanalysisd mediaanalysisd medialibraryd itunescloudd cmfsyncagent healthd healthappd fitcore fitnesscoachingd fitnessintelligenced
+  ScreenTimeAgent ScreenTimeSettingsAgent FamilyControlsAgent UsageTrackingAgent familycircled familynotification dmd ManagedSettingsAgent
+  assistantd assistant_cdmd siriactionsd siriinferenced siriknowledged sirittsd corespeechd speechmaintenanced intelligenceplatformd
+  intelligenceflowd intelligencecontextd generativeexperiencesd mlhostd textunderstandingd spotlightknowledged spotlightknowledged.updater searchd
+  hybridsearchd fileindexerd linkd biomesyncd suggestd parsecd parsec-fbf voicebankingd translationd tipsd peopled remindd calaccessd
+  dataaccess.dataaccessd email.maild icloudmailagent newsd homed homeeventsd weatherd findmy.findmylocated Maps.mapssyncd navd routined
+  WebBookmarks.webbookmarksd SafariBookmarksSyncAgent gamed passd financed tvremoted carkitd avatarsd ClipServices.clipserviced sociallayerd
+  businessservicesd geoanalyticsd amsengagementd ap.promotedcontentd ap.adprivacyd appstored followupd protectedcloudstorage.protectedcloudkeysyncing
+  cksharingmanagementd AuthenticationServicesCore.AuthenticationServicesAgent apsd identityservicesd ids_simd rapportd eligibilityd
+  diagnosticextensionsd purplebuddy.budd revisiond replicatord`.split(/\s+/);
+/** launchd reads this file when the device starts, so it has to lie there before the first start. `simctl boot --disabledJob` changes nothing. */
+function leaveOut(id) {
+  const dir = `/private/var/tmp/com.apple.CoreSimulator.SimDevice.${id}`;
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(`${dir}/disabled.plist`, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>${LEFT_OUT.map((name) => `<key>com.apple.${name}</key><true/>`).join("")}</dict></plist>
+`);
+}
+
 /** One device from the first start to the last picture. Says whether everything on it went well. */
 function visit([role, type]) {
   const name = type.name.replace(/[^\w]+/g, "-").replace(/-$/, "").toLowerCase(), dir = `${OUT}/${name}`;
   console.log(`\n=== ${role}: ${type.name}, ${type.runtime.name}, after ${clock()} ===`);
   mkdirSync(dir);
   const id = sim("create", OURS + name, type.identifier, type.runtime.identifier);
+  leaveOut(id);
   sim("boot", id);
   sim("bootstatus", id, "-b");
-  // A new device tidies up for minutes after its first start, and whatever is asked of it meanwhile may hang for half an hour.
-  for (let n = 1; n <= 72 && loadavg()[0] > 2 * availableParallelism(); n++) {
+  // Whatever is asked of a new device while it still tidies up may take minutes.
+  for (let n = 1; n <= 36 && loadavg()[0] > 5 * availableParallelism(); n++) {
     wait(10_000);
     if (n % 12 === 0) attempt("who is busy", () => console.log(`load ${loadavg()[0].toFixed(0)} after ${clock()}: ${get("ps", "-Aro", "%cpu,comm").split("\n").slice(1, 6).map((l) => l.trim().replace(/ .*\//, " ")).join(", ")}`));
   }
