@@ -42,7 +42,8 @@ function Picture({ kind, prize }: { kind: PrizeKind; prize: string }) {
   const pictures: Record<PrizeKind, () => ReactNode> = {
     title: () => <Icon name="medal" size={24} />,
     color: () => <Hero form={form} color={prize} />,
-    burst: () => <span className="flex gap-1">{[0, 9, 18].map((x) => <Sprite key={x} sheet="bursts" x={x} y={atlas.bursts.indexOf(prize) * 9} w={9} h={9} />)}</span>,
+    // As they lie in the air: turned by the golden angle, each a little further out than the one before.
+    burst: () => <span className="relative block size-[calc(44*var(--px))]">{Array.from({ length: 11 }, (_, i) => <span key={i} className="absolute" style={{ left: `calc(${Math.round(17.5 + 5.2 * Math.sqrt(i) * Math.cos(i * 2.4))} * var(--px))`, top: `calc(${Math.round(17.5 + 5.2 * Math.sqrt(i) * Math.sin(i * 2.4))} * var(--px))` }}><Sprite sheet="bursts" x={(i % 3) * 9} y={atlas.bursts.indexOf(prize) * 9} w={9} h={9} /></span>)}</span>,
     board: () => <Sample skin={prize} set={using.set} white={["n", "p"]} black={["p", "r"]} />,
     set: () => <Sample skin={using.board} set={prize} white={["n", "q"]} black={["k", "p"]} />,
     thing: () => <Sprite sheet="things" x={atlas.things.indexOf(prize) * 48} w={48} h={52} />,
@@ -223,7 +224,7 @@ function Machines() {
         <Sheet open onClose={back} label={show.prize.label} className="moment">
           <div className={`box p-4 text-center egg-${show.prize.rank}`}>
             <p className="flex items-center justify-center gap-2"><Sign name={show.prize.rank} className={`rank-${show.prize.rank}`} />{NAMES[show.prize.rank]} capsule</p>
-            <div className={`relative mx-auto mt-4 grid min-h-40 w-fit place-items-center ${show.prize.kind === "sky" ? "[--px:3px]" : "[--px:4px]"}`}><i className="rays" /><Burst /><span className="arrive"><Picture kind={show.prize.kind} prize={show.prize.ref} /></span></div>
+            <div className={`relative mx-auto mt-4 grid min-h-40 w-fit place-items-center ${show.prize.kind === "sky" ? "[--px:3px]" : "[--px:4px]"}`}><i className="rays" /><Burst of={show.prize.kind === "burst" ? show.prize.ref : undefined} /><span className="arrive"><Picture kind={show.prize.kind} prize={show.prize.ref} /></span></div>
             <h2 className="mt-2 text-l">{show.prize.label}</h2>
             <p className="mt-1 text-balance text-soft">{SAID[show.prize.kind](machine.label)}</p>
             <div className="mt-4 grid gap-2">

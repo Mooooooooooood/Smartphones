@@ -16,8 +16,9 @@ import { Button, Sheet } from "@/components/ui/controls";
 
 const SPARKS = ["#ffd25a", "#fff0a8", "#ff9279", "#8cf0ee"];
 /** Sparks that fly once and are gone, or whatever the player has chosen to fly. */
-export function Burst({ count = 24 }: { count?: number }) {
-  const row = atlas.bursts.indexOf(burst.useValue());
+export function Burst({ count = 24, of }: { count?: number; of?: string }) {
+  const own = burst.useValue();
+  const row = atlas.bursts.indexOf(of ?? own);
   return (
     <span className="burst" aria-hidden>
       {Array.from({ length: count }, (_, i) => <i key={i} className={row < 0 ? "" : "bit a-bursts"} style={{ "--x": (i % 3) * 9, "--y": row * 9, "--dx": Math.round(Math.cos(i * 2.4) * (70 + (i % 5) * 22)), "--dy": Math.round(Math.sin(i * 2.4) * (60 + (i % 4) * 20) - 40), backgroundColor: row < 0 ? SPARKS[i % SPARKS.length] : "", animationDelay: `${(i % 4) * 40}ms` } as CSSProperties} />)}
@@ -118,8 +119,8 @@ export default function Moments() {
         </div>
         <h2 className="mt-2 text-l">A run of {streak} days</h2>
         <div className="mt-3"><Week /></div>
-        <Button tone="gold" className="mt-4 w-[calc(100%-2*var(--px))]" onClick={() => setSeenStreak(lastActiveDate)}>Keep it burning</Button>
         <p className="mt-2 text-soft">Up to {DAYS_OFF} days off in a row cost nothing.</p>
+        <Button tone="gold" className="mt-4 w-[calc(100%-2*var(--px))]" onClick={() => setSeenStreak(lastActiveDate)}>Keep it burning</Button>
       </Moment>
     );
   return null;

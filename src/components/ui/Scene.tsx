@@ -15,10 +15,10 @@ export default function Scene({ form, color, mood, pip }: { form: Kind; color: s
       {[[118, 22], [150, 74], [176, 40], [214, 18], [236, 66], [262, 30], [287, 92]].map(([x, y], i) => <i key={x} className="star" style={at(x, y, { animationDelay: `${i * -1.7}s` })} />)}
       {[[40, 62, 190], [150, 34, 260], [262, 86, 220], [330, 50, 300]].map(([x, y, s], i) => <i key={x} className="cloud a-clouds" style={at(x, y, { "--i": i, animationDuration: `${s}s`, animationDelay: `${(-s * (x + 60)) / 460}s` })} />)}
       <i className="home-back" />
-      {above ? <i className="hovers"><Sprite sheet="skies" x={atlas.skies.indexOf(above) * 96} w={96} h={56} /></i> : null}
       <i className="home-flags a-flags" style={at(flags[0], flags[1])} />
       <i className="home-water" style={{ top: `calc(${water[0]} * var(--px))`, height: `calc(${water[1]} * var(--px))` }} />
       <i className="home-shore" />
+      {above ? <i className="hovers"><Sprite sheet="skies" x={atlas.skies.indexOf(above) * 96} w={96} h={56} /></i> : null}
       <i className="glow" style={at(lamp[0], lamp[1])} />
       <Character who="pip" mood={pip} className="stands" style={at(hero[0] + 28, hero[1] - 58)} />
       <Hero form={form} color={color} mood={mood} className="stands" style={at(hero[0] - 24, hero[1] - 55)} />
