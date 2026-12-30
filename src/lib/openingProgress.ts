@@ -27,6 +27,9 @@ function read(): Record<string, true> {
   return cacheVal;
 }
 
+/** A line that went right from memory is kept beside the openings, under this name. */
+export const lineOf = (id: string, line: number) => `${id}/${line}`;
+
 export function isOpeningLearned(id: string): boolean {
   return Boolean(read()[id]);
 }

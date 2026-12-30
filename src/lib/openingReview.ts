@@ -47,7 +47,7 @@ export function dueOpeningIds(
   cards: Record<string, ReviewCard>,
   now: number = Date.now(),
 ): string[] {
-  return Object.keys(learned).filter((id) => {
+  return Object.keys(learned).filter((id) => !id.includes("/")).filter((id) => {
     const c = cards[id];
     return !c || isDue(c, now);
   });
