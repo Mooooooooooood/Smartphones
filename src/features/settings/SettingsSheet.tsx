@@ -28,7 +28,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
 function Slider({ of, value, onChange, onDone, disabled }: { of: string; value: number; onChange: (v: number) => void; onDone?: () => void; disabled: boolean }) {
   return (
     <label className="flex min-h-11 items-center gap-3 has-disabled:text-soft">
-      <span className="w-24 shrink-0">Loudness</span>
+      <span className="min-w-24 shrink-0">Loudness</span>
       <input type="range" aria-label={`Loudness of the ${of}`} min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} style={{ "--part": value } as CSSProperties} onChange={(e) => onChange(Number(e.target.value) / 100)} onPointerUp={onDone} onKeyUp={onDone} />
     </label>
   );
@@ -133,7 +133,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
 
         <Part title="Your progress">
           <p className="py-2 text-soft">Everything you earn is kept on this device only. A backup file brings it to another one.</p>
-          <div className="grid grid-cols-2 gap-2 pb-2">
+          <div className="evenly gap-2 pb-2">
             <Button small disabled={busy} onClick={save}><Sign name="share" />Export</Button>
             <Button small disabled={busy} onClick={() => file.current?.click()}><Sign name="download" />Import</Button>
           </div>

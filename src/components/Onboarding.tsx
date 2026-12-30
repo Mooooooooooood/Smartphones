@@ -38,7 +38,7 @@ export default function Onboarding() {
     <Sheet open onClose={() => begin()} label="Welcome" className="full">
       <form className="home !pb-[calc(20px+env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); fx.chest(); begin(`/academy/${ALL_LESSONS[0].id}`); }}>
         <button type="button" className="icon-btn box hud ml-auto px-3" onClick={() => { fx.tap(); begin(); }}>Skip</button>
-        <h1 className="home-title mt-3 text-xl [@media(max-height:640px)]:-mt-10 [@media(max-height:640px)]:mr-20 [@media(max-height:640px)]:text-l">Pawnquest</h1>
+        <h1 className="home-title mt-3 text-xl [@media(max-height:640px)]:-mt-10 [@media(max-height:640px)]:text-left [@media(max-height:640px)]:text-l">Pawnquest</h1>
         <div className="home-low !mb-0">
           <Scene form="p" color="gold" pip="happy" />
           <div className="box box-paper p-3">

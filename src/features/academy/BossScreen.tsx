@@ -109,7 +109,7 @@ function Verdict({ boss, missed, right, again }: { boss: BossChallenge; missed: 
         <>
           <section className="box p-3">
             <h3 className="text-soft">Look at these again</h3>
-            <ul className="mt-1 grid grid-cols-2 gap-1 big:grid-cols-1">
+            <ul className="evenly mt-1 gap-1">
               {missed.map((id) => <li key={id} className="grid"><LinkButton small href={`/academy/${id}`}>{lessonById(id)!.title}</LinkButton></li>)}
             </ul>
           </section>

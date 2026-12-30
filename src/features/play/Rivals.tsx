@@ -44,11 +44,11 @@ export default function Rivals() {
           </div>
           <p className="mt-1">{!rival.coach ? "No warnings here, and no way back." : warned ? "Bea warns you, and moves can be taken back." : "Moves can be taken back here."}</p>
         </section>
-        <div role="radiogroup" aria-label="Your rival" className="mt-1 grid grid-cols-6 gap-1">
+        <div role="radiogroup" aria-label="Your rival" className="rivals mt-1 grid grid-cols-6 gap-1">
           {OPPONENTS.map((o) => (
             <Button key={o.id} small role="radio" aria-checked={o.id === rival.id} aria-label={`${o.name}, strength ${o.rating}${beaten.has(o.id) ? ", beaten" : ""}`} className="!min-w-0 flex-col !gap-0 !px-0" onClick={() => setPicked(o.id)}>
               <span className="max-[359px]:[--px:1.5px]"><Face sheet="cast" row={atlas.cast.indexOf(o.id)} /></span>
-              <span className="max-[359px]:hidden">{nameOf(o.id)}</span>
+              <span className="name">{nameOf(o.id)}</span>
               {beaten.has(o.id) ? <Sign name="check" className="absolute right-0 top-0 text-good drop-shadow-[0_2px_0_#0a0720]" /> : null}
             </Button>
           ))}

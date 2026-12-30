@@ -71,7 +71,7 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
           <Segments label="What to look at" value={kind} onChange={(k) => { setKind(k); setPicked(null); setBought(""); }} options={[{ value: "board", label: "Boards" }, { value: "set", label: "Pieces" }, { value: "color", label: "Heroes" }, { value: "title", label: "Titles" }, { value: "consumable", label: "Items" }]} />
         </div>
 
-        <ul className={`mt-3 grid gap-2 ${kind === "title" || kind === "consumable" ? "" : "grid-cols-2 @min-[390px]:grid-cols-3"}`}>
+        <ul className={`mt-3 grid gap-2 ${kind === "title" || kind === "consumable" ? "" : "grid-cols-2 @min-[390px]:grid-cols-3 big:grid-cols-2"}`}>
           {GOODS[kind].filter((i) => i.price < Infinity || mine(i)).map((i) => {
             const chosen = item?.id === i.id;
             return (

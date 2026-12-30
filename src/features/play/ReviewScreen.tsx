@@ -157,10 +157,10 @@ function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
           {analysis ? <Scrub analysis={analysis} side={side} moments={moments} ply={ply} says={ply ? `Move ${Math.ceil(ply / 2)}. ${describe(frame, frame.color === side, rival)}` : "The start"} onChange={goTo} /> : (
             <div className="scrub grid items-center"><Meter value={checked / total} label="Game review progress" /></div>
           )}
-          <div className="flex">
+          <div className="flex flex-wrap">
             <Button className="w-14" aria-label="One move back" aria-disabled={!ply} onClick={() => goTo(ply - 1)}><Sign name="back" /></Button>
             <Button className="w-14" aria-label="One move on" aria-disabled={ply >= total} onClick={() => goTo(ply + 1)}><Sign name="next" /></Button>
-            {asks ? <Button className="flex-1" onClick={() => setShown(true)}>Show me</Button> : analysis ? onwards : <Button tone="gold" className="flex-1" disabled>Thinking…</Button>}
+            {asks ? <Button className="flex-1" onClick={() => setShown(true)}>Show me</Button> : analysis ? onwards : <Button tone="gold" className="min-w-fit flex-1" disabled>Thinking…</Button>}
           </div>
         </>
       )}
