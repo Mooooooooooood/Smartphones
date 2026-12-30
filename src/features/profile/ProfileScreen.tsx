@@ -103,7 +103,7 @@ export default function ProfileScreen() {
         <h2 className="mt-5 text-m wide:mt-3">Your hero</h2>
         <div role="radiogroup" aria-label="Your hero" className="mt-1 grid grid-cols-3 gap-1">
           {heroes.map((h) => (
-            <Button key={h.piece} small role="radio" aria-checked={h.piece === worn} aria-label={`${h.title}${h.unlocked ? "" : ", locked"}`} className="h-22 !min-w-0 !items-start overflow-hidden !p-0 min-[600px]:h-32" onClick={() => { lookAtHero(h.piece); if (h.unlocked) setPlayerPiece(h.piece); }}>
+            <Button key={h.piece} small role="radio" aria-checked={h.piece === worn} aria-label={`${h.title}${h.unlocked ? "" : ", locked"}`} className="h-22 !min-w-0 !items-start overflow-hidden !p-0 min-[700px]:h-32" onClick={() => { lookAtHero(h.piece); if (h.unlocked) setPlayerPiece(h.piece); }}>
               <Hero form={FORM[h.piece]} color={color} mood={h.piece === worn ? "happy" : "idle"} className={h.unlocked ? "" : "unlit"} />
               {h.unlocked ? null : <Sign name="lock" className="absolute right-1 bottom-1 text-soft" />}
             </Button>

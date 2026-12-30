@@ -13,7 +13,7 @@ What the game should look and feel like, and the rules that keep it that way. `s
 ## One pixel
 
 - One art pixel is `--px`: 2 points on phones, 3 on iPad. Sprites, frames, shadows and speech tails all use it. Two pixel sizes on one screen look cheap ([Reynolds](https://www.gamedeveloper.com/art/pixel-artist-renounces-pixel-art)).
-- Five exceptions, each with a reason: while a capsule falls the camera steps closer, and the whole landscape with it, from 2 to 3 to 4; large iPads show maps and landscapes at 4 or 5 so that they fill the screen; the one big figure of a moment (level, new hero, chest, streak) is drawn at twice the size, alone on its panel; a phone of 320 points gets a board at 1.5, or it would not fit; small pictures of a piece set in the shop list are drawn at 1.
+- Six exceptions, each with a reason: on the folding iPhone, opened, letters and buttons stay as they are on a phone, while landscapes and board take 3 points for each pixel to fill the screen; while a capsule falls the camera steps closer, and the whole landscape with it, from 2 to 3 to 4; large iPads show maps and landscapes at 4 or 5 so that they fill the screen; the one big figure of a moment (level, new hero, chest, streak) is drawn at twice the size, alone on its panel; a phone of 320 points gets a board at 1.5, or it would not fit; small pictures of a piece set in the shop list are drawn at 1.
 - Sprites are never scaled, turned or softened. A second size is a second drawing.
 - Light comes from the upper left. Ramps go from dark to light and shift in hue on the way ([Slynyrd](https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes)). All colours live in `scripts/art/palettes.mjs`.
 - Figures have a dark outline and a light edge on the lit side, so they stand out on any square and at night. Dithering is for skies only ([Pixel Parmesan](https://pixelparmesan.com/blog/dithering-for-pixel-artists)).
@@ -34,6 +34,7 @@ What the game should look and feel like, and the rules that keep it that way. `s
 - Colour never carries a meaning alone: done is a green tick, chosen is a white frame, closed is a lock.
 - Spacing in steps of 4 points, touch targets of 44 or more, five tabs, a label with every icon.
 - iPad gets its own layout: board left and talk right when it lies on its side, larger pixels when it stands.
+- The folding iPhone has its clock and its camera at the side when it is closed ([Apple](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo)). Nothing but the night colour lies in that strip. Opened, the board grows to 576 points and the text doesn't.
 
 ## Type
 

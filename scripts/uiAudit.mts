@@ -40,6 +40,9 @@ const VIEWS = [
   { name: "SE", width: 375, height: 667, safe: { top: 20, bottom: 0 }, quiet: true }, // the smallest iPhone with iOS 16; measured, not in the pictures
   { name: "390", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true },
   { name: "430", width: 430, height: 932, safe: { top: 59, bottom: 34 } },
+  // The folding iPhone. Closed, it has its clock and its camera at the side; how wide that strip is, is a guess until the Simulator has told.
+  { name: "Duo", width: 466, height: 678, safe: { top: 0, right: 84, bottom: 34 }, quiet: true },
+  { name: "Duo open", width: 669, height: 951, safe: { top: 24, bottom: 20 }, quiet: true },
   { name: "iPad 820", width: 820, height: 1180, safe: { top: 24, bottom: 20 } },
   { name: "iPad 1180", width: 1180, height: 820, safe: { top: 24, bottom: 20 } },
   { name: "390 night", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true, night: true, quiet: true },
@@ -80,7 +83,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     problems.push({ kind: "sideways scroll", what: location.pathname, detail: `${document.documentElement.scrollWidth} > ${width}` });
 
   // Text
-  const texts: { el: Element; r: DOMRect; text: string }[] = [];
+  const texts: { el: Element; r: DOMRect; box: ReturnType<typeof shown>; text: string }[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
@@ -93,7 +96,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     if (r.width < 1 || box.empty || (box.right - box.left < 1.5 && box.bottom - box.top < 1.5)) continue; // one pixel is what a word gets that only VoiceOver reads
     const decorative = el.closest('[aria-hidden="true"]') && !/[\p{L}\p{N}]/u.test(node.data);
     if (decorative) continue;
-    texts.push({ el, r, text: node.data.trim() });
+    texts.push({ el, r, box, text: node.data.trim() });
     const size = parseFloat(getComputedStyle(el).fontSize);
     if (size < minText - 0.01) add("small text", el, `${size.toFixed(1)} px`);
     if (!box.scrolls && (r.left < box.left - 1.5 || r.right > box.right + 1.5 || r.top < box.top - 3 || r.bottom > box.bottom + 3))
@@ -122,13 +125,14 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       if (w > 2 && h > 3 && (pa && a.el.contains(pa) || pb && b.el.contains(pb)) && !passing(a.el, b.el)) add("overlapping text", a.el, `with "${label(b.el)}"`);
     }
 
-  // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip.
+  // The phone writes its clock over the top of the page, always in white, and what is scrolled there lies under a dark strip. On the folding one it stands at the side, where nothing is scrolled away.
   const inset = document.body.appendChild(document.createElement("i"));
-  inset.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top)";
-  const clock = parseFloat(getComputedStyle(inset).paddingTop);
+  inset.style.cssText = "position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)";
+  const [clock, right, left] = (["paddingTop", "paddingRight", "paddingLeft"] as const).map((side) => parseFloat(getComputedStyle(inset)[side]));
   inset.remove();
   const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
-  if (!scrolled) for (const { el, r } of texts) if (r.top < clock) add("under the phone's clock", el, `${Math.round(clock - r.top)} px`);
+  const aside = (r: { left: number; right: number }) => Math.max(left - r.left, r.right - (document.documentElement.clientWidth - right));
+  for (const { el, r, box } of texts) if (Math.max(scrolled ? 0 : clock - r.top, aside(box)) > 0.5) add("under the phone's clock", el, `${Math.round(Math.max(clock - r.top, aside(box)))} px`);
 
   // Controls
   const controls = [...root.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=switch],[role=tab],[role=slider]")]
@@ -153,6 +157,7 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       if (mine(cx, cy)) { w = Math.max(w, reach(-1, 0) + reach(1, 0) + 1); h = Math.max(h, reach(0, -1) + reach(0, 1) + 1); }
     }
     if (w < minTap - 0.5 || h < minTap - 0.5) add("small tap target", el, `${Math.round(w)}×${Math.round(h)}`);
+    if ((left || right) && r.width < innerWidth && aside(shown(el, r)) > 0.5) add("under the phone's clock", el, `${Math.round(aside(shown(el, r)))} px`);
   }
   for (const el of controls) {
     if (el.matches(".stop")) continue; // on the map everything stands on its stone
