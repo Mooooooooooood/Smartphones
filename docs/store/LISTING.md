@@ -36,7 +36,7 @@ puzzle,tactics,openings,checkmate,endgame,beginner,offline,coach,trainer,board,s
 ```
 Pawnquest teaches chess from the very first square, in a small pixel world that grows with what you know.
 
-You begin as a single pawn. Your hero walks through four worlds, and every lesson you finish becomes a camp on the map. When you still know it days and weeks later, the camp grows into a hut, a house and a tower.
+You begin as a single pawn. Your hero walks through four worlds, and every lesson you finish becomes a camp on the map. Win its small game and the camp is a hut. When you still know it days and weeks later, it grows into a house and a tower.
 
 Every wrong move gets a reason
 One plain sentence says what the move gives away, and the board shows the answer you didn't see. If you miss again, the right piece lights up. After that you are shown the way, and the puzzle comes back tomorrow.
