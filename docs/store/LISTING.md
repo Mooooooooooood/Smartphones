@@ -70,13 +70,13 @@ Pawnquest teaches chess to beginners. It needs no account, no network and no per
 
 How to see it all:
 1. Welcome: type any name or tap Skip.
-2. Academy: all lessons of the first world are open. The first one takes about two minutes. The trial at the end of the path is open as well: ten tasks on the board, eight right open the next world. The other worlds work the same way with other content.
-3. Puzzles: Climb gives a set of ten at the player's strength. The first ones are nearly empty boards. The puzzle of the day changes at midnight.
-4. Play: choose a rival, a colour, then Play. Hint shows a good move. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
-5. Openings are on the Puzzles page.
+2. Academy: all lessons of the first world are open. The first one takes about two minutes. Vera's trial at the end of the path is open as well: ten tasks on the board, eight right open the next world. The other worlds work the same way with other content.
+3. Openings: the second part of the Academy page. Every line is shown first and then played from memory.
+4. Puzzles: Climb gives a set of ten at the player's strength. The first ones ask for a single move. The puzzle of the day changes at midnight.
+5. Play: choose a rival and a colour, then Play. Hint shows a good move. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
 6. Shop: the coins at the top of Home. Coins are earned by playing and can't be bought. They buy looks (pieces, boards, colours, titles), hints and skips.
 7. Capsule machine: it stands at the lake on Home as soon as the first lesson is finished, which also brings the first token. A token opens one capsule. Tokens come only from finished lessons, trials, first wins over a rival and skills that still hold after a week. They can't be bought, neither with money nor with coins. What is inside and how likely it is stands on the machine before a token is used, no prize comes twice, and all 70 prizes are for looks only.
-8. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a complete reset.
+8. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a reset of all progress.
 
 The computer rivals think on the device. All pages, pictures and puzzles are inside the app; it loads no website. Most puzzles come from a public-domain collection of positions from real games, and a chess engine confirmed every answer.
 ```

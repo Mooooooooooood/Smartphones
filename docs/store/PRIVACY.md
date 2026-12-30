@@ -47,7 +47,8 @@ websites. A made-up name for your hero is fine.
 
 ## Deleting everything
 
-Reset all progress, at the end of Settings, deletes it at once. So does deleting the app.
+Reset all progress, at the end of Settings, deletes it at once. Only the switches for this device stay as they are:
+sound, music, vibration, letters and time of day. Deleting the app deletes those as well.
 
 ## Changes
 

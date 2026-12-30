@@ -11,7 +11,7 @@ export const PRIVACY: { date: string; parts: [title: string, text: string][] } =
     ["Copies", "Export in Settings saves your progress as a file. It goes only where you send it. A backup of your whole device, for example in iCloud, can hold the game's data as well."],
     ["What Apple may pass on", "If you have agreed to it in your device's settings, Apple gives us crash reports and general figures about the app. They don't tell us who you are."],
     ["Children", "The game asks for nothing personal, at any age. There is no chat, no contact with other players and no link to other websites. A made-up name for your hero is fine."],
-    ["Deleting everything", "Reset all progress, at the end of Settings, deletes it at once. So does deleting the app."],
+    ["Deleting everything", "Reset all progress, at the end of Settings, deletes it at once. Only the switches for this device stay as they are: sound, music, vibration, letters and time of day. Deleting the app deletes those as well."],
     ["Changes", "If any of this ever changes, this page says so first, with a new date."],
   ],
 };

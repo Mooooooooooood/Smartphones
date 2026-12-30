@@ -7,6 +7,7 @@ import { loadPuzzles } from "@/content/puzzles";
 import { OPENINGS } from "@/content/openings";
 import { OPPONENTS } from "@/content/opponents";
 import { CONTACT, PRIVACY } from "@/content/privacy";
+import { DEVICE_KEYS } from "@/data/backupSchema";
 
 let passed = 0;
 const failed: string[] = [];
@@ -76,6 +77,9 @@ for (const [f, text] of source) ok(`src/${f} announces nothing that isn't there`
 const policy = plain(read("docs/store/PRIVACY.md"));
 for (const [title, text] of PRIVACY.parts) ok(`the policy's part “${title}” reads the same in the app and on paper`, policy.includes(`## ${title} ${text}`));
 ok("so does its date", policy.includes(PRIVACY.date));
+const STAYS: Record<string, string> = { "tabiya-theme": "time of day", "rang-sound": "sound", "rang-sound-mig": "sound", "rang-volume": "sound", "rang-music": "music", "rang-music-volume": "music", "rang-haptics": "vibration", "rang-font": "letters" };
+const deleting = PRIVACY.parts.find(([title]) => title === "Deleting everything")![1];
+for (const key of DEVICE_KEYS) ok(`the policy says that a reset leaves ${key} alone`, STAYS[key] !== undefined && new RegExp(`stay[^.]*${STAYS[key]}`).test(deleting), deleting);
 const settings = read("src/features/settings/SettingsSheet.tsx");
 ok("it names buttons that exist", [">Export<", ">Reset all progress<"].every((b) => settings.includes(b.slice(0, -1)) || settings.includes(b)));
 ok("the only file the app loads by itself is its own tune", /const SRC = "\/audio\//.test(read("src/lib/music.ts")) && read("src/lib/music.ts").match(/\bfetch\(/g)?.length === 1 && read("src/lib/music.ts").includes("fetch(SRC)"));
