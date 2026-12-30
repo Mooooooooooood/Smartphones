@@ -52,6 +52,16 @@ final class PlayTests: XCTestCase {
         let ready = page.buttons.matching(NSPredicate(format: "label == 'First moment' OR label == 'Done'")).firstMatch
         XCTAssertTrue(ready.waitForExistence(timeout: 60), "the review never came to an end")
         picture("review")
+
+        // A copy of the progress leaves through the phone's own share sheet.
+        press("Leave the review", .button)
+        press("Settings", .button)
+        press("Export", .button)
+        let sheet = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'ActivityListView', 'UIActivityContentView'} OR label == 'Save to Files'")).firstMatch
+        let came = sheet.waitForExistence(timeout: 30)
+        picture("share")
+        if !came { keep(XCTAttachment(string: app.debugDescription), "share-tree") }
+        XCTAssertTrue(came, "Export opened no share sheet")
     }
 
     /// A lesson, a puzzle and a match without a network on a phone that never had one. The match goes on after the app was closed in the middle of it, and at the end all three are still known.
@@ -147,7 +157,16 @@ final class PlayTests: XCTestCase {
         app.launch()
         let skip = page.buttons["Skip"], home = page.links["Home"]
         for _ in 0..<60 where !skip.exists && !home.exists { Thread.sleep(forTimeInterval: 1) }
-        if skip.exists { skip.tap() }
+        if skip.exists {
+            print("AUDIT Skip lies at \(skip.frame) in a window of \(app.frame.size)")
+            skip.tap()
+            // The first Simulator of the folding iPhone is said to lose taps at the upper edge. Then the log says so, and the visit goes on.
+            if !home.waitForExistence(timeout: 10) {
+                picture("skip-did-nothing")
+                print("AUDIT Skip did nothing. Once more, at its lower edge")
+                skip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            }
+        }
         XCTAssertTrue(home.waitForExistence(timeout: 20), "Home never came")
     }
 

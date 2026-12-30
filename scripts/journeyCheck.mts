@@ -522,11 +522,52 @@ async function reviewNotes(page: Page) {
   }
 }
 
+/* ---------- the test for the iPhone, line by line ---------- */
+
+const swift = readFileSync("ios/App/Tests/PlayTests.swift", "utf8");
+const linesOf = (name: string) => swift.match(new RegExp(`func ${name}\\(.*\\) \\{\\n([^]*?)\\n {4}\\}\\n`))![1].split("\n").map((l) => l.trim());
+/** Macs with Xcode are scarce, so a button that has another name now must be missed here and not there. Reads the few forms of a line that PlayTests.swift uses, and refuses any other. */
+async function walk(page: Page, lines: string[], names: Record<string, string> = {}): Promise<void> {
+  const word = (w: string) => /^"(.*)"$/.exec(w)?.[1] ?? names[w];
+  const see = (text: string) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 30_000 });
+  const tap = (square: string) => page.getByRole("button", { name: new RegExp(`^${square},`) }).first().click();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], loop = /^for \((\w+), (\w+)\) in \[(.*)\] \{(?: (.*) \})?$/.exec(line);
+    if (loop) {
+      const end = loop[4] ? i : lines.indexOf("}", i);
+      for (const [, a, b] of loop[3].matchAll(/\("(\w+)", "(\w+)"\)/g)) await walk(page, loop[4] ? [loop[4]] : lines.slice(i + 1, end), { [loop[1]]: a, [loop[2]]: b });
+      i = end;
+      continue;
+    }
+    const [, name, inside] = /^([\w.]+)\((.*)\)$/.exec(line) ?? [], [one, two = "", three] = (inside ?? "").split(", ");
+    const role = two.slice(1) as "link" | "button", labels = [...line.matchAll(/label (?:==|CONTAINS) '([^']+)'/g)].map((m) => m[1]);
+    if (name === "press") await page.getByRole(role, { name: three ? new RegExp(`^${word(one)}`) : word(one), exact: !three }).first().click();
+    else if (name === "wait" && !one.startsWith("for:")) await see(word(one));
+    else if (name === "tap") await tap(word(one));
+    else if (name === "open") await button(page, "Skip");
+    else if (name === "app.launch") await page.goto(server.url);
+    else if (name === "lessonOne" || name === "firstPuzzle") await walk(page, linesOf(name), { way: one ? word(one.replace("by: ", "")) : "Climb" });
+    else if (name === "giveUp") { await resign(page); await button(page, "Continue"); }
+    else if (name === "move") {
+      await see("Your move");
+      for (const square of [one, two]) await tap(word(square));
+      const bea = page.getByRole("button", { name: "Play on" });
+      if (await bea.or(page.getByText("Your move", { exact: true })).first().waitFor().then(() => bea.isVisible())) await bea.click();
+    } else if (/^let \w+ = page\./.test(line) && labels.length) await page.getByRole(/page\.(link|button)s/.exec(line)![1] as "link", { name: new RegExp(labels.join("|")) }).first().waitFor({ timeout: 60_000 });
+    else if (/staticTexts\["/.test(line)) await see(/staticTexts\["([^"]+)"\]/.exec(line)![1]);
+    else if (!/^$|^\/\/|^(picture|keep|wait|XCTAssertTrue|XCUIDevice\S+|app\.\w+)\(|^(let (answer|sheet|came) =|answer\.|URLSession|if !came )/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
+  }
+}
+
 const started = Date.now();
 await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
   journey("a puzzle left out", { path: "/puzzles/?review=1", seed: { puzzleAttempts: HANDMADE.slice(0, 2).map((p, i) => ({ puzzleId: p.id, theme: p.theme, correct: false, attemptedMove: "a1a2", correctMove: p.line[0], ratingBefore: 400, ratingAfter: 390, xpAwarded: 0, attemptedAt: 2 - i })) } }, skipping),
   journey("an opening with two lines", { path: `/openings/${fork.id}/` }, twoLines),
+  ...["testFirstVisit", "testOffline"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
+    await walk(page, linesOf(test));
+    check(`${test}: every button, word and square is where PlayTests.swift looks for it`, true);
+  }, { viewport: { width: 375, height: 667 } })),
   journey("the review notes", { path: "/", firstLaunch: true }, reviewNotes),
   journey("a building", { path: "/academy/" }, building),
   // By somebody who knows the rules and has not done a single lesson.
