@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { exportAll, importAll, resetAll } from "@/data/backup";
+import { exportAll, importAll, resetAll, saveCopy } from "@/data/backup";
 import { todayKey } from "@/domain/progression/leveling";
 import { APP_VERSION } from "@/lib/version";
 import { isNative } from "@/lib/native";
@@ -85,6 +85,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
     setBusy(true);
     try {
       await write();
+      await saveCopy(); // at once, or the next start could bring the old progress back
       setStatus({ ok: true, text: done });
       setTimeout(() => location.reload(), 600);
     } catch (e) {

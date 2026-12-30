@@ -106,6 +106,14 @@ final class PlayTests: XCTestCase {
         picture("offline-academy")
     }
 
+    /// The script has just emptied the web view's storage, as iOS may do when the phone runs out of space. The app has a copy of its own.
+    func testBroughtBack() {
+        app.launch()
+        press("Profile", .link)
+        XCTAssertTrue(page.staticTexts["Your matches"].waitForExistence(timeout: 20), "the progress is gone")
+        picture("brought-back")
+    }
+
     /// What VoiceOver finds on the main screens, and what Apple's own accessibility audit says about them (information, not a verdict).
     func testAudit() {
         open()

@@ -1,3 +1,4 @@
+import { isNative } from "@/lib/native";
 import { getDb } from "./db";
 import { BACKUP_APP, BACKUP_VERSION, BACKUP_TABLES, DEVICE_KEYS, isAppKey, validateBackup, type BackupData } from "./backupSchema";
 
@@ -44,4 +45,38 @@ export async function resetAll(): Promise<void> {
     for (const name of BACKUP_TABLES) await db.table(name).clear();
   });
   for (const key of appKeys()) if (!DEVICE_KEYS.includes(key)) localStorage.removeItem(key);
+}
+
+/* iOS may empty what a web view keeps when the phone runs out of space (https://capacitorjs.com/docs/guides/storage).
+   So the iPhone app has a copy in a file of its own, written by ProgressCopyPlugin in ios/App/App/CapacitorView.swift. */
+interface ProgressCopy {
+  write(o: { text: string }): Promise<void>;
+  read(): Promise<{ text: string }>;
+}
+let plugin: ProgressCopy | undefined;
+const copy = async () => {
+  const { registerPlugin } = await import("@capacitor/core");
+  plugin ??= registerPlugin<ProgressCopy>("ProgressCopy");
+  return { plugin }; // in a box: a plugin takes every name for a method of its own, also the "then" that await looks for
+};
+
+export async function saveCopy(): Promise<void> {
+  if (isNative()) await (await copy()).plugin.write({ text: JSON.stringify(await exportAll()) });
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Two seconds after the last change, when the moment that celebrates it is over. */
+export function saveCopySoon(): void {
+  if (!isNative()) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => void saveCopy().catch(() => {}), 2_000);
+}
+
+/** At the start. True when the web view had been emptied and everything is back: then the page has to load again. */
+export async function bringBack(): Promise<boolean> {
+  if (!isNative() || (await getDb().profile.count())) return false;
+  const saved = JSON.parse((await (await copy()).plugin.read()).text || "null") as BackupData | null;
+  if (!saved?.tables.profile.length) return false; // a new player, or one who has erased everything
+  await importAll(saved);
+  return true;
 }

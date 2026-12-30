@@ -87,14 +87,19 @@ export const stored = (page: Page): Promise<Stored> =>
     return { version, tables, local: { ...localStorage } };
   });
 
-/** Init script: the page finds what Apple's web view and Capacitor put into it in the iPhone app. Vibrations go to `felt.buzz`, if a check keeps one. */
+/** Init script: the page finds what Apple's web view and Capacitor put into it in the iPhone app. Vibrations go to `felt.buzz`, if a check keeps one, and the copy of the progress to `appFolder`, if a check plays the app's own folder. */
 export function inTheApp() {
+  const w = window as unknown as { felt?: { buzz: unknown[] }; appFolder?: (text: string | null) => Promise<string> };
+  const promises = (...names: string[]) => names.map((name) => ({ name, rtype: "promise" }));
   Object.assign(window, {
     webkit: { messageHandlers: { bridge: {} } },
     Capacitor: {
       isNativePlatform: () => true,
-      PluginHeaders: [{ name: "Haptics", methods: [{ name: "impact", rtype: "promise" }] }],
-      nativePromise: async (_plugin: string, _method: string, { style }: { style: string }) => void (window as { felt?: { buzz: unknown[] } }).felt?.buzz.push(style),
+      PluginHeaders: [{ name: "Haptics", methods: promises("impact") }, { name: "ProgressCopy", methods: promises("write", "read") }],
+      nativePromise: async (plugin: string, _method: string, options?: { style?: string; text?: string }) => {
+        if (plugin === "ProgressCopy") return { text: (await w.appFolder?.(options?.text ?? null)) ?? "" };
+        w.felt?.buzz.push(options?.style);
+      },
     },
   });
 }

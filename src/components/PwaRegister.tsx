@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { primeOnGesture } from "@/lib/sound";
 import { isNative } from "@/lib/native";
+import { bringBack } from "@/data/backup";
 import { useProfileStore } from "@/state/profileStore";
 
 /** What every screen needs at start-up: stored progress, sound, and the offline service worker. */
@@ -11,6 +12,7 @@ export default function PwaRegister() {
     // Again whenever the player comes back to this tab, because another one may have earned something.
     const readProgress = () => { if (!document.hidden) void useProfileStore.getState().hydrate(); };
     readProgress();
+    void bringBack().then((back) => { if (back) location.reload(); }).catch(() => {});
     document.addEventListener("visibilitychange", readProgress);
     primeOnGesture();
     // Safari doesn't focus a button that is tapped, and a window it opens couldn't give the focus back.

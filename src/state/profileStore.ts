@@ -31,6 +31,7 @@ import { loadBossResults, saveBossResult } from "@/data/academyRepository";
 import { loadDailyTraining, loadDaysPlayed, saveDailyTraining } from "@/data/dailyRepository";
 import { loadRewardClaims, saveRewardClaim } from "@/data/rewardRepository";
 import { loadMatches, saveMatch } from "@/data/matchRepository";
+import { saveCopySoon } from "@/data/backup";
 import type { BossResultRow, MatchResult, MatchRow } from "@/data/db";
 import type { Puzzle } from "@/content/puzzles";
 import { newCard, review, SKILL, type ReviewCard } from "@/domain/training/srs";
@@ -196,6 +197,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     known = updatedAt;
     const trouble = (await Promise.all(saves.map((write) => write()))).every(Boolean) ? null : "save";
     if (trouble !== get().trouble) set({ trouble });
+    saveCopySoon();
   }
 
   async function readStored() {

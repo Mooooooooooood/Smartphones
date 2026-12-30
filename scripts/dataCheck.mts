@@ -8,6 +8,7 @@
  *    reported and made up for; two open tabs don't undo each other.
  * 3. Export, reset, import gives back every table and every setting; a bad file changes nothing.
  * 4. Databases of all shipped versions, 1 to 6, open in today's app with every row kept.
+ * 5. An iPhone that runs out of space may empty what a web view keeps. The app brings everything back from a copy of its own.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -354,6 +355,41 @@ const noShareSheet = () =>
     check("the app speaks of no browser and no home screen", /Reset/.test(all) && !/Safari|home screen/i.test(all), all);
   });
 
+/** The app's own folder is played by `folder`: iOS doesn't touch it when it empties the web view's storage. */
+const emptied = () =>
+  player("storage emptied by the phone", async (page, context) => {
+    let folder = "", loads = 0;
+    await context.exposeFunction("appFolder", (text: string | null) => (text === null ? folder : (folder = text)));
+    await page.addInitScript(inTheApp);
+    await page.evaluate(() => { localStorage.setItem("rang-onboarded", "1"); localStorage.setItem("rang-player-name", "Noor"); });
+    await page.goto("/profile/");
+    await buyHints(page);
+    for (let i = 0; !folder && i < 50; i++) await page.waitForTimeout(100);
+    const had = await stored(page);
+    const copy = JSON.parse(folder || "null");
+    check("the app keeps a copy of everything outside the web view", !!copy && Object.entries(had.tables).every(([name, rows]) => same(copy.tables[name], rows)) && isDeepStrictEqual(copy.settings, had.local), copy);
+
+    await page.goto("/icon-192.png"); // same origin, no app code
+    await page.evaluate(async () => {
+      localStorage.clear();
+      await new Promise((done) => { const gone = indexedDB.deleteDatabase("tabiya"); gone.onsuccess = gone.onerror = done; });
+    });
+    await page.goto("/profile/");
+    await page.getByText(`A run of ${before.streak} days`).waitFor();
+    const back = await stored(page);
+    check("an emptied web view: progress, name and settings are back at the next start", Object.entries(had.tables).every(([name, rows]) => same(back.tables[name], rows)) && Object.entries(had.local).every(([key, value]) => back.local[key] === value), back);
+
+    await settings(page);
+    await page.getByRole("button", { name: /Reset/ }).click();
+    await Promise.all([reloaded(page), page.getByRole("button", { name: "Erase everything" }).click()]);
+    page.on("load", () => loads++);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Skip/ }).waitFor();
+    await page.waitForTimeout(1_000);
+    const erased = await stored(page);
+    check("what the player has erased doesn't come back, and the page doesn't load in circles", erased.tables.profile.length === 0 && !erased.local["rang-player-name"] && !folder.includes("Noor") && loads === 1, [erased.tables.profile, erased.local, loads]);
+  }, { returning: false });
+
 /* ---------- 4. databases as earlier versions left them ---------- */
 
 const SHIPPED: Record<string, string> = {
@@ -410,7 +446,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
 
 /* ---------- run, six players at a time ---------- */
 
-const queue = [...visits, slowRead, failingRead, lessonWhileUnread, lostLesson, twoTabs, roundTrip, sharedBackup, noShareSheet, ...upgrades];
+const queue = [...visits, slowRead, failingRead, lessonWhileUnread, lostLesson, twoTabs, roundTrip, sharedBackup, noShareSheet, emptied, ...upgrades];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await queue.shift()!(); }));
 await browser.close();
 server.close();

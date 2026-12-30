@@ -183,6 +183,16 @@ function visit([role, type]) {
   }
   results.push(playOrRepeat("testFirstVisit", id, dir));
   if (role === "smallest iPhone") {
+    // What iOS may do when the phone runs out of space. The first visit has left something to lose.
+    results.push(attempt("emptying the web view's storage", () => {
+      spawnSync("xcrun", ["simctl", "terminate", id, APP]);
+      wait(5_000); // the web view's own processes end a moment later
+      const storage = join(sim("get_app_container", id, APP, "data"), "Library/WebKit"), lost = files(storage).filter((f) => /IndexedDB/.test(f)).length;
+      if (!lost) throw new Error("There is no database in it.");
+      rmSync(storage, { recursive: true });
+      console.log(`The web view's storage is empty now, ${lost} files of the database are gone`);
+      return play("testBroughtBack", id, dir);
+    }) ?? false);
     results.push(playOrRepeat("testAudit", id, dir));
     const restart = () => { spawnSync("xcrun", ["simctl", "terminate", id, APP]); spawn("xcrun", ["simctl", "launch", id, APP]); }; // doesn't wait for the app
     attempt("pictures of the start", () => {
