@@ -75,6 +75,15 @@ function withoutNetwork(play) {
 /** Gathering evidence must not end the run. */
 const attempt = (what, job) => { try { return job(); } catch (e) { console.log(`Not done: ${what}. ${String(e.stderr || e.message).trim().split("\n")[0]}`); } };
 
+/** A folding phone has two displays, and simctl wants each asked for by its number. Says which files it wrote. */
+function photograph(id, file) {
+  const { status, stderr } = spawnSync("xcrun", ["simctl", "io", id, "screenshot", file], { encoding: "utf8", timeout: left(2) });
+  if (status === 0) return [file];
+  const displays = [...(stderr ?? "").matchAll(/--display=(\d+)/g)].map(([option, number]) => [option, file.replace(".png", `-${number}.png`)]);
+  if (!displays.length) throw new Error(stderr || "no answer");
+  return displays.map(([option, name]) => (sim("io", id, "screenshot", option, name), name));
+}
+
 /** Plays one test of ios/App/Tests on a running device and keeps what it saw. Says whether it passed. */
 function play(test, id, dir) {
   if (end - Date.now() < 3 * MINUTES) return console.log(`${test}: NOT RUN, no time left after ${clock()}`), false;
@@ -88,11 +97,11 @@ function play(test, id, dir) {
     console.log(slow.map((s) => `  ${s.took.toFixed(1)} s at ${s.at} s: ${s.what}`).join("\n"));
     if (!good) console.log(lines.slice(-50).join("\n"));
   });
-  if (!good) attempt("a last picture", () => sim("io", id, "screenshot", `${dir}/${test}-where-it-ended.png`));
+  if (!good) attempt("a last picture", () => photograph(id, `${dir}/${test}-where-it-ended.png`));
   // Pictures by their own names, and whatever the page wrote to its console.
   attempt("pictures", () => {
     get("xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", `${dir}/raw-${test}`);
-    for (const { attachments } of JSON.parse(readFileSync(`${dir}/raw-${test}/manifest.json`, "utf8"))) for (const a of attachments) renameSync(`${dir}/raw-${test}/${a.exportedFileName}`, `${dir}/${a.suggestedHumanReadableName.replace(/_\d+_[\w-]+(?=\.\w+$)/, "")}`);
+    for (const { attachments } of JSON.parse(readFileSync(`${dir}/raw-${test}/manifest.json`, "utf8"))) for (const a of attachments) renameSync(`${dir}/raw-${test}/${a.exportedFileName}`, `${dir}/${a.suggestedHumanReadableName.replace(/_\d+_[\w-]+(?=\.\w+$)/, "").replace(/[":<>|*?/]/g, "")}`); // GitHub takes no file with such a name, and then none at all
   });
   attempt("the app's log", () => {
     get("xcrun", "xcresulttool", "export", "diagnostics", "--path", result, "--output-path", `${dir}/log-${test}`);
@@ -129,9 +138,10 @@ function visit([role, type]) {
   const calm = (on) => sim("spawn", id, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", String(on));
   calm(true);
   attempt("its size", () => {
-    sim("io", id, "screenshot", `${dir}/before.png`);
-    const png = readFileSync(`${dir}/before.png`);
-    console.log(`its screen: ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
+    for (const file of photograph(id, `${dir}/before.png`)) {
+      const png = readFileSync(file);
+      console.log(`its screen: ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
+    }
   });
   const results = [];
   if (offline) {
@@ -144,13 +154,13 @@ function visit([role, type]) {
     const restart = () => { spawnSync("xcrun", ["simctl", "terminate", id, APP]); spawn("xcrun", ["simctl", "launch", id, APP]); }; // doesn't wait for the app
     attempt("pictures of the start", () => {
       restart();
-      for (let n = 0, from = Date.now(); n < 8 && Date.now() - from < MINUTES / 2; n++) sim("io", id, "screenshot", `${dir}/start-${n}-${Date.now() - from}ms.png`);
+      for (let n = 0, from = Date.now(); n < 8 && Date.now() - from < MINUTES / 2; n++) photograph(id, `${dir}/start-${n}-${Date.now() - from}ms.png`);
     });
     attempt("the largest text", () => {
       sim("ui", id, "content_size", "accessibility-extra-extra-extra-large");
       restart();
       wait(20_000);
-      sim("io", id, "screenshot", `${dir}/largest-text.png`);
+      photograph(id, `${dir}/largest-text.png`);
       sim("ui", id, "content_size", "large");
     });
     // Last of all, because it may keep the Mac busy: what the moving picture of Home costs without a graphics chip.
