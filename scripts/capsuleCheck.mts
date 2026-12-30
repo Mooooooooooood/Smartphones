@@ -4,6 +4,7 @@ import atlas from "@/art/atlas.json";
 import { ALL_LESSONS, BOSSES } from "@/content/academy";
 import { MACHINES, RANKS, type Prize } from "@/content/capsules";
 import { OPPONENTS } from "@/content/opponents";
+import { CONSUMABLE_ITEMS, SHOP_ITEMS } from "@/content/shop";
 import { TITLES } from "@/content/titles";
 import { draw, inside, odds, tokensEarned, tokensLeft } from "@/domain/progression/capsules";
 import { newCard, review, SKILL, type ReviewCard } from "@/domain/training/srs";
@@ -49,6 +50,7 @@ const everything = {
   matches: OPPONENTS.flatMap((o) => [{ opponentId: o.id, result: "win" }, { opponentId: o.id, result: "win" }]),
 };
 ok("a newcomer has no token", tokensEarned(nobody) === 0);
+ok("nothing that coins buy is called a token", ![...SHOP_ITEMS, ...CONSUMABLE_ITEMS].some((i) => /token/i.test(`${i.label} ${i.desc ?? ""}`)));
 ok(`all deeds together bring as many tokens as there are capsules (${tokensEarned(everything)} for ${all.length})`, tokensEarned(everything) === all.length);
 ok("one finished lesson, one token", tokensEarned({ ...nobody, completed: { [ALL_LESSONS[0].id]: true } }) === 1);
 ok("one trial, one token", tokensEarned({ ...nobody, bossCleared: { "tier-0": true } }) === 1);

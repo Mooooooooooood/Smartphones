@@ -55,8 +55,8 @@ export const COLOR_ITEMS: ShopItem[] = PLAYER_COLORS.filter((c) => c.price > 0).
 
 // --- Consumables (count-based; repeatable; not in the owned set) ---
 export const CONSUMABLE_ITEMS: ShopItem[] = [
-  { id: "consumable-hint", kind: "consumable", refId: "hint", label: "Hint Tokens", price: 25, grant: 3, desc: "Three hints for puzzles" },
-  { id: "consumable-skip", kind: "consumable", refId: "skip", label: "Puzzle Skips", price: 20, grant: 3, desc: "Leave three puzzles for later" },
+  { id: "consumable-hint", kind: "consumable", refId: "hint", label: "Hints", price: 25, grant: 3, desc: "Three hints for puzzles" },
+  { id: "consumable-skip", kind: "consumable", refId: "skip", label: "Skips", price: 20, grant: 3, desc: "Leave out three puzzles" },
 ];
 
 /** Pure purchase guard for owned-set items (mirrors the store's buyItem). */

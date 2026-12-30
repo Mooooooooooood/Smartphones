@@ -92,7 +92,7 @@ const opening = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so 
 async function buyHints(page: Page) {
   await page.getByRole("button", { name: "Open shop" }).click();
   await page.getByRole("radio", { name: "Items" }).click();
-  await page.getByRole("listitem", { name: "Hint Tokens" }).getByRole("button").click();
+  await page.getByRole("listitem", { name: "Hints" }).getByRole("button").click();
   await page.getByRole("button", { name: /^Buy/ }).click();
 }
 /** Screens with a board have no shop, so the way there leads out through their X. */
