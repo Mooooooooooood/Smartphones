@@ -54,7 +54,6 @@ export default function AcademyScreen() {
   const open = isTierUnlocked(world.tier, state);
   const trial = world.boss ? bossStatus(world.boss.id, state) : "locked";
   const claimed = Boolean(claimedRewards[CHEST.id]);
-  const why = (first: string) => { fx.wrong(); setSaid(open ? first : `Pass the trial in ${worldOf(world.tier - 1).name} to enter this world.`); };
   const turn = (by: number) => { fx.tap(); setPicked(world.tier + by); };
 
   return (
@@ -94,33 +93,33 @@ export default function AcademyScreen() {
           <ol>
             {world.lessons.map((l, i) => {
               const status = lessonStatus(l, state);
-              const before = world.lessons[i - 1]?.title;
+              const now = l === next.lesson;
               return (
-                <li key={l.id} ref={status === "available" ? here : undefined}>
-                  <Stop at={stops[i]} href={status === "locked" ? undefined : `/academy/${l.id}`} onLocked={() => why(`Finish “${before}” first.`)} picture={status === "completed" ? <Building world={world.tier} stage={stage(l.id)} dark={due.includes(l.id)} /> : <Sprite sheet="stones" x={status === "locked" ? 0 : 36} w={36} h={28} />}>
+                <li key={l.id} ref={now ? here : undefined}>
+                  <Stop at={stops[i]} href={status === "locked" ? undefined : `/academy/${l.id}`} onLocked={fx.wrong} picture={status === "completed" ? <Building world={world.tier} stage={stage(l.id)} dark={due.includes(l.id)} /> : <Sprite sheet="stones" x={status === "locked" ? 0 : 36} w={36} h={28} />}>
                     <span className={status === "locked" ? "text-soft" : ""}>{l.title}</span>
                     {status === "completed" ? <span className={due.includes(l.id) ? "text-gold" : "text-soft"}><span className="sr-only">, </span>{STAGES[stage(l.id)]}{due.includes(l.id) ? ", dark" : ""}</span> : null}
-                    {status === "available" ? <span className="btn btn-gold btn-small">Start</span> : null}
+                    {now ? <span className="btn btn-gold btn-small">Start</span> : null}
                   </Stop>
-                  {status === "available" ? <Traveller at={stops[i]}><Hero {...hero} /></Traveller> : null}
+                  {now ? <Traveller at={stops[i]}><Hero {...hero} /></Traveller> : null}
                 </li>
               );
             })}
             {world.boss ? (
-              <li ref={trial === "ready" ? here : undefined}>
-                <Stop at={stops[world.lessons.length]} href={trial === "locked" ? undefined : `/academy/boss/${world.boss.id}`} onLocked={() => why(`The trial opens when all ${total} lessons are done.`)} picture={<Sprite sheet="gates" x={trial === "completed" ? 48 : 0} w={48} h={48} />}>
+              <li ref={world.boss === next.boss ? here : undefined}>
+                <Stop at={stops[world.lessons.length]} href={trial === "locked" ? undefined : `/academy/boss/${world.boss.id}`} onLocked={fx.wrong} picture={<Sprite sheet="gates" x={trial === "completed" ? 48 : 0} w={48} h={48} />}>
                   <span className={trial === "locked" ? "text-soft" : ""}>Vera&apos;s trial</span>
                   {trial === "completed" ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Passed</span> : null}
-                  {trial === "ready" ? <span className="btn btn-gold btn-small">Take the trial</span> : null}
+                  {world.boss === next.boss ? <span className="btn btn-gold btn-small">Take the trial</span> : trial === "ready" ? <span className="text-soft">Skip ahead</span> : null}
                 </Stop>
-                {trial === "ready" ? <Traveller at={[stops[world.lessons.length][0], stops[world.lessons.length][1] + 14]}><Hero {...hero} /></Traveller> : null}
+                {world.boss === next.boss ? <Traveller at={[stops[world.lessons.length][0], stops[world.lessons.length][1] + 14]}><Hero {...hero} /></Traveller> : null}
               </li>
             ) : null}
             {world.tier === CHEST.tier ? (
               <li>
                 <button type="button" className="chest" style={{ "--x": CHEST.at[0], "--y": CHEST.at[1] } as CSSProperties} aria-label={claimed ? "Chest, already opened" : `Chest with ${CHEST.xp} XP`} onClick={() => {
                   if (claimed) return setSaid("You have already emptied this chest.");
-                  if (done < CHEST.after) return why(`This chest holds ${CHEST.xp} XP. It opens after ${CHEST.after} lessons.`);
+                  if (done < CHEST.after) { fx.wrong(); return setSaid(`This chest holds ${CHEST.xp} XP. It opens after ${CHEST.after} lessons.`); }
                   fx.chest();
                   setChest(true);
                   void claimReward(CHEST.id, CHEST.xp);
@@ -132,7 +131,12 @@ export default function AcademyScreen() {
           </ol>
         </div>
       </div>
-      <p role="status" className={said ? "toast box box-paper" : "sr-only"}>{said}</p>
+      {open ? <p role="status" className={said ? "toast box box-paper" : "sr-only"}>{said}</p> : (
+        <div className="toast box box-paper grid justify-items-center gap-2 text-center">
+          <p>The way here leads through Vera&apos;s trial in {worldOf(frontier).name}.</p>
+          <LinkButton tone="gold" small href={`/academy/boss/${worldOf(frontier).boss.id}`}>Take the trial</LinkButton>
+        </div>
+      )}
       <Sheet open={chest} onClose={() => setChest(false)} label="Chest" className="moment">
         <div className="box p-4 text-center">
           <div className="relative mx-auto grid w-fit place-items-center [--px:4px]"><i className="rays" /><Burst /><Icon name="chestOpen" size={24} className="arrive" /></div>

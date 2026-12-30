@@ -9,7 +9,7 @@ import { PIECE_UNLOCKS } from "../src/content/pieceUnlocks.ts";
 import { THEME_INTROS, THEME_LABELS } from "../src/content/puzzles/index.ts";
 import { SHOP_ITEMS } from "../src/content/shop.ts";
 import { streakCalendar, isTodayActive } from "../src/domain/progression/streak.ts";
-import type { AcademyState } from "../src/domain/academy/progression.ts";
+import { bossStatus, lessonStatus, nextRecommended, type AcademyState } from "../src/domain/academy/progression.ts";
 
 let pass = 0;
 let fail = 0;
@@ -21,6 +21,14 @@ function ok(name: string, cond: boolean) {
 // ---- Trials ----
 ok("a trial for each world", BOSSES.length === 4 && BOSSES.every((b, i) => b.id === `tier-${i}` && b.tier === i));
 ok("a trial has a task from every lesson of its world, and none more than twice", BOSSES.every((b) => lessonsForTier(b.tier).length <= TRIAL.tasks && lessonsForTier(b.tier).length * 2 >= TRIAL.tasks));
+
+const won = (n: number, lessons: string[] = []): AcademyState => ({ completedLessonIds: Object.fromEntries(lessons.map((l) => [l, true])), bossCleared: Object.fromEntries(BOSSES.slice(0, n).map((b) => [b.id, true])) });
+ok("whoever knows a world already takes its trial at once", BOSSES.every((b, i) => bossStatus(b.id, won(i)) === "ready"));
+ok("a trial in a world that is still shut is shut, too", BOSSES.slice(1).every((b, i) => bossStatus(b.id, won(i)) === "locked"));
+ok("a won trial leads on to the next world, lessons left out or not", BOSSES.slice(1).every((_, i) => nextRecommended(won(i + 1)).lesson?.id === lessonsForTier(i + 1)[0].id));
+ok("the lessons left out stay open, every one, and come when nothing else is left", ALL_LESSONS.every((l) => lessonStatus(l, won(4)) === "available") && nextRecommended(won(4)).lesson?.id === ALL_LESSONS[0].id);
+ok("who has done it all goes to the puzzles", nextRecommended(won(4, ALL_LESSONS.map((l) => l.id))).kind === "done");
+ok("a newcomer is led from one lesson to the next, but may take any of the first world", lessonsForTier(0).every((l, i, all) => nextRecommended(won(0, all.slice(0, i).map((x) => x.id))).lesson?.id === l.id) && ALL_LESSONS.every((l) => lessonStatus(l, won(0)) === (l.tier ? "locked" : "available")));
 
 // ---- Lessons: the right answer isn't always in the same place ----
 const places = ALL_LESSONS.flatMap((l) => l.steps).flatMap((s) => (s.kind === "pick" ? [s.choices.findIndex((c) => !c.no)] : []));

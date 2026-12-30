@@ -8,7 +8,7 @@ import { dueIds } from "@/domain/training/srs";
 import type { Task } from "@/domain/training/task";
 import { PUZZLE_COINS, useProfileStore, type PuzzleResult } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Character, Hero, Icon } from "@/components/ui/art";
+import { Character, Count, Hero } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import Notice, { Waiting } from "@/components/ui/Notice";
@@ -88,7 +88,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
         who="gallop"
         solved="Solved"
         bar={
-          <StageBar exit="/puzzles" exitLabel="Leave the puzzles" right={<span className="flex items-center gap-1 pr-2"><Icon name="trophy" size={12} label="Rating" />{puzzleRating}</span>}>
+          <StageBar exit="/puzzles" exitLabel="Leave the puzzles" right={<Count icon="trophy" what={`Strength ${puzzleRating}`} className="gap-1 pr-2">{puzzleRating}</Count>}>
             <h1>{title}</h1>
             {puzzles.length > 1 ? <Lamps label={`Puzzle ${index + 1} of ${puzzles.length}`} states={puzzles.map((_, i) => (i < tries.length ? (tries[i] ? "good" : "bad") : i === index ? "now" : "next"))} /> : null}
           </StageBar>
@@ -97,7 +97,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
           <span className="flex flex-wrap items-center gap-x-3">
             {result.xpAwarded ? <span>+{result.xpAwarded} XP</span> : null}
             {change ? <span>rating {signed(change)}</span> : null}
-            {coins ? <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{coins}</span> : null}
+            {coins ? <Count icon="coin" what={`+${coins} coins`}>+{coins}</Count> : null}
           </span>
         ) : null}
         action={mode === "daily" ? <><LinkButton tone="gold" href="/puzzles?climb=1">Climb on</LinkButton><LinkButton small href="/puzzles">All puzzles</LinkButton></> : <Button tone="gold" onClick={next}>{index + 1 < puzzles.length ? "Next puzzle" : "How did it go?"}</Button>}
@@ -144,7 +144,7 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
       <Standing change={puzzleRating - from} />
       <div className="evenly gap-2">
         <LinkButton href="/puzzles">Stop here</LinkButton>
-        {more ? <Button tone="gold" onClick={again}>Ten more</Button> : <LinkButton tone="gold" href="/puzzles?climb=1">Climb</LinkButton>}
+        {more ? <Button onClick={again}>Ten more</Button> : <LinkButton href="/puzzles?climb=1">Climb</LinkButton>}
       </div>
       <Moments />
     </Talk>

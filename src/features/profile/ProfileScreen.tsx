@@ -14,9 +14,9 @@ import { academyStateFrom, puzzlesSolvedCount, selectLevel, useProfileStore } fr
 import { setPlayerName, setPlayerPiece, usePlayerName, usePlayerPiece, type BuddyPiece } from "@/lib/playerIdentity";
 import { usePlayerTitle } from "@/lib/playerTitle";
 import { fx } from "@/lib/feedback";
-import { Face, Hero, Icon, scenery, Sign } from "@/components/ui/art";
+import { Face, Hero, Icon, scenery, Sign, Tile } from "@/components/ui/art";
 import { FORM, TopBar, useHero } from "@/components/ui/bars";
-import { Button, Meter, Row } from "@/components/ui/controls";
+import { Button, LinkButton, Meter, Row } from "@/components/ui/controls";
 import { Waiting } from "@/components/ui/Notice";
 import { Week } from "@/features/home/Moments";
 
@@ -70,11 +70,12 @@ export default function ProfileScreen() {
           <p className="text-gold">{title === "none" ? rankForLevel(level.level).title : titleLabel(title)}</p>
           <Meter value={level.progress} className="mt-2" />
           <p className="mt-2 text-soft">{level.span - level.intoLevel} XP to level {level.level + 1}</p>
+          <LinkButton tone="gold" href={step.href} className="mt-3 w-[calc(100%-2*var(--px))]">{step.cta}</LinkButton>
         </section>
         <ul className="evenly text-center">
-          {[["trophy", wins, wins === 1 ? "win" : "wins"], ["puzzle", puzzleRating, "in puzzles"], ["book", `${lessons.done}/${lessons.total}`, "lessons"]].map(([icon, value, what]) => (
-            <li key={what} className="box grid justify-items-center gap-1 p-2"><Icon name={String(icon)} /><span className="text-m font-m">{value}</span><span className="text-soft">{what}</span></li>
-          ))}
+          <Tile icon="trophy" value={`${wins}`} what={wins === 1 ? "win" : "wins"} />
+          <Tile icon="puzzle" value={`${puzzleRating}`} what="strength" />
+          <Tile icon="book" value={`${lessons.done}/${lessons.total}`} what="lessons" />
         </ul>
         <section className="box p-3">
           <h2 className="mb-2 text-m">{streak > 1 ? `${streak} days in a row` : "Your week"}</h2>

@@ -6,7 +6,7 @@ import { DAILY_PUZZLE_BONUS, useDailyPuzzleDone } from "@/domain/training/dailyP
 import { ratingTier } from "@/domain/training/ladder";
 import { dayOf, dueIds, nextDue } from "@/domain/training/srs";
 import { useProfileStore } from "@/state/profileStore";
-import { Character, Crest, Icon, scenery, Sign } from "@/components/ui/art";
+import { Character, Count, Crest, Icon, scenery, Sign } from "@/components/ui/art";
 import { TopBar } from "@/components/ui/bars";
 import { LinkButton, Meter, Row } from "@/components/ui/controls";
 
@@ -18,7 +18,7 @@ export function Standing({ change = 0 }: { change?: number }) {
     <section className="box flex items-center gap-3 p-3 big:flex-col big:items-stretch" aria-label="Your puzzle rating">
       <span className="big:self-center"><Crest tier={tier.index} /></span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline justify-between text-m font-m"><span>{tier.title}</span><span>{rating}{change ? <span className={change > 0 ? "text-good" : "text-soft"}> ({change > 0 ? "+" : ""}{change})</span> : null}</span></p>
+        <p className="flex flex-wrap items-baseline justify-between text-m font-m"><span>{tier.title}</span><span role="img" aria-label={`Strength ${rating}${change ? `, ${change > 0 ? "+" : ""}${change}` : ""}`}>{rating}{change ? <span className={change > 0 ? "text-good" : "text-soft"}> ({change > 0 ? "+" : ""}{change})</span> : null}</span></p>
         <Meter value={tier.progress} className="my-1" />
         <p className="text-soft">{tier.nextTitle ? `${tier.toNext} points to ${tier.nextTitle}` : "Nobody stands higher."}</p>
       </div>
@@ -55,7 +55,7 @@ export default function PuzzleHub() {
       <div>
         <ul className="mt-4 grid gap-1 wide:mt-3">
           <li>
-            <Row href="/puzzles?daily=1" picture={<Icon name="star" size={24} />} title="Puzzle of the day" right={solvedToday ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Solved</span> : <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />{DAILY_PUZZLE_BONUS}</span>}>
+            <Row href="/puzzles?daily=1" picture={<Icon name="star" size={24} />} title="Puzzle of the day" right={solvedToday ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Solved</span> : <Count icon="coin" what={`${DAILY_PUZZLE_BONUS} coins`}>{DAILY_PUZZLE_BONUS}</Count>}>
               {solvedToday ? "A new one comes tomorrow." : "A new one every day"}
             </Row>
           </li>

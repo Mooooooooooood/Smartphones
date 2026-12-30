@@ -10,7 +10,7 @@ import { useGameStore } from "@/state/gameStore";
 import { coach } from "@/lib/choices";
 import { usePieceSet } from "@/lib/pieceSet";
 import { fx } from "@/lib/feedback";
-import { Character, Face, Icon, PieceSprite, scenery, Sign } from "@/components/ui/art";
+import { Character, Count, Face, PieceSprite, scenery, Sign } from "@/components/ui/art";
 import { TopBar } from "@/components/ui/bars";
 import { Button, Segments } from "@/components/ui/controls";
 
@@ -40,7 +40,7 @@ export default function Rivals() {
               <h2 className="text-m">{rival.name}</h2>
               <p className="text-soft">{rival.level}, strength {rival.rating}</p>
             </div>
-            <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{MATCH_COINS.win}</span></p>
+            <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><Count icon="coin" what={`+${MATCH_COINS.win} coins`}>+{MATCH_COINS.win}</Count></p>
           </div>
           <p className="mt-1">{!rival.coach ? "No warnings here, and no way back." : warned ? "Bea warns you, and moves can be taken back." : "Moves can be taken back here."}</p>
         </section>

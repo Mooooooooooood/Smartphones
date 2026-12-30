@@ -8,7 +8,7 @@ import { nextRecommended } from "@/domain/academy/progression";
 import { dayOf, isDue, SKILL, STAGES, stageOf, toGrow, type ReviewCard } from "@/domain/training/srs";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Building, Hero, Icon } from "@/components/ui/art";
+import { Building, Count, Hero } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import { SAYS, Talk } from "@/components/ui/Stage";
@@ -53,7 +53,7 @@ export default function Place({ lesson, news, onPlay, onAgain }: { lesson: Lesso
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{grown ? `${STAGES[stage]} built` : again ? "Not in a row yet" : news ? "You still know it" : STAGES[stage]}</h2>
         <p className="mt-1 text-soft">{again ? "Six tasks are plenty. Take a break, or try once more." : outlook(stage, card)}</p>
-        {news?.what === "camp" ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{lesson.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" label="Coins" />+10</span></p> : null}
+        {news?.what === "camp" ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{lesson.xpReward} XP</span><Count icon="coin" size={16} what="+10 coins">+10</Count></p> : null}
       </section>
       <div className="grid gap-2">
         {play ? <Button tone="gold" onClick={onPlay}>{again ? "Once more" : "Play the game"}</Button>

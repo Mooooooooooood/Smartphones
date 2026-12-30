@@ -34,19 +34,14 @@ export function isBossCleared(bossId: string, s: AcademyState): boolean {
 /** Tier 0 is always open; later tiers open once the previous tier's boss is cleared. */
 export const isTierUnlocked = (tier: number, s: AcademyState) => tier <= 0 || isBossCleared(TIERS[tier - 1].boss.id, s);
 
-export function lessonStatus(lesson: Lesson, s: AcademyState): LessonStatus {
-  if (!isTierUnlocked(lesson.tier, s)) return "locked";
-  if (isLessonComplete(lesson.id, s)) return "completed";
-  if (lesson.order === 1) return "available";
-  const prev = lessonsForTier(lesson.tier).find((l) => l.order === lesson.order - 1);
-  return prev && isLessonComplete(prev.id, s) ? "available" : "locked";
-}
+/** The lessons of an open world can be taken in any order; `nextRecommended` knows the best one. */
+export const lessonStatus = (lesson: Lesson, s: AcademyState): LessonStatus => (isLessonComplete(lesson.id, s) ? "completed" : isTierUnlocked(lesson.tier, s) ? "available" : "locked");
 
-/** A tier's boss is ready once every lesson in that tier is complete. */
+/** A trial is open as soon as its world is, so that nobody has to sit through what they already know. */
 export function bossStatus(bossId: string, s: AcademyState): BossStatus {
   if (isBossCleared(bossId, s)) return "completed";
   const boss = bossById(bossId);
-  return boss && isTierComplete(boss.tier, s) ? "ready" : "locked";
+  return boss && isTierUnlocked(boss.tier, s) ? "ready" : "locked";
 }
 
 export type NextStepKind = "lesson" | "boss" | "done";
@@ -61,30 +56,12 @@ export interface NextStep {
   boss?: BossChallenge;
 }
 
-/** What the player should do next, walking tiers in order. */
+/** What the player should do next: the world whose trial isn't won yet, then the lessons left out on the way. */
 export function nextRecommended(s: AcademyState): NextStep {
-  for (const t of TIERS) {
-    if (!isTierUnlocked(t.tier, s)) break;
-    const next = lessonsForTier(t.tier).find((l) => !isLessonComplete(l.id, s));
-    if (next) {
-      return {
-        kind: "lesson",
-        href: `/academy/${next.id}`,
-        title: next.title,
-        cta: `Lesson: ${next.title}`,
-        lesson: next,
-      };
-    }
-    if (!isBossCleared(t.boss.id, s)) {
-      return {
-        kind: "boss",
-        href: `/academy/boss/${t.boss.id}`,
-        title: t.boss.title,
-        cta: t.boss.title,
-        boss: t.boss,
-      };
-    }
-  }
+  const world = TIERS.find((t) => !isBossCleared(t.boss.id, s));
+  const lesson = (world ? lessonsForTier(world.tier) : ALL_LESSONS).find((l) => !isLessonComplete(l.id, s));
+  if (lesson) return { kind: "lesson", href: `/academy/${lesson.id}`, title: lesson.title, cta: `Lesson: ${lesson.title}`, lesson };
+  if (world) return { kind: "boss", href: `/academy/boss/${world.boss.id}`, title: world.boss.title, cta: world.boss.title, boss: world.boss };
   return { kind: "done", href: "/puzzles", title: "Keep training", cta: "Puzzles at your level" };
 }
 

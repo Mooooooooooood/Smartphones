@@ -10,7 +10,7 @@ import { recordOpeningRep } from "@/lib/openingReview";
 import { offBook } from "@/domain/training/offBook";
 import { fx } from "@/lib/feedback";
 import { useOnClient } from "@/lib/onClient";
-import { Icon } from "@/components/ui/art";
+import { Count, Icon } from "@/components/ui/art";
 import { StageBar } from "@/components/ui/bars";
 import Board, { type Mark } from "@/components/ui/Board";
 import { Button, LinkButton, Meter } from "@/components/ui/controls";
@@ -118,7 +118,7 @@ function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: bool
           >
             <span className="flex flex-wrap items-center gap-x-3">
               {clean ? "Not one wrong move." : first ? "Once without a slip or a hint, and it is yours." : "It comes back tomorrow."}
-              {clean && first ? <span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{REWARD}</span> : null}
+              {clean && first ? <Count icon="coin" what={`+${REWARD} coins`}>+{REWARD}</Count> : null}
             </span>
           </Note>
         )

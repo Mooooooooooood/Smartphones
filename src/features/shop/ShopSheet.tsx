@@ -10,7 +10,7 @@ import { usePlayerColor, setPlayerColor, type PlayerColorId } from "@/lib/player
 import { usePlayerTitle, setPlayerTitle } from "@/lib/playerTitle";
 import { useProfileStore } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Hero, Icon, PieceSprite, Sign, type Kind } from "@/components/ui/art";
+import { Count, Hero, Icon, PieceSprite, Sign, type Kind } from "@/components/ui/art";
 import { useHero } from "@/components/ui/bars";
 import { Button, Segments, Sheet, SheetHead } from "@/components/ui/controls";
 
@@ -60,7 +60,7 @@ export default function ShopSheet({ open, onClose }: { open: boolean; onClose: (
     <Sheet open={open} onClose={onClose} label="Shop" className="full">
       <div className="page flex min-h-dvh flex-col !pb-0">
         <SheetHead title="Shop" onClose={onClose}>
-          <span className="flex items-center gap-1 text-m"><Icon name="coin" label="Coins" />{coins.toLocaleString("en")}</span>
+          <Count icon="coin" size={16} what={`${coins} coins`} className="gap-1 text-m">{coins.toLocaleString("en")}</Count>
         </SheetHead>
 
         <div className="box flex items-end justify-center gap-3 overflow-hidden bg-[#0d0920] px-2 pt-5 pb-3 max-[359px]:[--px:1.5px]">

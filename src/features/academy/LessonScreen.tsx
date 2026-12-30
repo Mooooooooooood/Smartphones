@@ -37,7 +37,7 @@ export default function LessonScreen({ lessonId }: { lessonId: string }) {
   const state = academyStateFrom(completed, bossCleared);
   if (lessonStatus(lesson, state) === "locked") {
     const next = nextRecommended(state);
-    return <Notice title="Not open yet" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the Academy</LinkButton></>}>“{lesson.title}” opens when you have finished what comes before it.</Notice>;
+    return <Notice title="Not open yet" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the Academy</LinkButton></>}>“{lesson.title}” lies in {worldOf(lesson.tier).name}. The way there opens with the trial of {worldOf(lesson.tier - 1).name}.</Notice>;
   }
 
   const now = part ?? (completed[lesson.id] ? "place" : "steps");

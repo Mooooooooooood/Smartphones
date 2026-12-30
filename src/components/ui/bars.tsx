@@ -10,7 +10,7 @@ import { usePlayerPiece } from "@/lib/playerIdentity";
 import { fx } from "@/lib/feedback";
 import SettingsSheet from "@/features/settings/SettingsSheet";
 import ShopSheet from "@/features/shop/ShopSheet";
-import { Face, Icon, Sign, type Kind } from "./art";
+import { Count, Face, Icon, Sign, type Kind } from "./art";
 import { Meter } from "./controls";
 
 export const FORM: Record<string, Kind> = { pawn: "p", knight: "n", bishop: "b", rook: "r", queen: "q", king: "k" };
@@ -39,7 +39,7 @@ export function TopBar() {
             <Meter value={level.progress} />
           </span>
         </Link>
-        <span className="flex items-center text-s"><Icon name="flame" /><span className="sr-only">Day streak </span>{streak}</span>
+        <Count icon="flame" size={16} what={`Day streak ${streak}`} className="text-s">{streak}</Count>
         <button type="button" className="icon-btn !flex items-center text-s" onClick={() => { fx.tap(); setOpen("shop"); }}><Icon name="coin" />{coins.toLocaleString("en")}<span className="sr-only"> coins. Open shop</span></button>
         <button type="button" aria-label="Settings" className="icon-btn -mr-2" onClick={() => { fx.tap(); setOpen("settings"); }}><Sign name="gear" /></button>
       </header>

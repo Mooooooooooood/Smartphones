@@ -43,10 +43,9 @@ function Round({ again }: { again: () => void }) {
     if (over) fx.win();
   }, [at, over]);
 
-  const onward = <LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>;
   if (!order.length) {
     const day = nextDue(cards, undefined, SKILL);
-    return <Notice who={WHO} mood="happy" title="All windows are lit" action={<>{onward}<LinkButton href="/academy">To the map</LinkButton></>}>{day ? `The next building asks for you ${dayOf(day)}.` : "Win the small game at the end of a lesson, and it comes back here the next day."}</Notice>;
+    return <Notice who={WHO} mood="happy" title="All windows are lit" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the map</LinkButton></>}>{day ? `The next building asks for you ${dayOf(day)}.` : "Win the small game at the end of a lesson, and it comes back here the next day."}</Notice>;
   }
   if (!kit) return <Waiting />;
   const art = `world-${worldOf(lessonById(order[0])!.tier).art}`;
@@ -97,7 +96,7 @@ function Round({ again }: { again: () => void }) {
       </section>
       <div className="evenly gap-2">
         <LinkButton href="/">Stop here</LinkButton>
-        {dueSkills(cards).length ? <Button tone="gold" onClick={again}>More training</Button> : onward}
+        {dueSkills(cards).length ? <Button onClick={again}>More training</Button> : <LinkButton href={next.href}>{next.cta}</LinkButton>}
       </div>
       <Moments />
     </Talk>

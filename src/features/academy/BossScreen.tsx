@@ -3,12 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { bossById, lessonById, type BossChallenge } from "@/content/academy";
 import { WORLDS, worldOf } from "@/content/academy/worlds";
-import { bossStatus, nextRecommended } from "@/domain/academy/progression";
+import { bossStatus, nextRecommended, tierProgress } from "@/domain/academy/progression";
 import { drill, type Kit } from "@/domain/academy/drills";
 import { trial, TRIAL } from "@/domain/training/practice";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
-import { Character, Hero, Icon } from "@/components/ui/art";
+import { Character, Count, Hero } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import { Button, LinkButton } from "@/components/ui/controls";
 import Notice, { Waiting } from "@/components/ui/Notice";
@@ -38,8 +38,10 @@ export default function BossScreen({ bossId }: { bossId: string }) {
   const state = academyStateFrom(completed, bossCleared);
   const status = bossStatus(bossId, state);
   const next = nextRecommended(state);
+  const { done, total } = tierProgress(world.tier, state);
+  const early = status === "ready" && done < total;
   if (status === "locked")
-    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>Come back when you have finished all {lessons.length} lessons of {world.name}. Then we will see.</Notice>;
+    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>{world.name} opens with the trial of {worldOf(world.tier - 1).name}. Pass that one first, then we will see.</Notice>;
 
   const begin = () => { setOrder(trial(lessons, Math.random)); setTries([]); setAt(0); };
   const right = tries.filter(Boolean).length;
@@ -59,12 +61,13 @@ export default function BossScreen({ bossId }: { bossId: string }) {
     );
   return (
     <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={status === "completed" ? "happy" : "smug"} />}>
-      <Speech who="vera" title={status === "completed" ? "You again" : "So you made it here"}>
+      <Speech who="vera" title={status === "completed" ? "You again" : early ? "In a hurry?" : "So you made it here"}>
         <p>{TRIAL.tasks} tasks on the board, one try each. Get {TRIAL.pass} right{status === "completed" ? " once more, just for the fun of it." : ` and ${WORLDS[world.tier + 1] ? `the gate to ${worldOf(world.tier + 1).name} opens` : "the Academy has nothing left to test you on"}.`}</p>
-        {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+50</span></p>}
+        {early ? <p className="mt-1">{total - done === 1 ? "One lesson here still waits" : `${total - done} lessons here still wait`} for you. Show me that you don&apos;t need {total - done === 1 ? "it" : "them"}.</p> : null}
+        {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><Count icon="coin" what="+50 coins">+50</Count></p>}
       </Speech>
       <Button tone="gold" onClick={begin}>Begin the trial</Button>
-      {status === "completed" ? <LinkButton href={next.href}>{next.cta}</LinkButton> : null}
+      {status === "completed" || early ? <LinkButton href={next.href}>{next.cta}</LinkButton> : null}
     </Talk>
   );
 }
@@ -95,7 +98,7 @@ function Verdict({ boss, missed, right, again }: { boss: BossChallenge; missed: 
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{passed ? "Trial passed" : "Not yet"}</h2>
         <p className="mt-1 text-soft">{right} of {TRIAL.tasks} right{passed ? "" : `. You need ${TRIAL.pass}.`}</p>
-        {passed && first ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" label="Coins" />+50</span></p> : null}
+        {passed && first ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{boss.xpReward} XP</span><Count icon="coin" size={16} what="+50 coins">+50</Count></p> : null}
       </section>
       {passed ? (
         <div className="grid gap-2">
@@ -106,8 +109,8 @@ function Verdict({ boss, missed, right, again }: { boss: BossChallenge; missed: 
         <>
           <section className="box p-3">
             <h3 className="text-soft">Look at these again</h3>
-            <ul className="mt-1 grid">
-              {missed.map((id) => <li key={id}><LinkButton small href={`/academy/${id}`} className="!justify-start">{lessonById(id)!.title}</LinkButton></li>)}
+            <ul className="mt-1 grid grid-cols-2 gap-1 big:grid-cols-1">
+              {missed.map((id) => <li key={id} className="grid"><LinkButton small href={`/academy/${id}`}>{lessonById(id)!.title}</LinkButton></li>)}
             </ul>
           </section>
           <div className="grid gap-2"><Button tone="gold" onClick={again}>Try again</Button>{map}</div>

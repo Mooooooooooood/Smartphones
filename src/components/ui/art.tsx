@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import atlas from "@/art/atlas.json";
 
 /** Pictures come from the sheets in src/art; src/art/atlas.json knows what stands where. */
@@ -31,6 +31,20 @@ export const scenery = (art: string, className = "") => ({
 export function Icon({ name, size = 16, className, label }: { name: string; size?: 12 | 16 | 24; className?: string; label?: string }) {
   return <Sprite sheet={`objects-${size}`} x={atlas.objects.indexOf(name) * size} w={size} h={size} className={className} label={label} />;
 }
+
+/** A picture and its number, which VoiceOver reads as one: "25 coins". */
+export const Count = ({ icon, size = 12, what, className = "gap-1", children }: { icon: string; size?: 12 | 16; what: string; className?: string; children: ReactNode }) => (
+  <span role="img" aria-label={what} className={`flex items-center ${className}`}><Icon name={icon} size={size} />{children}</span>
+);
+
+/** The same in a box of its own, for a row of figures. */
+export const Tile = ({ icon, value, more = "", what }: { icon: string; value: string; more?: string; what: string }) => (
+  <li className="box p-2">
+    <div role="img" aria-label={`${value}${more} ${what}`} className="grid justify-items-center gap-1">
+      <Icon name={icon} /><span className="text-m font-m">{value}<small className="text-s font-s text-soft">{more}</small></span><span className="text-soft">{what}</span>
+    </div>
+  </li>
+);
 
 /** A sign in the colour of the text. */
 export function Sign({ name, className = "", label }: { name: SignName; className?: string; label?: string }) {

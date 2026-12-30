@@ -1,6 +1,6 @@
 /**
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
- * player would trip over: console errors, requests that leave the device, sideways scrolling, cut-off
+ * player would trip over: no next step or several at once, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
  * that stick out of their buttons and boards that don't fit on the screen.
  *
@@ -98,6 +98,11 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
       add("cut-off text", el, `text ${Math.round(r.width)}×${Math.round(r.height)}, shown ${Math.round(box.right - box.left)}×${Math.round(box.bottom - box.top)}`);
     else if (!box.scrolls && (r.right > width + 1 || r.left < -1)) add("cut-off text", el, "past the screen edge");
   }
+  // VoiceOver reads each text on its own, and a lone number says nothing.
+  for (const el of new Set(texts.map((t) => t.el))) {
+    const own = [...el.childNodes].map((n) => (n.nodeType === 3 ? (n as Text).data : "")).join("").trim();
+    if (/^[\d\s+%(),./:…-]+$/.test(own) && !el.closest('a,button,label,[role="img"],[aria-hidden="true"]')) add("number without a word", el, own);
+  }
   // What scrolls away under a bar that stays in place is no overlap, unless the page ends there.
   const stays = (el: Element) => { for (let p: Element | null = el; p && p !== root; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
   const passing = (a: Element, b: Element) => !end && stays(a) !== stays(b);
@@ -175,6 +180,17 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   });
   if (clock) runs.push({ what: "the phone's clock", color: "#fff", opacity: 1, box: [0, 0, document.documentElement.clientWidth, clock], rim: null, need: 3, skip: false });
   return { problems, runs, square };
+}
+
+/** Runs in the page: one gold button in sight, or a board to play on. On the map it stands where the next lesson is. */
+function lead({ way, sight }: { way?: string; sight: boolean }): Problem[] {
+  const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+  const gold = [...root.querySelectorAll(".btn-gold")].filter((el) => el.checkVisibility());
+  if (gold.length > 1) return [{ kind: "several next steps", what: gold.map((el) => (el as HTMLElement).innerText).join(" + "), detail: "" }];
+  if (way || !gold.length && document.querySelector(".board [data-square]")) return [];
+  if (!gold.length) return [{ kind: "no next step", what: location.pathname, detail: "" }];
+  const { bottom } = gold[0].getBoundingClientRect();
+  return sight && !gold[0].closest(".stop") && bottom > innerHeight ? [{ kind: "next step out of sight", what: (gold[0] as HTMLElement).innerText, detail: `${Math.round(bottom - innerHeight)} px too low` }] : [];
 }
 
 /** Runs in the page: compares each text colour with the pixels behind it (screenshot taken with the text hidden). */
@@ -290,7 +306,9 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
       await resize(page, view.width, view.height);
       await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
       await page.waitForTimeout(200);
+      const next = await page.evaluate(lead, { way: state.way, sight: textSize === 100 && view.width > 320 });
       const found = await audit(page, view.names); // leaves the window as tall as the page
+      found.problems.push(...next);
       const board = await onStage(page);
       if (board) await resize(page, view.width, view.height); // the landscape above a board grows with the window
       results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board }) : undefined });

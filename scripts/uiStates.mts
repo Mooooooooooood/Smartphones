@@ -28,6 +28,8 @@ export interface State {
   time?: "dawn" | "dusk";
   /** Console errors that belong to this state. */
   expect?: RegExp;
+  /** How one goes on where neither one gold button nor the board says it. */
+  way?: string;
   go?: (page: Page) => Promise<void>;
 }
 
@@ -234,8 +236,8 @@ export const STATES: State[] = [
   { name: "new-hero", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true }) }, go: (p) => p.getByRole("dialog", { name: "A new hero" }).waitFor() },
   { name: "level-up", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-level": "1" }, go: (p) => p.getByRole("dialog", { name: /^Level/ }).waitFor() },
   { name: "streak", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-streak": "" }, go: (p) => p.getByRole("dialog", { name: /in a row/ }).waitFor() },
-  { name: "settings", path: "/", ...player, go: (p) => button(p, "Settings") },
-  { name: "settings-erase", path: "/", ...player, go: async (p) => { await button(p, "Settings"); await button(p, /^Reset/); } },
+  { name: "settings", path: "/", ...player, go: (p) => button(p, "Settings"), way: "switches to set, and a cross" },
+  { name: "settings-erase", path: "/", ...player, way: "keep or erase", go: async (p) => { await button(p, "Settings"); await button(p, /^Reset/); } },
   ...(["Boards", "Pieces", "Heroes", "Titles", "Items"]).map((part): State => ({ name: `shop-${part.toLowerCase()}`, path: "/", ...player, go: async (p) => { await button(p, "Open shop"); await p.getByRole("radio", { name: part }).click(); await p.getByRole("dialog").getByRole("listitem").nth(1).getByRole("button").click(); } })),
   { name: "academy-new", path: "/academy/" },
   // Opens with the next lesson in view, above the tab bar.
@@ -264,16 +266,17 @@ export const STATES: State[] = [
   place("game-rest", undefined, (p) => playGame(p, tier0[2], false)),
   place("house-dark", skill(tier0[2], 0, 0, 2)),
   place("tower", skill(tier0[2], 4, 30)),
-  { name: "lesson-locked", path: "/academy/checkmate/" },
+  { name: "lesson-locked", path: `/academy/${tier1[2]}/` },
   { name: "lesson-nowhere", path: "/academy/", go: async (p) => { await p.goto(p.url() + "no-such-lesson/"); }, expect: /404/ },
-  { name: "trial-locked", path: `/academy/boss/${BOSSES[0].id}/` },
+  { name: "trial-locked", path: `/academy/boss/${BOSSES[1].id}/` },
+  { name: "trial-early", path: `/academy/boss/${BOSSES[0].id}/` },
   { name: "trial-start", path: `/academy/boss/${BOSSES[0].id}/`, seed: { lessonProgress: done(tier0) } },
   inTrial("trial", 1, () => false),
   inTrial("trial-wrong", 1, () => true),
   inTrial("trial-passed", TRIAL.tasks, (i) => i < 2, true),
   inTrial("trial-failed", TRIAL.tasks, (i) => i < 5, true),
-  { name: "training", path: "/training/", ...player },
-  { name: "training-over", path: "/training/", ...player, go: (p) => train(p, [tier1[0], tier0[3]]) },
+  { name: "training", path: "/training/", ...player, way: "three answers" },
+  { name: "training-over", path: "/training/", ...player, way: "stop or go on, side by side", go: (p) => train(p, [tier1[0], tier0[3]]) },
   { name: "training-none", path: "/training/", seed: { lessonProgress: done(tier0.slice(0, 3)), reviewState: [skill(tier0[2], 2, 5)] } },
   { name: "puzzles-new", path: "/puzzles/" },
   { name: "puzzles", path: "/puzzles/", ...player },
@@ -285,7 +288,7 @@ export const STATES: State[] = [
   { name: "puzzle-hint", path: "/puzzles/?daily=1", ...player, go: (p) => button(p, /^Hint/) },
   { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: async (p) => { await solve(p, daily.line); await p.getByText("Climb on").waitFor(); } },
   { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
-  { name: "puzzle-set", path: "/puzzles/?review=1", ...missed(daily), go: async (p) => { await solve(p, daily.line); await button(p, "How did it go?"); } },
+  { name: "puzzle-set", path: "/puzzles/?review=1", ...missed(daily), way: "stop or go on, side by side", go: async (p) => { await solve(p, daily.line); await button(p, "How did it go?"); } },
   { name: "puzzles-none-due", path: "/puzzles/?review=1" },
   { name: "play-new", path: "/play/" },
   { name: "play", path: "/play/", ...player },
@@ -293,7 +296,7 @@ export const STATES: State[] = [
   { name: "match-help", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); } },
   { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); await button(p, "Help me"); await p.getByRole("button", { name: "Thanks" }).waitFor(); } },
   { name: "match-warning", path: "/play/", go: async (p) => { await startMatch(p); await giveAway(p); } },
-  { name: "match-resign", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Resign"); } },
+  { name: "match-resign", path: "/play/", way: "keep playing or resign", go: async (p) => { await startMatch(p); await button(p, "Resign"); } },
   { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await resign(p); await p.waitForTimeout(400); } },
   { name: "match-result", path: "/play/", ...player, go: async (p) => { await startMatch(p); await play(p, "e2e4"); await resign(p); await button(p, "Continue"); await p.getByRole("link", { name: "Look through the game" }).waitFor(); } },
   { name: "practice", path: "/play/", go: async (p) => { await button(p, /^Practice board/); for (const uci of ["f2f3", "e7e5", "g2g4", "d8h4"]) await play(p, uci); } },
@@ -321,9 +324,9 @@ export const STATES: State[] = [
   { name: "profile-new", path: "/profile/" },
   { name: "profile", path: "/profile/", ...player },
   { name: "profile-badge", path: "/profile/", ...player, go: (p) => button(p, /take 30 coins/) },
-  { name: "about", path: "/about/" },
+  { name: "about", path: "/about/", way: "a page to read, with a button at its end" },
   { name: "offline", path: "/offline/" },
-  { name: "unsaved", path: "/", expect: /blocked/, go: async (p) => {
+  { name: "unsaved", path: "/", expect: /blocked/, way: "the notice comes first and pushes the button down by its own height", go: async (p) => {
     await p.addInitScript(() => { indexedDB.open = () => { throw new Error("blocked"); }; });
     await p.reload();
     await p.getByRole("alert").filter({ hasText: /can't be read/ }).waitFor();

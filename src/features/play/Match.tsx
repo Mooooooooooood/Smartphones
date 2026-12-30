@@ -8,7 +8,7 @@ import { PIECE_NAMES, WORTH } from "@/domain/chess/men";
 import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
 import { useGameStore, type MatchResultState } from "@/state/gameStore";
 import { fx } from "@/lib/feedback";
-import { Character, Hero, Icon, Sign, type SignName } from "@/components/ui/art";
+import { Character, Hero, Icon, Sign, Tile, type SignName } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
 import Board, { type Mark } from "@/components/ui/Board";
 import { Ask, Button, LinkButton } from "@/components/ui/controls";
@@ -94,7 +94,7 @@ export function Practice() {
       <div className="evenly gap-2">
         <Button small aria-disabled={!snap.history.length} onClick={undo}><Sign name="undo" />Undo</Button>
         <Button small aria-disabled={hintThinking || snap.isGameOver} onClick={() => void requestHint()}><Icon name="bulb" size={12} />{hintThinking ? "Looking…" : hint ? "Thanks" : "Hint"}</Button>
-        <Button small aria-disabled={!snap.history.length} onClick={reset}><Sign name="again" />New</Button>
+        <Button small tone={snap.isGameOver ? "gold" : "quiet"} aria-disabled={!snap.history.length} onClick={reset}><Sign name="again" />New</Button>
       </div>
     </Stage>
   );
@@ -158,9 +158,9 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
   const change = result.ratingAfter - result.ratingBefore;
   useEffect(() => { ({ win: fx.win, loss: fx.lose, draw: fx.draw })[outcome](); }, [outcome]);
   const tiles = [
-    { name: "XP", icon: "star", value: `+${result.xpAwarded}` },
-    { name: "Coins", icon: "coin", value: `+${MATCH_COINS[outcome]}` },
-    { name: "Strength", icon: "trophy", value: `${result.ratingAfter}`, more: change ? ` (${change > 0 ? "+" : ""}${change})` : "" },
+    { what: "XP", icon: "star", value: `+${result.xpAwarded}` },
+    { what: "Coins", icon: "coin", value: `+${MATCH_COINS[outcome]}` },
+    { what: "Strength", icon: "trophy", value: `${result.ratingAfter}`, more: change ? ` (${change > 0 ? "+" : ""}${change})` : "" },
   ];
   return (
     <Talk
@@ -170,7 +170,7 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
     >
       <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p>{result.helped && outcome !== "loss" ? <p className="mt-1">You had help, so your strength stays.</p> : null}</Speech>
       <ul className="evenly gap-1 text-center">
-        {tiles.map((t) => <li key={t.name} className="box grid justify-items-center gap-1 p-2"><Icon name={t.icon} /><span className="text-m font-m">{pending ? "…" : t.value}<small className="text-s font-s text-soft">{pending ? "" : t.more}</small></span><span className="text-soft">{t.name}</span></li>)}
+        {tiles.map((t) => <Tile key={t.what} {...t} {...(pending ? { value: "…", more: "" } : {})} />)}
       </ul>
       <div className="grid gap-2">
         {pending || !latest ? <Button tone="gold" disabled>Saving…</Button> : <LinkButton tone="gold" href={`/play/review?id=${latest}`}>Look through the game</LinkButton>}
