@@ -22,14 +22,15 @@ What the game should look and feel like, and the rules that keep it that way. `s
 ## Pieces and board
 
 - Height order pawn, rook, knight, bishop, queen, king, with a different top for each, as in a [tournament set](https://handbook.fide.com/chapter/ChessEquipmentWithoutElectronicComponenets032026).
-- Every set on every board reaches 3:1 against both squares, and so do the two sides against each other.
+- Every set on every board reaches 3:1 against both squares, and so do the two sides against each other. Where a dark piece rises above its own square it has a thin rim of light, so that a queen in front of a king stays a queen.
 - Every mark (last move, target, capture, check, hint, right, wrong) has its own shape as well as its colour.
-- On phones the board fills the width. Short phones shrink the landscape above it, never the board.
+- On phones the board fills the width. Short phones shrink the landscape above it first; the shortest have squares of exactly 44 points. Board, words and buttons fit on one screen from 375 × 667 points up.
+- The digits of the rows lie on top of the pieces.
 
 ## Screen
 
 - One painted scene, one main action. The main action is gold, 56 points high, at the bottom where the thumb is. Nothing else is gold except rewards.
-- Interface panels are night violet, speech is dark ink on warm paper. Text never stands straight on a scene.
+- Interface panels are night violet, speech is dark ink on warm paper. Text never stands straight on a scene. The one exception is the game's name, which has a dark outline all around.
 - Colour never carries a meaning alone: done is a green tick, chosen is a white frame, closed is a lock.
 - Spacing in steps of 4 points, touch targets of 44 or more, five tabs, a label with every icon.
 - iPad gets its own layout: board left and talk right when it lies on its side, larger pixels when it stands.

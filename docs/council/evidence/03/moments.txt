@@ -13,7 +13,7 @@ PASS  check: nothing gives it away before the piece has landed
 PASS  check, Reduce Motion: nothing moves
 PASS  check, Reduce Motion: same sound and vibration, and words that say it
 PASS  checkmate: it moves in a way of its own
-      stay, fall; 5 notes; buzz [[40,60,24,50,24,50,60]]
+      ground, stay, fall; 5 notes; buzz [[40,60,24,50,24,50,60]]
 PASS  checkmate: a sound of its own
 PASS  checkmate: a vibration of its own
 PASS  checkmate: nothing gives it away before the piece has landed

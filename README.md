@@ -72,7 +72,7 @@ To package the app for iOS or Android, follow [`docs/PACKAGING.md`](docs/PACKAGI
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 72 screens and states at six sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 72 screens and states at seven sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases

@@ -14,18 +14,18 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 
 ## Scores
 
-| Dimension | Quick review after Sprint 1 | Quick review after Sprint 2 |
-|---|---|---|
-| 1 Chess and responsiveness | 8 | 9 |
-| 2 First five minutes | 3 | 3 |
-| 3 Learning value and depth | 3 | 3 |
-| 4 Delight and feel | 3 | 3 |
-| 5 Polish and accessibility | 2 | 2 |
-| 6 Reliability, offline and data | 3 | 5 |
-| 7 App Store readiness | 1 | 1 |
-| 8 Player proof | not yet scored | not yet scored |
+| Dimension | Quick review after Sprint 1 | After Sprint 2 | After Sprint 3 |
+|---|---|---|---|
+| 1 Chess and responsiveness | 8 | 9 | 9 |
+| 2 First five minutes | 3 | 3 | 4 |
+| 3 Learning value and depth | 3 | 3 | 2 |
+| 4 Delight and feel | 3 | 3 | 5 |
+| 5 Polish and accessibility | 2 | 2 | 4 |
+| 6 Reliability, offline and data | 3 | 5 | 5 |
+| 7 App Store readiness | 1 | 1 | 1 |
+| 8 Player proof | not yet scored | not yet scored | not yet scored |
 
-What the review after Sprint 2 still misses: pawns always become queens (1); a timed first run, and the chest shows gems nobody gets (2); proof that the iPhone app plays with the network off (6). Its findings on saving, updates and backups were fixed before Sprint 3 began.
+What the review after Sprint 3 still misses: timings beyond the first moves of a match (1); a timed first run (2, at most 5 without it); every item of 3, and it found wrong chess in lessons, trials and puzzles; vibration on an iPhone (4, at most 5 without it); VoiceOver in use (5, at most 5 without it); the iPhone app without a network (6, at most 5 without it); everything in 7. Its findings on the look were fixed before the council met (`evidence/03/SUMMARY.md`).
 
 ## Sprint 3: a pixel world worth looking at
 
@@ -33,12 +33,12 @@ Evidence: `evidence/03/SUMMARY.md`, with a picture of every screen. Rules of the
 
 | | Before | After |
 |---|---|---|
-| Problems in the screen audit | 8,281 on 41 screens | 0 on 72 screens and states, also with text at 150 and 200 % |
+| Problems in the screen audit | 8,281 on 41 screens | 0 on 72 screens and states, also with text at 150 and 200 %, after the audit was made stricter |
 | Art | four drawing systems, 34 emoji, a library's stock pieces | one art engine, 0.46 MB, no emoji, no library |
 | Board | a library: tap and drag, pawns always became queens | our own: tap, drag, keyboard, names for VoiceOver, a choice of piece |
 | Capture, check, checkmate, level, streak | four of them shared one animation | each with its own animation, sound and vibration, still with Reduce Motion |
 | Rivals and guides | one picture each | seven faces each, six rivals answer what happens |
-| Strongest rival's slowest reply, longest block of the screen, 30-move review | 1.1 s, 149 ms, 13.4 s | 0.8 s, 66 ms, 10.9 s |
+| Strongest rival's slowest reply, longest block of the screen, 30-move review | 1.3 s, 181 ms, 12.7 s | 0.8 s, 63 ms, 9.4 s |
 | Offline after one visit | 106 files, 4.5 MB | 151 files, 3.4 MB |
 
 ## Sprint 2: progress is never lost, and the whole app works offline
@@ -71,6 +71,6 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 1 minute).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (72 screens at six sizes), `check:text` (the same with larger text), `check:data`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (72 screens at seven sizes), `check:text` (the same with larger text), `check:data`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.
