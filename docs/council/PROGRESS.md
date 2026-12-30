@@ -10,7 +10,7 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 4, council round 1 (`COUNCIL_LOG.md`) |
 | Next | Sprint 5: the first five minutes, a match that survives closing the app, privacy policy and store texts, then the capsule machine and the album. Sprint 6: the rest of the iPhone app and the store pictures. Then council round 2 |
 | Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. The second and third are done |
-| The iPhone app | builds on GitHub's Macs with Xcode 27 on every push (`.github/workflows/checks.yml`, job `iphone`). What it needs a real phone for: vibration and VoiceOver |
+| The iPhone app | builds on GitHub's Macs with Xcode 27 (`.github/workflows/iphone.yml`). In the Simulator, with every web address refused, a lesson, a puzzle and a match were played on the smallest iPhone (SE) and on the largest (18 Pro Max); the first visit and Apple's accessibility audit ran on the SE. Still to come: the folding iPhone and the iPad, for which the Mac ran out of time. What only a phone in the hand can show: vibration and VoiceOver |
 | Waiting for the owner | backlog items marked "owner": a chess player who reads the teaching, a newcomer and a stopwatch, a real iPhone, a ruling on 40-point squares at 320 points |
 
 ## Scores
@@ -100,7 +100,7 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 2 minutes).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (93 screen states at seven sizes), `check:text` (the same with larger text), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (110 screen states at seven sizes), `check:text` (the same with larger text), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.

@@ -1,0 +1,47 @@
+name: iPhone
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# GitHub lends this project one of these Macs at a time and drops a job that has waited 15 minutes for one.
+# So a newer version waits until the older one is done, and the devices take turns.
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  visit:
+    name: ${{ matrix.device }}
+    runs-on: xcode-27
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: # a fresh Mac for each: the third device in a row never got through its start
+        include:
+          - { device: Smallest iPhone, visit: smallest offline }
+          - { device: Largest iPhone, visit: largest offline }
+          - { device: Folding iPhone, visit: folding }
+          - { device: Large iPad, visit: iPad }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run cap:sync -- ios
+      - run: LIMIT=50 npm run check:iphone -- ${{ matrix.visit }} # ends by its own clock, because a job that runs out of time loses its log and all pictures
+        timeout-minutes: 60
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        with:
+          name: ${{ matrix.device }}
+          path: |
+            iphone-output
+            !iphone-output/**/*.xcresult
+          retention-days: 30

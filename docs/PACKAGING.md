@@ -38,8 +38,8 @@ npm run check:iphone              # four devices in the Simulator: smallest and 
 npm run check:iphone -- offline   # the first two, and a second time with every web address out of reach (asks for the Mac's password)
 ```
 
-GitHub runs both on every pull request (`.github/workflows/checks.yml`, job `iphone`) and keeps the pictures
-for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIST.md`](QA_CHECKLIST.md).
+GitHub runs both on every pull request (`.github/workflows/iphone.yml`, a fresh Mac for each device) and keeps the
+pictures for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIST.md`](QA_CHECKLIST.md).
 
 ## What was changed in Capacitor's template
 
