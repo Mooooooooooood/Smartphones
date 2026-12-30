@@ -227,7 +227,8 @@ export default function Board({ fen, flipped = false, last, marks = {}, canMove 
           return (
             <span key={m.id} className="man" data-at={m.at} data-piece={m.side + m.kind.toUpperCase()} data-lifted={m.at === selected || undefined} data-startled={(m.at === check && !mate) || undefined} style={{ ...spot(sq), zIndex: falls ? 40 : row(sq) * 2 + 2 }}>
               <span key={m.moves} className={m.moves ? (m.kind === "n" ? "hop hop-high" : "hop") : undefined}>
-                {falls ? <span className={`fall ${left ? "fall-left" : ""}`}><Sprite sheet={`pieces-${set}`} x={96} y={m.side === "w" ? 128 : 164} w={48} h={36} /></span> : <PieceSprite set={set} kind={m.kind} side={m.side} />}
+                <PieceSprite set={set} kind={m.kind} side={m.side} className={falls ? "stood" : ""} />
+                {falls ? <span className={`fall ${left ? "fall-left" : ""}`}><Sprite sheet={`pieces-${set}`} x={96} y={m.side === "w" ? 128 : 164} w={48} h={36} /></span> : null}
               </span>
             </span>
           );

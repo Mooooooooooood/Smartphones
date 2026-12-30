@@ -224,10 +224,12 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .sq:focus-visible { z-index: 40; outline-offset: calc(-1 * var(--px)); }
   .rank { position: absolute; z-index: 1; left: 0; top: calc(var(--r) * var(--sq)); padding-right: var(--px); font: 400 var(--fixed)/calc(var(--fixed) * 0.857) var(--font-jersey-10); pointer-events: none; }
   .mark { position: absolute; inset: 0; display: grid; place-items: center; }
+  /* A check shows when the piece that gives it has landed. */
+  .sq[data-mark="check"] > .mark { animation: appear 1ms steps(1) var(--travel) backwards; }
 
   .man { position: absolute; left: 0; top: 0; width: var(--sq); height: var(--sq); pointer-events: none; transform: translate(calc(var(--c) * var(--sq)), calc(var(--r) * var(--sq))); transition: transform var(--travel) cubic-bezier(0.3, 0.6, 0.4, 1), translate var(--travel); }
   .man > span { position: absolute; inset: 0; }
-  .man .sprite { position: absolute; left: calc(50% - 12 * var(--px)); bottom: 0; transition: translate 80ms; }
+  .man .sprite { position: absolute; left: calc(50% - 12 * var(--px)); top: auto; bottom: 0; transition: translate 80ms; }
   .man[data-lifted] .sprite { translate: 0 calc(-3 * var(--px)); }
   .man[data-held] { z-index: 70 !important; transition: none; }
   .man[data-held] .sprite { translate: 0 calc(-4 * var(--px)); }
@@ -237,13 +239,15 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .hop > .sprite { animation: land 80ms steps(1) var(--travel); }
   .man[data-startled] { animation: startle 240ms steps(1) var(--travel); }
   .man.taken { opacity: 0; animation: taken calc(var(--travel) + 60ms) steps(1); }
-  .fall { position: absolute; left: calc(50% - 10 * var(--px)); bottom: 0; }
+  .man .stood { opacity: 0; animation: stay calc(var(--travel) + 0.125s); }
+  .fall { position: absolute; left: calc(50% - 10 * var(--px)); bottom: 0; animation: appear 1ms steps(1) calc(var(--travel) + 0.12s) backwards; }
   .fall-left { left: calc(50% - 38 * var(--px)); transform: scaleX(-1); }
   .fall .sprite { position: static; animation: fall 0.42s steps(1) calc(var(--travel) + 0.12s) backwards; }
 
   .shards, .ripple, .over, .badge { position: absolute; left: 0; top: 0; pointer-events: none; transform: translate(calc(var(--c) * var(--sq)), calc(var(--r) * var(--sq))); }
   .shards { z-index: 50; }
-  .shards > i { position: absolute; left: calc(var(--sq) / 2); top: calc(var(--sq) / 2); width: calc(2 * var(--px)); height: calc(2 * var(--px)); opacity: 0; animation: shard 0.32s linear var(--travel); }
+  .shards > i { position: absolute; left: calc(var(--sq) / 2 - 1.5 * var(--px)); top: calc(var(--sq) / 2); width: calc(3 * var(--px)); height: calc(3 * var(--px)); box-shadow: 0 0 0 var(--px) #0a0720; opacity: 0; animation: shard 0.4s steps(6) var(--travel); }
+  .shards > i:nth-child(3n) { width: calc(2 * var(--px)); height: calc(2 * var(--px)); background: #fff !important; box-shadow: none; }
   .ripple { width: var(--sq); height: var(--sq); z-index: 45; }
   .ripple::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 calc(2 * var(--px)) #ff6a76, inset 0 0 0 var(--px) #ffd3c8; opacity: 0; }
   .ripple::before { animation: ripple 0.42s steps(6) var(--travel); }
@@ -269,6 +273,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .rise-in { animation: rise 0.25s steps(5) 0.35s backwards; }
   .rays { position: absolute; width: 260px; height: 260px; background: repeating-conic-gradient(rgb(255 210 90 / 0.22) 0 15deg, transparent 0 30deg); mask: radial-gradient(closest-side, #000 30%, transparent); animation: turn 24s steps(144) infinite; }
   .kindle { animation: kindle 0.6s steps(6); transform-origin: 50% 100%; }
+  .embers > i { position: absolute; left: calc(50% + var(--dx) * var(--px)); bottom: 40%; width: var(--px); height: var(--px); background: #ffd25a; opacity: 0; animation: ember 1s steps(10) calc(0.35s + var(--i) * 80ms); }
+  .moment li > .sprite { animation: pop 0.18s steps(3) calc(0.3s + var(--i) * 80ms) backwards; }
   .eager { animation: eager 1.6s steps(1) infinite; }
 
   /* Side by side in equal parts, and on more lines when the words need it. */
@@ -462,11 +468,13 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
 @keyframes startle { 0%, 40% { translate: calc(-1 * var(--px)); } 20%, 60% { translate: var(--px); } 80% { translate: 0; } }
 @keyframes taken { from { opacity: 1; } 75% { opacity: 1; filter: brightness(0) invert(1); } to { opacity: 0; } }
 @keyframes fall { from { background-position-x: 0; } 34% { background-position-x: calc(-48 * var(--px)); } 67% { background-position-x: calc(-96 * var(--px)); } }
+@keyframes stay { from, to { opacity: 1; } }
 @keyframes shard { from { opacity: 1; } 60% { opacity: 1; transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px)); } to { opacity: 0; transform: translate(calc(var(--dx) * 1.3px), calc(var(--dy) * 1px + 16px)); } }
 @keyframes ripple { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes arrive { from { transform: translateY(calc(-30 * var(--px))); opacity: 0; } 60% { transform: none; opacity: 1; } 75% { transform: translateY(calc(-4 * var(--px))); } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes kindle { from { transform: scale(0.2); } 70% { transform: scale(1.2); } }
+@keyframes ember { from, 60% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--dx) * var(--px)), calc(-22 * var(--px))); } }
 @keyframes eager { 60%, 70% { transform: rotate(-6deg); } 65%, 75% { transform: rotate(6deg); } 80% { transform: none; } }
 @keyframes cheer { 50% { transform: translateY(calc(-7 * var(--px))); } }
 @keyframes pop { from { transform: scale(0); } 66% { transform: scale(1.25); } }

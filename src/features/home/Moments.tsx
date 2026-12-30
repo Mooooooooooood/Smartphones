@@ -25,8 +25,8 @@ export function Burst({ colours = ["#ffd25a", "#fff0a8", "#ff9279", "#8cf0ee"], 
 export function Week({ streak, lastActiveDate }: { streak: number; lastActiveDate: string | null }) {
   return (
     <ol className="grid grid-cols-7" aria-hidden>
-      {streakCalendar(lastActiveDate, streak, undefined, 7).map((d) => (
-        <li key={d.date} className={`grid justify-items-center gap-1 ${d.isToday ? "" : "text-soft"}`}>{d.active ? <Icon name="flame" /> : <Sign name="minus" className="my-1" />}{d.dow}</li>
+      {streakCalendar(lastActiveDate, streak, undefined, 7).map((d, i) => (
+        <li key={d.date} style={{ "--i": i } as CSSProperties} className={`grid justify-items-center gap-1 ${d.isToday ? "" : "text-soft"}`}>{d.active ? <Icon name="flame" /> : <Sign name="minus" className="my-1" />}{d.dow}</li>
       ))}
     </ol>
   );
@@ -85,7 +85,10 @@ export default function Moments() {
   if (streak > 1 && lastActiveDate === todayKey() && getSeenStreak() !== lastActiveDate)
     return (
       <Moment label={`${streak} days in a row`} sound={fx.streak} onClose={() => setSeenStreak(lastActiveDate)}>
-        <span className="kindle mx-auto block w-fit [--px:5px]"><Icon name="flame" size={24} /></span>
+        <div className="relative mx-auto w-fit [--px:5px]">
+          <span className="kindle block"><Icon name="flame" size={24} /></span>
+          <span className="embers" aria-hidden>{[-7, 5, -2, 8, -5, 3, -9, 6].map((dx, i) => <i key={dx} style={{ "--dx": dx, "--i": i } as CSSProperties} />)}</span>
+        </div>
         <h2 className="mt-2 text-l">{streak} days in a row</h2>
         <div className="mt-3"><Week streak={streak} lastActiveDate={lastActiveDate} /></div>
         <Button tone="gold" className="mt-4 w-[calc(100%-2*var(--px))]" onClick={() => setSeenStreak(lastActiveDate)}>Keep it burning</Button>

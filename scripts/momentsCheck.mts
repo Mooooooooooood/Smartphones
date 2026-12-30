@@ -17,13 +17,13 @@ function check(name: string, ok: boolean, seen?: unknown) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `\n      ${JSON.stringify(seen)}`}`);
 }
 
-type Felt = { moves: string[]; notes: number[]; buzz: unknown[]; words: string };
+type Felt = { moves: string[]; notes: number[]; buzz: unknown[]; early: string[]; words: string };
 const server = await serveOut();
 const browser = await launch();
 
 /** Everything a player sees moving, hears and feels, written down by the page itself. */
 function listen() {
-  const felt = { moves: new Set<string>(), notes: [] as number[], buzz: [] as unknown[] };
+  const felt = { moves: new Set<string>(), notes: [] as number[], buzz: [] as unknown[], early: new Set<string>() };
   Object.assign(window, { felt });
   Object.defineProperty(navigator, "vibrate", { value: (pattern: unknown) => (felt.buzz.push(pattern), true) });
   const set = AudioParam.prototype.setValueAtTime;
@@ -31,8 +31,19 @@ function listen() {
     if (value > 20) felt.notes.push(value); // pitches; volumes stay below 1
     return set.call(this, value, time);
   };
+  const visible = (sel: string) => [...document.querySelectorAll(sel)].some((el) => getComputedStyle(el).opacity !== "0");
   (function watch() {
-    for (const a of document.getAnimations()) felt.moves.add((a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? "jolt");
+    const now = document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? "jolt");
+    for (const name of now) felt.moves.add(name);
+    const taken = document.querySelector<HTMLElement>(".man.taken");
+    if (taken) {
+      const [of, on] = [taken.querySelector(".sprite")!.getBoundingClientRect(), taken.getBoundingClientRect()];
+      if (Math.abs(of.bottom - on.bottom) > 1) felt.early.add(`the taken piece jumps by ${Math.round(of.bottom - on.bottom)} px`);
+    }
+    if (now.includes("transform")) { // the piece is still on its way
+      if (visible('[data-mark="check"] > .mark')) felt.early.add("the king's square is red");
+      if (visible(".fall")) felt.early.add("the king falls");
+    }
     requestAnimationFrame(watch);
   })();
 }
@@ -46,10 +57,10 @@ async function moments(motion: "no-preference" | "reduce") {
   };
   const during = async (page: Page, act: () => Promise<void>, words: () => Promise<string>): Promise<Felt> => {
     await page.waitForTimeout(700); // what came before has ended
-    await page.evaluate(() => { const f = (window as never as { felt: { moves: Set<string>; notes: number[]; buzz: unknown[] } }).felt; f.moves.clear(); f.notes.length = f.buzz.length = 0; });
+    await page.evaluate(() => { const f = (window as never as { felt: { moves: Set<string>; notes: number[]; buzz: unknown[]; early: Set<string> } }).felt; f.moves.clear(); f.early.clear(); f.notes.length = f.buzz.length = 0; });
     await act();
     await page.waitForTimeout(700);
-    const felt = await page.evaluate(() => { const f = (window as never as { felt: { moves: Set<string>; notes: number[]; buzz: unknown[] } }).felt; return { moves: [...f.moves], notes: f.notes, buzz: f.buzz }; });
+    const felt = await page.evaluate(() => { const f = (window as never as { felt: { moves: Set<string>; notes: number[]; buzz: unknown[]; early: Set<string> } }).felt; return { moves: [...f.moves], notes: f.notes, buzz: f.buzz, early: [...f.early] }; });
     const all = { ...felt, words: await words() };
     await page.context().close();
     return all;
@@ -91,6 +102,7 @@ for (const name of names) {
   if (own.length) console.log(`      ${own.join(", ")}; ${full[name].notes.length} notes; buzz ${JSON.stringify(full[name].buzz)}`);
   for (const sense of ["notes", "buzz"] as const)
     check(`${name}: ${sense === "notes" ? "a sound" : "a vibration"} of its own`, full[name][sense].length > 0 && others.every((n) => JSON.stringify(full[n][sense]) !== JSON.stringify(full[name][sense])), full[name][sense]);
+  if (/^c/.test(name)) check(`${name}: nothing gives it away before the piece has landed`, full[name].early.length === 0, full[name].early);
   check(`${name}, Reduce Motion: nothing moves`, calm[name].moves.length === 0, calm[name].moves);
   check(`${name}, Reduce Motion: same sound and vibration, and words that say it`, JSON.stringify([calm[name].notes, calm[name].buzz]) === JSON.stringify([full[name].notes, full[name].buzz]) && SAID[name].test(calm[name].words), calm[name]);
 }
