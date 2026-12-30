@@ -337,7 +337,9 @@ const sharedBackup = () =>
     check("phone: closing the share sheet is not reported as saved", !(await page.getByText(/saved/i).filter({ hasText: /backup/i }).count()));
     await page.evaluate(() => { (window as { cancel?: boolean }).cancel = false; });
     await page.getByRole("button", { name: "Export" }).click();
-    await page.getByRole("dialog").getByRole("status").filter({ hasText: "Backup saved" }).waitFor();
+    const told = page.getByRole("dialog").getByRole("status").filter({ hasText: /backup/i });
+    await told.waitFor();
+    check("phone: the share sheet keeps to itself what became of the file, so nobody claims that it is saved", !/saved/i.test(await told.innerText()), await told.innerText());
     const shared = JSON.parse(await page.evaluate(() => (window as { shared?: string }).shared ?? "null"));
     check("phone: the share sheet gets the backup file", shared?.tables?.profile?.[0]?.xp === before.xp, shared);
   }, { options: { hasTouch: true, isMobile: true } });

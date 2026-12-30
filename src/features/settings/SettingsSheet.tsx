@@ -56,8 +56,9 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
     setBusy(true);
     try {
       const backup = new File([JSON.stringify(await exportAll())], `pawnquest-backup-${todayKey()}.json`, { type: "application/json" });
-      // Phones get the share sheet: the iOS app drops downloads without a word.
-      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [backup] })) await navigator.share({ files: [backup] });
+      // Phones get the share sheet, because the iOS app drops downloads without a word. It never says what became of the file.
+      const shared = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [backup] });
+      if (shared) await navigator.share({ files: [backup] });
       else if (isNative()) throw new Error("no share sheet");
       else {
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(backup), download: backup.name });
@@ -66,7 +67,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
         a.remove();
         URL.revokeObjectURL(a.href);
       }
-      setStatus({ ok: true, text: "Backup saved." });
+      setStatus({ ok: true, text: shared ? "Backup handed over. Check that it has arrived." : "Backup saved." });
     } catch (e) {
       setStatus({ ok: false, text: (e as Error).name === "AbortError" ? "No backup made." : "Couldn't create a backup." });
     }
@@ -133,7 +134,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
         </Part>
 
         <Part title="Your progress">
-          <p className="py-2 text-soft">Everything you earn is kept on this device only. A backup file brings it to another one.</p>
+          <p className="py-2 text-soft">Everything you earn is kept on this device. A backup file brings it to another one.</p>
           <div className="evenly gap-2 pb-2">
             <Button small disabled={busy} onClick={save}><Sign name="share" />Export</Button>
             <Button small disabled={busy} onClick={() => file.current?.click()}><Sign name="download" />Import</Button>
