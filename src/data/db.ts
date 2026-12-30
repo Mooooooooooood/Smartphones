@@ -93,6 +93,7 @@ export interface DailyTrainingRow {
   playTaskDone: boolean;
   bonusClaimed: boolean;
   completedAt: number | null;
+  paid?: { puzzle?: number; play?: number };
   updatedAt: number;
 }
 

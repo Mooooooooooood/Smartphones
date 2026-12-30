@@ -47,7 +47,13 @@ const match = (id: number, opponentId: string, opponentName: string, result: str
   id, opponentId, opponentName, result, reason: "checkmate", userColor: "w", moves: 4, pgn: "", sans: GAME,
   xpAwarded: result === "win" ? 40 : 8, ratingBefore: 540, ratingAfter: result === "win" ? 552 : 531, startedAt: 1, finishedAt: id,
 });
+/** Something was played so many days ago. */
+const played = (ago: number) => ({ date: new Date(Date.parse(DAY) - ago * 86_400_000).toISOString().slice(0, 10), academyTaskDone: false, puzzleTaskDone: true, playTaskDone: false, bonusClaimed: false, completedAt: null, updatedAt: 1 });
+const claim = (id: string) => ({ id, xpAwarded: 0, claimedAt: 1 });
 const PLAYER = {
+  // Twenty days, the last five of them with a day off in between, and the gifts for them taken.
+  dailyTraining: [0, 1, 2, 4, 5, ...Array.from({ length: 15 }, (_, i) => 11 + i * 2)].map(played),
+  rewardClaims: ["days-3", "days-7", "days-14"].map(claim),
   profile: [{
     id: "me", xp: 1240, coins: 365, streak: 5, lastActiveDate: DAY, puzzleRating: 742, bestPuzzleRating: 760, playRating: 560,
     owned: {}, consumables: { "consumable-hint": 2, "consumable-skip": 1 }, updatedAt: 1,
@@ -238,6 +244,7 @@ export const STATES: State[] = [
   { name: "home-dusk", path: "/", ...player, time: "dusk" },
   { name: "new-hero", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true }) }, go: (p) => p.getByRole("dialog", { name: "A new hero" }).waitFor() },
   { name: "level-up", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-level": "1" }, go: (p) => p.getByRole("dialog", { name: /^Level/ }).waitFor() },
+  { name: "gift", path: "/", seed: { ...PLAYER, rewardClaims: ["days-3", "days-7"].map(claim) }, local: LOCAL, go: (p) => p.getByRole("dialog", { name: "A gift for 20 days" }).waitFor() },
   { name: "streak", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-streak": "" }, go: (p) => p.getByRole("dialog", { name: /in a row/ }).waitFor() },
   { name: "settings", path: "/", ...player, go: (p) => button(p, "Settings"), way: "switches to set, and a cross" },
   { name: "settings-erase", path: "/", ...player, way: "keep or erase", go: async (p) => { await button(p, "Settings"); await button(p, /^Reset/); } },

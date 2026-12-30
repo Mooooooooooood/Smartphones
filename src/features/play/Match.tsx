@@ -5,7 +5,8 @@ import type { PieceSymbol } from "chess.js";
 import { nameOf } from "@/content/guides";
 import { opponentById, remark, type Opponent } from "@/content/opponents";
 import { PIECE_NAMES, WORTH } from "@/domain/chess/men";
-import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
+import { isRealMatch } from "@/domain/training/daily";
+import { useProfileStore } from "@/state/profileStore";
 import { useGameStore, type MatchResultState } from "@/state/gameStore";
 import { fx } from "@/lib/feedback";
 import { Character, Hero, Icon, Sign, Tile, type SignName } from "@/components/ui/art";
@@ -159,7 +160,7 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
   useEffect(() => { ({ win: fx.win, loss: fx.lose, draw: fx.draw })[outcome](); }, [outcome]);
   const tiles = [
     { what: "XP", icon: "star", value: `+${result.xpAwarded}` },
-    { what: "Coins", icon: "coin", value: `+${MATCH_COINS[outcome]}` },
+    { what: "Coins", icon: "coin", value: `+${result.coins}` },
     { what: "Strength", icon: "trophy", value: `${result.ratingAfter}`, more: change ? ` (${change > 0 ? "+" : ""}${change})` : "" },
   ];
   return (
@@ -168,7 +169,7 @@ function Result({ result, rival }: { result: MatchResultState; rival: Opponent }
       art={rival.home}
       figures={<><Hero {...hero} mood={outcome === "win" ? "happy" : outcome === "draw" ? "idle" : "think"} className={outcome === "win" ? "cheer" : ""} /><Character who={rival.id} mood={outcome === "win" ? "sad" : outcome === "loss" ? "happy" : "idle"} />{outcome === "win" ? <Burst count={36} /> : null}</>}
     >
-      <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p>{result.helped && outcome !== "loss" ? <p className="mt-1">You had help, so your strength stays.</p> : null}</Speech>
+      <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p>{result.helped && outcome !== "loss" ? <p className="mt-1">You had help, so your strength stays.</p> : null}{pending || result.coins ? null : <p className="mt-1">{isRealMatch(result) ? "Two matches a day bring coins. XP and strength always count." : "A match this short brings no coins."}</p>}</Speech>
       <ul className="evenly gap-1 text-center">
         {tiles.map((t) => <Tile key={t.what} {...t} {...(pending ? { value: "…", more: "" } : {})} />)}
       </ul>

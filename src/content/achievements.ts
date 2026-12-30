@@ -9,7 +9,8 @@ import { tierProgress, bossStatus, academyProgress } from "@/domain/academy/prog
 export interface AchievementStats {
   wins: number;
   solved: number;
-  streak: number;
+  /** The longest run of days ever: a badge that was earned stays earned. */
+  bestRun: number;
   accGames: number;
   accPct: number;
   academy: AcademyState;
@@ -62,7 +63,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: "Weekly Warrior",
     icon: "flame",
     description: "Learn, solve or play on 7 days in a row.",
-    progress: (s) => ({ current: Math.min(s.streak, 7), target: 7 }),
+    progress: (s) => ({ current: Math.min(s.bestRun, 7), target: 7 }),
   },
   {
     id: "foundations",

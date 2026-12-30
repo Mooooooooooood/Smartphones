@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import atlas from "@/art/atlas.json";
-import { selectLevel, useProfileStore } from "@/state/profileStore";
+import { runOf, selectLevel, useProfileStore } from "@/state/profileStore";
 import { usePlayerColor } from "@/lib/playerColor";
 import { usePlayerPiece } from "@/lib/playerIdentity";
 import { fx } from "@/lib/feedback";
@@ -25,7 +25,7 @@ export function useHero(): { form: Kind; color: string } {
 export function TopBar() {
   const xp = useProfileStore((s) => s.xp);
   const coins = useProfileStore((s) => s.coins);
-  const streak = useProfileStore((s) => s.streak);
+  const run = useProfileStore(runOf);
   const { form, color } = useHero();
   const [open, setOpen] = useState<"settings" | "shop" | null>(null);
   const level = selectLevel(xp);
@@ -39,7 +39,7 @@ export function TopBar() {
             <Meter value={level.progress} />
           </span>
         </Link>
-        <Count icon="flame" size={16} what={`Day streak ${streak}`} className="text-s">{streak}</Count>
+        {run ? <Count icon="flame" size={16} what={run === 1 ? "1 day in a row" : `${run} days in a row`} className="text-s">{run}</Count> : null}
         <button type="button" className="icon-btn !flex items-center text-s" onClick={() => { fx.tap(); setOpen("shop"); }}><Icon name="coin" />{coins.toLocaleString("en")}<span className="sr-only"> coins. Open shop</span></button>
         <button type="button" aria-label="Settings" className="icon-btn -mr-2" onClick={() => { fx.tap(); setOpen("settings"); }}><Sign name="gear" /></button>
       </header>

@@ -10,7 +10,8 @@ import { pieceViews } from "@/content/pieceUnlocks";
 import { titleLabel } from "@/content/titles";
 import { worldOf } from "@/content/academy/worlds";
 import { loadFirstTries } from "@/data/puzzleRepository";
-import { academyStateFrom, puzzlesSolvedCount, selectLevel, useProfileStore } from "@/state/profileStore";
+import { DAYS_OFF, GIFTS } from "@/domain/progression/days";
+import { academyStateFrom, bestRun, daysPlayed, puzzlesSolvedCount, runOf, selectLevel, useProfileStore } from "@/state/profileStore";
 import { setPlayerName, setPlayerPiece, usePlayerName, usePlayerPiece, type BuddyPiece } from "@/lib/playerIdentity";
 import { usePlayerTitle } from "@/lib/playerTitle";
 import { fx } from "@/lib/feedback";
@@ -21,7 +22,9 @@ import { Waiting } from "@/components/ui/Notice";
 import { Week } from "@/features/home/Moments";
 
 export default function ProfileScreen() {
-  const { xp, streak, lastActiveDate, completed, bossCleared, puzzleRating, solvedPuzzleIds, matches, claimedRewards, claimReward, addCoins, hydrated } = useProfileStore();
+  const state = useProfileStore();
+  const { xp, completed, bossCleared, puzzleRating, solvedPuzzleIds, matches, claimedRewards, claimReward, hydrated } = state;
+  const [run, best, played] = [runOf(state), bestRun(state), daysPlayed(state)];
   const { form, color } = useHero();
   const name = usePlayerName();
   const title = usePlayerTitle();
@@ -38,20 +41,20 @@ export default function ProfileScreen() {
   const solved = puzzlesSolvedCount(solvedPuzzleIds);
   const heroes = pieceViews({ solved, wins, academy });
   const hero = heroes.find((h) => h.piece === (heroSeen ?? worn))!;
-  const badges = achievementViews({ wins, solved, streak, accGames: first.tried, accPct: first.tried ? first.right / first.tried : 0, academy });
+  const badges = achievementViews({ wins, solved, bestRun: best, accGames: first.tried, accPct: first.tried ? first.right / first.tried : 0, academy });
   const badge = badges.find((b) => b.id === badgeSeen?.id);
   if (!hydrated) return <Waiting />;
 
   const waits = (b: (typeof badges)[number]) => b.unlocked && !claimedRewards[`ach-${b.id}`];
   const step = nextRecommended(academy);
+  const nextGift = GIFTS.find((g) => g.days > played);
   const art = worldOf(step.lesson?.tier ?? step.boss?.tier ?? 3).art;
 
   function tapBadge(b: (typeof badges)[number]) {
     lookAtBadge({ id: b.id, coins: waits(b) ? b.coins : undefined });
     if (!waits(b)) return;
     fx.chest();
-    void claimReward(`ach-${b.id}`, 0);
-    void addCoins(b.coins);
+    void claimReward(`ach-${b.id}`, 0, b.coins);
   }
 
   return (
@@ -78,9 +81,18 @@ export default function ProfileScreen() {
           <Tile icon="book" value={`${lessons.done}/${lessons.total}`} what="lessons" />
         </ul>
         <section className="box p-3">
-          <h2 className="mb-2 text-m">{streak > 1 ? `${streak} days in a row` : "Your week"}</h2>
-          <Week streak={streak} lastActiveDate={lastActiveDate} />
-          <p className="mt-2 text-soft">A lesson, a puzzle or a match keeps the flame alive.</p>
+          <h2 className="mb-2 text-m">{run > 1 ? `${run} days in a row` : "Your week"}</h2>
+          <Week />
+          <p className="mt-2 text-soft">A lesson, a puzzle or a match lights the flame. Up to {DAYS_OFF} days off in a row cost nothing.</p>
+        </section>
+        <section className="box p-3">
+          <h2 className="text-m">{played} {played === 1 ? "day" : "days"} played</h2>
+          <ol className="mt-2 grid grid-cols-8 big:grid-cols-4" aria-hidden>
+            {GIFTS.map((g) => (
+              <li key={g.days} className={`grid justify-items-center gap-1 ${g.days <= played ? "" : "text-soft"}`}><Icon name={g.days <= played ? "chestOpen" : "chest"} className={g.days <= played ? "" : "unlit"} />{g.days}</li>
+            ))}
+          </ol>
+          <p className="mt-2 text-soft">{nextGift ? `The next gift waits at ${nextGift.days} days: ${nextGift.coins} coins. ` : "You have opened every gift. "}{best > 1 ? `Your longest run was ${best} days. ` : ""}Days played never go away.</p>
         </section>
       </div>
       <div>

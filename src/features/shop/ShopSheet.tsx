@@ -20,7 +20,7 @@ const FREE: Partial<Record<ShopKind, ShopItem>> = {
   set: { id: "pieces-classic", kind: "set", refId: "classic", label: "Ivory & Ebony", price: 0 },
 };
 const GOODS: Record<ShopKind, ShopItem[]> = { board: [FREE.board!, ...SHOP_ITEMS], set: [FREE.set!, ...SET_ITEMS], color: COLOR_ITEMS, consumable: CONSUMABLE_ITEMS, title: TITLE_ITEMS };
-const PICTURE: Record<string, string> = { hint: "bulb", skip: "arrow", freeze: "snowflake" };
+const PICTURE: Record<string, string> = { hint: "bulb", skip: "arrow" };
 
 /** A few squares with men on them: how a board and a set look together. */
 export function Sample({ skin, set, white, black }: { skin: string; set: string; white: Kind[]; black: Kind[] }) {

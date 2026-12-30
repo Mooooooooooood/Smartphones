@@ -9,17 +9,14 @@ import { opponentById } from "@/content/opponents";
 import type { Reason } from "@/domain/puzzles/explain";
 import { resolveSide, type SideChoice } from "@/domain/chess/side";
 import { coach } from "@/lib/choices";
-import { useProfileStore } from "@/state/profileStore";
+import { useProfileStore, type MatchReward } from "@/state/profileStore";
 
 export type PlayMode = "idle" | "practice" | "bot";
 export type MatchOutcome = "win" | "loss" | "draw";
-export interface MatchResultState {
+export interface MatchResultState extends MatchReward {
   outcome: MatchOutcome;
   reason: string;
   moves: number;
-  xpAwarded: number;
-  ratingBefore: number;
-  ratingAfter: number;
   /** With hints or moves taken back it raises no rating. */
   helped: boolean;
   /** True until the reward has been computed/persisted. */
@@ -127,7 +124,7 @@ export const useGameStore = create<GameState>((set, get) => {
       hint: null,
       hintThinking: false,
       warning: null,
-      result: { outcome, reason, moves, helped, xpAwarded: 0, ratingBefore: before, ratingAfter: before, pending: true },
+      result: { outcome, reason, moves, helped, xpAwarded: 0, coins: 0, ratingBefore: before, ratingAfter: before, pending: true },
     });
 
     const opp = opponentById(s.opponentId);
@@ -147,18 +144,7 @@ export const useGameStore = create<GameState>((set, get) => {
       finishedAt: Date.now(),
     });
     if (get().matchStartTime === s.matchStartTime) void saveActiveMatch(null); // only now: its result is stored
-    set({
-      result: {
-        outcome,
-        reason,
-        moves,
-        helped,
-        xpAwarded: reward.xpAwarded,
-        ratingBefore: reward.ratingBefore,
-        ratingAfter: reward.ratingAfter,
-        pending: false,
-      },
-    });
+    set({ result: { outcome, reason, moves, helped, ...reward, pending: false } });
   }
 
   async function scheduleBot() {

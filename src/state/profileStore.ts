@@ -1,12 +1,15 @@
 import { create } from "zustand";
-import { levelInfo, streakWithFreeze, todayKey, type LevelInfo } from "@/domain/progression/leveling";
+import { longestRun, nextRun, runNow } from "@/domain/progression/days";
+import { levelInfo, todayKey, type LevelInfo } from "@/domain/progression/leveling";
 import { DEFAULT_PUZZLE_RATING, DEFAULT_PLAY_RATING, eloUpdate, nextRating, provisionalK } from "@/domain/progression/rating";
 import { bossById } from "@/content/academy";
 import type { AcademyState } from "@/domain/academy/progression";
 import {
   dailyForToday,
   dailyBonusClaimable,
+  isRealMatch,
   withBonusClaimed,
+  withPaid,
   withTaskDone,
   DAILY_BONUS_XP,
   DAILY_BONUS_COINS,
@@ -23,7 +26,7 @@ import {
 import { loadPuzzleAttempts, savePuzzleAttempt } from "@/data/puzzleRepository";
 import { loadReviewCards, saveReviewCard } from "@/data/reviewRepository";
 import { loadBossResults, saveBossResult } from "@/data/academyRepository";
-import { loadDailyTraining, saveDailyTraining } from "@/data/dailyRepository";
+import { loadDailyTraining, loadDaysPlayed, saveDailyTraining } from "@/data/dailyRepository";
 import { loadRewardClaims, saveRewardClaim } from "@/data/rewardRepository";
 import { loadMatches, saveMatch } from "@/data/matchRepository";
 import type { BossResultRow, MatchResult, MatchRow } from "@/data/db";
@@ -36,6 +39,8 @@ export interface PuzzleResult {
   ratingBefore: number;
   ratingAfter: number;
   xpAwarded: number;
+  /** None when the day has paid enough. */
+  coins: number;
   firstSolve: boolean;
   firstAttempt: boolean;
 }
@@ -55,6 +60,7 @@ export interface BossOutcome {
 
 export interface MatchReward {
   xpAwarded: number;
+  coins: number;
   ratingBefore: number;
   ratingAfter: number;
 }
@@ -78,8 +84,11 @@ export interface RecordMatchArgs {
 
 interface ProfileState {
   xp: number;
+  /** Days in a row as of `lastActiveDate`. What it is worth today says `runOf`. */
   streak: number;
   lastActiveDate: string | null;
+  /** Every day that something was played. */
+  days: string[];
   completed: IdSet;
 
   // Sprint 3 — puzzle progress
@@ -108,7 +117,7 @@ interface ProfileState {
   coins: number;
   owned: IdSet;
 
-  // Sprint 21 — consumable inventory (hint tokens, skips, streak freeze)
+  // Sprint 21 — consumable inventory (hint tokens, skips)
   consumables: Record<string, number>;
 
   hydrated: boolean;
@@ -129,8 +138,8 @@ interface ProfileState {
   completeBoss: (bossId: string, passed: boolean, score: number, total: number) => Promise<BossOutcome>;
   /** Claim the once-per-day completion bonus. Returns XP awarded (0 if not claimable). */
   claimDailyBonus: () => Promise<number>;
-  /** Claim a one-time milestone reward chest. Returns XP awarded (0 if already claimed). */
-  claimReward: (rewardId: string, xp: number) => Promise<number>;
+  /** What can be taken once: the chest on the map, a badge, a gift for days played. */
+  claimReward: (rewardId: string, xp: number, coins?: number) => Promise<void>;
   /** Add coins to the balance and persist. */
   addCoins: (n: number) => Promise<void>;
   /** Buy a cosmetic by id+price. Returns true if purchased (enough coins & not owned). */
@@ -143,11 +152,12 @@ interface ProfileState {
   buyConsumable: (id: string, price: number, grant?: number) => Promise<boolean>;
 }
 
-export const MATCH_COINS = { win: 15, draw: 5, loss: 0 };
+export const MATCH_COINS = { win: 15, draw: 10, loss: 5 };
 /** For a puzzle solved for the first time. */
 export const PUZZLE_COINS = 5;
 export const puzzleXp = ({ rating }: Pick<Puzzle, "rating">) => 10 + Math.round(rating / 40);
-export const FREEZE_ID = "consumable-freeze";
+/** Days off are free now, so whoever still holds a Streak Freeze gets back what it cost. */
+const FREEZE = { id: "consumable-freeze", price: 70 };
 
 export const useProfileStore = create<ProfileState>((set, get) => {
   /** When the profile this tab knows was stored: undefined before the first read, null for a new player. */
@@ -195,11 +205,12 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     known = profile?.updatedAt ?? null;
 
     const today = todayKey();
-    const [progress, attempts, bosses, daily, rewards, matches, cards] = await Promise.all([
+    const [progress, attempts, bosses, daily, days, rewards, matches, cards] = await Promise.all([
       loadLessonProgress(),
       loadPuzzleAttempts(),
       loadBossResults(),
       loadDailyTraining(today),
+      loadDaysPlayed(),
       loadRewardClaims(),
       loadMatches(),
       loadReviewCards(),
@@ -225,10 +236,14 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     const claimedRewards: IdSet = {};
     for (const r of rewards) claimedRewards[r.id] = true;
 
+    // Seed a small starter stash of hints/skips for first-time players.
+    const { [FREEZE.id]: freezes = 0, ...consumables } = profile?.consumables ?? { "consumable-hint": 3, "consumable-skip": 3 };
+
     set({
       xp: profile?.xp ?? 0,
       streak: profile?.streak ?? 0,
       lastActiveDate: profile?.lastActiveDate ?? null,
+      days,
       completed,
       puzzleRating: profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
       bestPuzzleRating: profile?.bestPuzzleRating ?? profile?.puzzleRating ?? DEFAULT_PUZZLE_RATING,
@@ -240,10 +255,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       claimedRewards,
       playRating: profile?.playRating ?? DEFAULT_PLAY_RATING,
       matches,
-      coins: profile?.coins ?? 0,
+      coins: (profile?.coins ?? 0) + freezes * FREEZE.price,
       owned: profile?.owned ?? {},
-      // Seed a small starter stash of hints/skips for first-time players.
-      consumables: profile?.consumables ?? { "consumable-hint": 3, "consumable-skip": 3 },
+      consumables,
       // Only keep the row if it belongs to today, otherwise start fresh on demand.
       daily: daily && daily.date === today ? daily : null,
       hydrated: true,
@@ -251,32 +265,28 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     });
   }
 
-  /**
-   * Streak after activity, spending a Streak Freeze if it would otherwise reset.
-   * Centralizes the freeze logic so every activity recorder stays consistent.
-   */
-  function bumpStreak(prevDate: string | null, prevStreak: number, today: string): number {
-    const have = (get().consumables[FREEZE_ID] ?? 0) > 0;
-    const r = streakWithFreeze(prevDate, prevStreak, have, today);
-    if (r.consumedFreeze) {
-      const c = get().consumables;
-      set({ consumables: { ...c, [FREEZE_ID]: Math.max(0, (c[FREEZE_ID] ?? 0) - 1) } });
-    }
-    return r.streak;
+  /** Coins for a puzzle or a match, as long as the day pays. Says how many. `touchDaily` stores it. */
+  function pay(task: "puzzle" | "play", coins: number) {
+    const s = get();
+    const daily = dailyForToday(s.daily, todayKey());
+    const paid = withPaid(daily, task);
+    if (paid === daily) return 0;
+    set({ daily: paid, coins: s.coins + coins });
+    return coins;
   }
 
-  /** Apply a daily task, bump the streak (meaningful activity), and persist. */
+  /** A lesson, a solved puzzle or a match: ticks the quest, makes this a day played, and stores both. */
   async function touchDaily(task: DailyTask) {
     const s = get();
     const today = todayKey();
     const base = dailyForToday(s.daily, today);
     const updated = withTaskDone(base, task);
     const newlyDone = updated !== base; // withTaskDone returns the same ref if already done
-    const newStreak = bumpStreak(s.lastActiveDate, s.streak, today);
     set({
       daily: updated,
-      streak: newStreak,
+      streak: nextRun(s.lastActiveDate, s.streak, today),
       lastActiveDate: today,
+      days: s.days.includes(today) ? s.days : [...s.days, today],
       coins: s.coins + (newlyDone ? DAILY_TASK_COINS[task] : 0),
     });
     await keep(() => saveDailyTraining(updated));
@@ -286,6 +296,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     xp: 0,
     streak: 0,
     lastActiveDate: null,
+    days: [],
     completed: {},
     puzzleRating: DEFAULT_PUZZLE_RATING,
     bestPuzzleRating: DEFAULT_PUZZLE_RATING,
@@ -309,7 +320,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
     recordMatch: inTurn(async (m) => {
       const s = get();
       // A match that ends in two tabs, or was closed in the moment of its end, counts once.
-      if (s.matches.some((row) => row.startedAt === m.startedAt && row.pgn === m.pgn)) return { xpAwarded: 0, ratingBefore: s.playRating, ratingAfter: s.playRating };
+      if (s.matches.some((row) => row.startedAt === m.startedAt && row.pgn === m.pgn)) return { xpAwarded: 0, coins: 0, ratingBefore: s.playRating, ratingAfter: s.playRating };
       const score = m.outcome === "win" ? 1 : m.outcome === "draw" ? 0.5 : 0;
       const xpAwarded =
         m.outcome === "win"
@@ -320,7 +331,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       const ratingBefore = s.playRating;
       const rated = eloUpdate(ratingBefore, m.opponentRating, score);
       const ratingAfter = m.helped ? Math.min(ratingBefore, rated) : rated;
-      const today = todayKey();
+      const real = isRealMatch(m);
 
       const row: MatchRow = {
         opponentId: m.opponentId,
@@ -338,27 +349,21 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         finishedAt: m.finishedAt,
       };
 
-      set({
-        xp: s.xp + xpAwarded,
-        coins: s.coins + MATCH_COINS[m.outcome],
-        streak: bumpStreak(s.lastActiveDate, s.streak, today),
-        lastActiveDate: today,
-        playRating: ratingAfter,
-      });
+      set({ xp: s.xp + xpAwarded, playRating: ratingAfter });
+      const coins = real ? pay("play", MATCH_COINS[m.outcome]) : 0;
 
       await keep(() => saveMatch(row));
       const matches = await loadMatches();
       set({ matches });
-      await touchDaily("play");
-      return { xpAwarded, ratingBefore, ratingAfter };
+      if (real) await touchDaily("play");
+      return { xpAwarded, coins, ratingBefore, ratingAfter };
     }),
 
     completeLesson: inTurn(async (lessonId, xpReward) => {
-      const { completed, xp, streak, lastActiveDate, coins } = get();
+      const { completed, xp, coins } = get();
       if (completed[lessonId]) return false; // already done — never award twice
 
-      const today = todayKey();
-      set({ xp: xp + xpReward, coins: coins + 10, streak: bumpStreak(lastActiveDate, streak, today), lastActiveDate: today, completed: { ...completed, [lessonId]: true } });
+      set({ xp: xp + xpReward, coins: coins + 10, completed: { ...completed, [lessonId]: true } });
 
       await keep(() => saveLessonProgress({ lessonId, status: "completed", completedAt: Date.now() }));
       await touchDaily("academy");
@@ -389,18 +394,16 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       // What didn't go right by itself comes back tomorrow; what did moves on, if it was waiting at all.
       const old = s.cards[puzzle.id];
       const card = clean ? old && review(old, true) : review(old ?? newCard(puzzle.id), false);
-      const today = todayKey();
 
       set({
         xp: s.xp + xpAwarded,
-        coins: s.coins + (firstSolve ? PUZZLE_COINS : 0),
-        ...(xpAwarded ? { streak: bumpStreak(s.lastActiveDate, s.streak, today), lastActiveDate: today } : {}),
         puzzleRating: ratingAfter,
         bestPuzzleRating: Math.max(s.bestPuzzleRating, ratingAfter),
         attemptedPuzzleIds: { [puzzle.id]: true, ...s.attemptedPuzzleIds },
         ...(solved ? { solvedPuzzleIds: { ...s.solvedPuzzleIds, [puzzle.id]: true } } : {}),
         ...(card ? { cards: { ...s.cards, [puzzle.id]: card } } : {}),
       });
+      const coins = firstSolve ? pay("puzzle", PUZZLE_COINS) : 0;
 
       await keep(() => savePuzzleAttempt({
         puzzleId: puzzle.id,
@@ -415,7 +418,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       }), ...(card ? [() => saveReviewCard(card)] : []));
 
       if (solved) await touchDaily("puzzle");
-      return { ratingBefore, ratingAfter, xpAwarded, firstSolve, firstAttempt };
+      return { ratingBefore, ratingAfter, xpAwarded, coins, firstSolve, firstAttempt };
     }),
 
     completeBoss: inTurn(async (bossId, passed, score, total) => {
@@ -437,12 +440,9 @@ export const useProfileStore = create<ProfileState>((set, get) => {
       };
 
       if (firstClear) {
-        const today = todayKey();
         set({
           xp: state.xp + xpAwarded,
           coins: state.coins + 50,
-          streak: bumpStreak(state.lastActiveDate, state.streak, today),
-          lastActiveDate: today,
           bossCleared: { ...state.bossCleared, [bossId]: true },
           bossResults: { ...state.bossResults, [bossId]: row },
         });
@@ -459,33 +459,19 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
     claimDailyBonus: inTurn(async () => {
       const s = get();
-      const today = todayKey();
-      const d = dailyForToday(s.daily, today);
+      const d = dailyForToday(s.daily, todayKey());
       if (!dailyBonusClaimable(d)) return 0;
       const updated = withBonusClaimed(d);
-      set({
-        daily: updated,
-        xp: s.xp + DAILY_BONUS_XP,
-        coins: s.coins + DAILY_BONUS_COINS,
-        streak: bumpStreak(s.lastActiveDate, s.streak, today),
-        lastActiveDate: today,
-      });
+      set({ daily: updated, xp: s.xp + DAILY_BONUS_XP, coins: s.coins + DAILY_BONUS_COINS });
       await keep(() => saveDailyTraining(updated));
       return DAILY_BONUS_XP;
     }),
 
-    claimReward: inTurn(async (rewardId, xp) => {
+    claimReward: inTurn(async (rewardId, xp, coins = 0) => {
       const s = get();
-      if (s.claimedRewards[rewardId]) return 0; // already claimed — never again
-      const today = todayKey();
-      set({
-        claimedRewards: { ...s.claimedRewards, [rewardId]: true },
-        xp: s.xp + xp,
-        streak: bumpStreak(s.lastActiveDate, s.streak, today),
-        lastActiveDate: today,
-      });
+      if (s.claimedRewards[rewardId]) return; // already claimed — never again
+      set({ claimedRewards: { ...s.claimedRewards, [rewardId]: true }, xp: s.xp + xp, coins: s.coins + coins });
       await keep(() => saveRewardClaim({ id: rewardId, xpAwarded: xp, claimedAt: Date.now() }));
-      return xp;
     }),
 
     addCoins: inTurn(async (n) => {
@@ -535,6 +521,13 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 export function selectLevel(xp: number): LevelInfo {
   return levelInfo(xp);
 }
+
+type Days = Pick<ProfileState, "streak" | "lastActiveDate" | "days">;
+/** Days in a row as it stands today. */
+export const runOf = (s: Days) => runNow(s.lastActiveDate, s.streak);
+/** The oldest saves know the run, but not the days it was made of. */
+export const daysPlayed = (s: Days) => Math.max(s.days.length, s.streak);
+export const bestRun = (s: Days) => Math.max(longestRun(s.days), s.streak);
 
 export function puzzlesSolvedCount(solved: Record<string, unknown>): number {
   return Object.keys(solved).length;

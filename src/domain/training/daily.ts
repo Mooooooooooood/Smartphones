@@ -12,6 +12,8 @@ export interface DailyTraining {
   playTaskDone: boolean;
   bonusClaimed: boolean;
   completedAt: number | null; // when all three tasks first finished
+  /** How many solved puzzles and matches have paid coins today. */
+  paid?: { puzzle?: number; play?: number };
   updatedAt: number;
 }
 
@@ -26,11 +28,23 @@ export const DAILY_TASK_COINS: Record<DailyTask, number> = {
   academy: 10,
 };
 
-const TASK_FIELD: Record<DailyTask, keyof DailyTraining> = {
+/** So many solved puzzles and matches of a day pay coins: a long evening brings no more than a short one. */
+export const PAID_A_DAY = { puzzle: 10, play: 2 };
+
+/** A match that was given up within ten moves is none: no coins, no quest, no day played. */
+export const isRealMatch = ({ reason, moves }: { reason: string; moves: number }) => reason === "checkmate" || moves >= 20;
+
+/** The row with one more paid, or the same row when the day has paid enough. */
+export function withPaid(d: DailyTraining, task: "puzzle" | "play"): DailyTraining {
+  const before = d.paid?.[task] ?? 0;
+  return before < PAID_A_DAY[task] ? { ...d, paid: { ...d.paid, [task]: before + 1 } } : d;
+}
+
+const TASK_FIELD = {
   academy: "academyTaskDone",
   puzzle: "puzzleTaskDone",
   play: "playTaskDone",
-};
+} as const;
 
 export function emptyDaily(date: string, now: number = Date.now()): DailyTraining {
   return {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useProfileStore, academyStateFrom } from "@/state/profileStore";
+import { useProfileStore, academyStateFrom, runOf } from "@/state/profileStore";
 import { todayKey } from "@/domain/progression/leveling";
 import { nextRecommended } from "@/domain/academy/progression";
 import { dailyForToday, dailyBonusClaimable, dailyDoneCount, DAILY_BONUS_COINS, DAILY_BONUS_XP, DAILY_TASK_COINS } from "@/domain/training/daily";
@@ -19,7 +19,8 @@ import Moments from "./Moments";
 const LEFT = ["", "One quest left today.", "Two quests left today.", "Three small quests today."];
 
 export default function Home() {
-  const { xp, streak, completed, bossCleared, cards, attemptedPuzzleIds, daily: stored, claimDailyBonus } = useProfileStore();
+  const { xp, completed, bossCleared, cards, attemptedPuzzleIds, daily: stored, claimDailyBonus } = useProfileStore();
+  const run = useProfileStore(runOf);
   // The very first puzzles are the easiest ones, not the one of the day.
   const puzzleOfTheDay = !useDailyPuzzleDone() && Object.keys(attemptedPuzzleIds).length > 0;
   const { form, color } = useHero();
@@ -41,7 +42,7 @@ export default function Home() {
     : xp === 0 ? "Learn chess, one small quest at a time."
     : ready ? "All three done. Your chest is ready."
     : today.bonusClaimed ? "All done for today. Well played."
-    : `${streak > 1 ? `${streak} days in a row. ` : ""}${LEFT[3 - done]}`;
+    : `${run > 1 ? `${run} days in a row. ` : ""}${LEFT[3 - done]}`;
 
   return (
     <div className="home">

@@ -10,11 +10,11 @@ export async function loadDailyTraining(date: string): Promise<DailyTrainingRow 
 
 export const saveDailyTraining = (row: DailyTrainingRow) => save(() => getDb().dailyTraining.put(row));
 
-export async function countDailyCompletions(): Promise<number> {
+/** Every day that something was played: one row a day. */
+export async function loadDaysPlayed(): Promise<string[]> {
   try {
-    const all = await getDb().dailyTraining.toArray();
-    return all.filter((d) => d.completedAt !== null).length;
+    return await getDb().dailyTraining.toCollection().primaryKeys();
   } catch {
-    return 0;
+    return [];
   }
 }

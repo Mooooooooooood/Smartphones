@@ -111,8 +111,8 @@ scripts/           test suites; art/ paints every picture of the game
 ## Progression rules
 - **XP curve:** cumulative XP to reach level N = `50·N·(N−1)` → 0 / 100 / 300 / 600 / 1000 …
 - **XP is awarded once** per lesson, puzzle and trial (guarded in the store and persisted). Matches award XP every time.
-- **Streak:** +1 on each new consecutive day with a lesson, solved puzzle or game. Skipping a day resets it unless the player holds a Streak Freeze.
+- **Days in a row:** +1 on each day with a lesson, a solved puzzle or a match. Up to two days off in a row cost nothing, after more the run starts again. Days played in all and the longest run never go away, and 3, 7, 14, 30, 50, 75, 100 and 150 days played bring gifts of 30 to 350 coins.
 - **Buildings:** a finished lesson is a camp, its small game won makes it a hut, reviews after 1 and 3 days a house, after 7 and 21 more days a tower. A miss brings the review back tomorrow, but no building ever falls.
 - **Puzzle rating:** only the first try at a puzzle counts, and nobody climbs with a hint. A match with help doesn't raise the strength either.
 - **Unlocking:** a world's lessons can be taken in any order, and its trial is open from the start. Passing the trial (8 of 10) opens the next world. Lessons left out stay open.
-- **Coins:** lesson 10, first puzzle solve 5, win 15, draw 5, trial 50, opening 40, Puzzle of the Day 20. Daily quests add 20 / 15 / 10, and the daily chest adds 25.
+- **Coins:** lesson 10, puzzle solved for the first time 5 (ten a day), win 15, draw 10, loss 5 (two matches a day; one given up within ten moves is none), trial 50, opening 40, Puzzle of the Day 20, badge 30. Daily quests add 20 / 15 / 10, and the daily chest adds 25.

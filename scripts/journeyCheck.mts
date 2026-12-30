@@ -235,8 +235,14 @@ async function building(page: Page) {
   };
   check("the next day it asks for the skill again; right twice, and it rests three days", /2 of 2 at first sight/.test(await train("2026-12-30", true)) && (await saved(page)).cards[id].dueAt === midnight("2027-01-02"));
   check("the second time it is a house", /Now a house/.test(await train("2027-01-02", true)), await says(page));
+  const { coins } = (await saved(page)).me;
+  await page.getByRole("dialog", { name: "A gift for 3 days" }).getByRole("button", { name: "Take the coins" }).click();
+  await page.waitForTimeout(300);
+  const { me } = await saved(page);
+  check("the third day played brings a gift of 30 coins, and two days off in a row have cost nothing", me.coins === coins + 30 && me.streak === 3, [coins, me]);
   const fallen = await train("2027-01-09", false);
   const card = (await saved(page)).cards[id];
+  check("six days off end the run, not the days played", (await saved(page)).me.streak === 1 && (await saved(page)).tables.dailyTraining.length === 4);
   check("a miss brings it back tomorrow, and the house stays a house", card.box === 0 && card.best === 2 && /back tomorrow/.test(fallen) && !/Now a/.test(fallen), [fallen, card]);
   await page.goto(`${server.url}/training/`);
   await page.getByRole("heading", { name: "All windows are lit" }).waitFor();

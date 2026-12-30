@@ -57,10 +57,14 @@ const RICH = {
   }],
 };
 const before = RICH.profile[0];
+/** Days off are free now: the Streak Freeze this player holds turns back into the 70 coins it cost. */
+const { "consumable-freeze": _freeze, ...CONSUMABLES } = before.consumables;
+void _freeze;
+const COINS = before.coins + 70;
 /** Nothing that was earned or bought may shrink. */
 const kept = (p?: Profile) =>
   !!p && p.xp >= before.xp && p.streak >= before.streak && p.bestPuzzleRating >= before.bestPuzzleRating && p.owned["board-gold"] &&
-  Object.entries(before.consumables).every(([id, n]) => p.consumables[id as keyof typeof before.consumables] >= n);
+  Object.entries(CONSUMABLES).every(([id, n]) => p.consumables[id as keyof typeof before.consumables] >= n) && !("consumable-freeze" in p.consumables);
 
 /* ---------- a player in a browser of their own ---------- */
 
@@ -105,6 +109,7 @@ const lesson = lessonsForTier(1)[3].id; // the first one this player hasn't fini
 const book = await loadPuzzles();
 const today = (rating: number = DEFAULT_PUZZLE_RATING) => dailyPuzzle(book, rating);
 
+/** What it brings or costs. A plus is the least, because the day's quests pay as well. */
 const VISITS: { path: string; act: (page: Page) => Promise<unknown>; coins: number }[] = [
   { path: `/openings/${opening.id}/`, act: (p) => finishOpening(p, opening), coins: 40 },
   { path: `/academy/${lesson}/`, act: (p) => playLesson(p, lesson), coins: 10 },
@@ -118,7 +123,7 @@ const visits = VISITS.map(({ path, act, coins }) => () =>
     await page.goto(path);
     await act(page);
     const after = await settled(page, (p) => p.updatedAt > 1);
-    check(`${path} opened directly: progress kept, coins ${coins < 0 ? "" : "+"}${coins}`, !!kept(after) && (coins < 0 ? after.coins === before.coins + coins : after.coins >= before.coins + coins), after);
+    check(`${path} opened directly: progress kept, coins ${coins < 0 ? "" : "+"}${coins}`, !!kept(after) && (coins > 0 ? after.coins >= COINS + coins : after.coins === COINS + coins), after);
   }));
 
 /* ---------- 2. a profile that is slow to read, or can't be read ---------- */
@@ -138,7 +143,7 @@ const slowRead = () =>
     await finishOpening(page, opening);
     await other.evaluate(() => { (window as { release?: boolean }).release = true; });
     const after = await settled(page, (p) => p.updatedAt > 1);
-    check("finished before the database answered: progress kept and the reward added", !!kept(after) && after.coins === before.coins + 40, after);
+    check("finished before the database answered: progress kept and the reward added", !!kept(after) && after.coins === COINS + 40, after);
   });
 
 const failingRead = () =>
@@ -212,14 +217,14 @@ const twoTabs = () =>
     await Promise.all([page.goto("/profile/"), second.goto("/profile/")]);
     await Promise.all([page, second].map((p) => p.getByRole("heading", { name: "Your matches" }).waitFor()));
     await buyHints(second);
-    await settled(second, (p) => p.coins < before.coins);
+    await settled(second, (p) => p.coins === COINS - 25);
     await buyHints(page);
-    const after = await settled(page, (p) => p.coins < before.coins - 25);
-    check("two tabs: what one earns or spends, the other doesn't undo", after.coins === before.coins - 50, after);
+    const after = await settled(page, (p) => p.coins === COINS - 50);
+    check("two tabs: what one earns or spends, the other doesn't undo", after.coins === COINS - 50, after);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await second.waitForTimeout(300);
-    check("two tabs: coming back to a tab shows the current coins", (await second.getByRole("button", { name: "Open shop" }).innerText()).includes("1,190"), await second.getByRole("button", { name: "Open shop" }).innerText());
+    check("two tabs: coming back to a tab shows the current coins", (await second.getByRole("button", { name: "Open shop" }).innerText()).includes("1,260"), await second.getByRole("button", { name: "Open shop" }).innerText());
   });
 
 /* ---------- 3. export, reset, import ---------- */
@@ -241,7 +246,7 @@ const ALL_TABLES = {
   ...RICH,
   kv: [{ key: "activeGamePgn", value: "1. e4 e5" }, { key: "activeMatch", value: { pgn: "1. d4 d5", opponentId: "pip", userColor: "w", helped: 1, startedAt: 5 } }],
   dailyTraining: [{ date: "2026-12-01", academyTaskDone: true, puzzleTaskDone: true, playTaskDone: true, bonusClaimed: true, completedAt: 5, updatedAt: 5 }],
-  rewardClaims: [{ id: "tier0-mid", xpAwarded: 60, claimedAt: 5 }],
+  rewardClaims: ["tier0-mid", "days-3", "days-7"].map((id) => ({ id, xpAwarded: 60, claimedAt: 5 })),
   reviewState: [{ id: "b03", box: 1, dueAt: 9 }],
 };
 const settings = (page: Page) => page.getByRole("button", { name: "Settings", exact: true }).first().click();

@@ -6,7 +6,8 @@ import { DAILY_PUZZLE_BONUS, dailyPuzzle, isDailyPuzzleDone, markDailyPuzzleDone
 import { climbSet } from "@/domain/training/ladder";
 import { dueIds } from "@/domain/training/srs";
 import type { Task } from "@/domain/training/task";
-import { PUZZLE_COINS, useProfileStore, type PuzzleResult } from "@/state/profileStore";
+import { PAID_A_DAY } from "@/domain/training/daily";
+import { useProfileStore, type PuzzleResult } from "@/state/profileStore";
 import { fx } from "@/lib/feedback";
 import { Character, Count, Hero } from "@/components/ui/art";
 import { StageBar, useHero } from "@/components/ui/bars";
@@ -77,7 +78,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
   };
   const skips = consumables["consumable-skip"] ?? 0;
   const skip = async () => ((await consumeItem("consumable-skip")) ? next() : setNoSkip(true));
-  const coins = result ? (result.firstSolve ? PUZZLE_COINS : 0) + result.bonus : 0;
+  const coins = result ? result.coins + result.bonus : 0;
   const change = result ? result.ratingAfter - result.ratingBefore : 0;
   return (
     <>
@@ -124,7 +125,7 @@ function NothingDue() {
 
 /** The end of a set: what it brought, and a free choice to go on or stop. */
 function Rest({ title, mode, tries, from, again }: { title: string; mode: PuzzleMode; tries: boolean[]; from: number; again: () => void }) {
-  const { puzzleRating, cards, attemptedPuzzleIds, solvedPuzzleIds } = useProfileStore();
+  const { puzzleRating, cards, attemptedPuzzleIds, solvedPuzzleIds, daily } = useProfileStore();
   const hero = useHero();
   const right = tries.filter(Boolean).length;
   const well = right * 2 >= tries.length;
@@ -140,6 +141,7 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
         <h2 className="text-l">{right} of {tries.length} at first sight</h2>
         <Lamps label={`${right} right, ${tries.length - right} wrong`} states={tries.map((t) => (t ? "good" : "bad"))} />
         <p className="mt-2 text-soft">{right < tries.length ? "What you missed comes back tomorrow, in Your mistakes." : mode === "review" ? "Not one miss. Next time they wait longer before they come back." : "Not one miss. The next ones are harder."}</p>
+        {daily?.paid?.puzzle === PAID_A_DAY.puzzle ? <p className="mt-1 text-soft">Today&apos;s puzzles have paid all their coins. XP and strength go on.</p> : null}
       </section>
       <Standing change={puzzleRating - from} />
       <div className="evenly gap-2">
