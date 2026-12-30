@@ -1,87 +1,59 @@
-# Packaging Pawnquest as a native app (Capacitor)
+# The iPhone and iPad app
 
-Pawnquest is a fully client-side PWA, so it can be shipped three ways from the
-same codebase:
+The game is a static website. [Capacitor](https://capacitorjs.com/docs) puts its files into an iPhone
+app: nothing is loaded from the internet, there is no browser bar, and the phone's own motor does the
+vibrations. The project lies in `ios/` and belongs to the repository; the game's files are copied into
+it and don't.
 
-1. **Installable PWA** — host the normal server build (`npm run build && npm start`)
-   or any static host; users "Add to Home Screen". Works today.
-2. **iOS app** (App Store / TestFlight) — Capacitor shell around the static export.
-3. **Android app** (Play Store) — same, via Android Studio / Gradle.
+## What a Mac needs
 
-This doc covers 2 and 3. The web layer is identical to the PWA; Capacitor only
-provides the native wrapper, splash, and store presence.
+Checked on 30 December 2026.
 
-## Prerequisites
+- **Xcode 27** or newer, **Node 24** or newer. No CocoaPods: packages come through Swift Package Manager.
+- The app needs iOS 16 or later.
+- Running it in the Simulator needs no Apple account. A real phone needs an Apple ID in Xcode. TestFlight
+  and the App Store need a paid developer account.
 
-The repo uses Capacitor 9 (current since 30 November 2026). Checked on 29 December 2026
-in the [Capacitor docs](https://capacitorjs.com/docs/getting-started/environment-setup):
+A Mac that can't run Xcode 27 can use Capacitor 8 with Xcode 26 (`npm install -D @capacitor/{cli,core,ios}@latest-8`).
+That is untested here, and Capacitor 8 is maintained until 30 May 2027.
 
-- **Both:** Node 24+, the repo installed (`npm install` — Capacitor packages
-  are already in `devDependencies`).
-- **iOS:** macOS + Xcode 27+. The app needs iOS 16 or later. Packages come through
-  Swift Package Manager, so CocoaPods is not needed.
-- **Android:** Android Studio with the Android SDK. The app needs Android 8 (API 26) or later.
-
-If the Mac can't run Xcode 27, Capacitor 8 (`npm install -D @capacitor/cli@latest-8
-@capacitor/core@latest-8 @capacitor/ios@latest-8 @capacitor/android@latest-8`) works with
-Node 22+, Xcode 26+ and iOS 15, and is maintained until 30 May 2027.
-
-## 1. Build the web assets
-
-Capacitor serves a **static export**, not a Node server. Produce it with:
+## Run it
 
 ```bash
-npm run build:static      # → BUILD_STATIC=1 next build, emits ./out
+npm ci
+npm run cap:sync -- ios     # builds the game, copies it into ios/, connects the plugins
+npx cap open ios            # opens Xcode: choose a device, press Run
 ```
 
-`out/` is a complete static site (every page, the service worker for the
-website, the manifest, and all icons). `next.config.ts` switches to `output: "export"`
-only when `BUILD_STATIC=1`, so the normal `npm run build` / `npm start` PWA
-flow is unchanged.
+`cap:sync` has to run again after every change of the game and after every `npm ci`, because it also
+writes into the plugins under `node_modules`.
 
-## 2. Add the native platforms (one-time)
+For a real phone: in Xcode, target "App", "Signing & Capabilities", choose your team. Do the same for the
+target "Tests" if you want to run the tests there.
+
+## Check it
 
 ```bash
-npx cap add ios
-npx cap add android
+npm run check:iphone              # four devices in the Simulator: smallest and largest iPhone, folding one, iPad
+npm run check:iphone -- offline   # the first two again, with every web address out of reach
 ```
 
-This scaffolds the `ios/` and `android/` projects (both gitignored — they are
-generated, not source). `capacitor.config.ts` already points `webDir` at `out`
-and sets `appId: app.pawnquest`, `appName: Pawnquest`, and the navy background.
+GitHub runs both on every pull request (`.github/workflows/checks.yml`, job `iphone`) and keeps the pictures
+for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIST.md`](QA_CHECKLIST.md).
 
-## 3. Sync and open
+## What was changed in Capacitor's template
 
-Every time the web app changes, rebuild and copy the assets into the native
-projects:
+| File | Why |
+|---|---|
+| `ios/App/App/CapacitorView.swift` | Every page of the game is a folder with an `index.html`. Capacitor's own router would answer a reload of `/profile/` with the start page |
+| `capacitor.config.ts` | The night colour behind the first screen, light figures in the status bar, no previews on long presses |
+| `Assets.xcassets` | Icon and launch picture, painted by `node scripts/art/build.mjs icons` |
+| `ios/App/Tests/PlayTests.swift` | The test that plays the app |
 
-```bash
-npm run cap:sync          # build:static + npx cap sync
-```
+`npx cap add ios` must not be run again: it would replace these files.
 
-Then open the platform IDE to run, sign, and archive:
+## Not done yet
 
-```bash
-npx cap open ios          # Xcode  → run on simulator/device, Archive → App Store
-npx cap open android      # Android Studio → run / generate signed bundle
-```
-
-## 4. Store assets
-
-- App icon: painted by `scripts/art/icon.mjs`. The files in `public/` are for the web; the App
-  Store needs one of 1024 px without transparency, which is still to be made.
-- Screenshots: `npm run shots` renews the four pictures of the web's install prompt in
-  `public/screenshots/`. The App Store sizes are still to be made.
-- Store copy: `docs/PRESS.md`.
-
-## Notes
-
-- **Offline:** inside the native app every file comes from the bundle, so it needs no
-  service worker, and `src/components/PwaRegister.tsx` leaves it out there. Playing
-  with the network off still has to be confirmed in the Simulator.
-- **Storage:** all progress lives in IndexedDB (Dexie) on-device — no accounts,
-  no network calls, nothing to migrate.
-- **Deep links / routing:** `trailingSlash: true` is set for the static target
-  so each route resolves as `route/index.html` under the native file server.
-- **Status bar / safe areas:** the layout already honours
-  `env(safe-area-inset-*)`; `contentInset: "always"` is set for iOS.
+- A version for Android. `@capacitor/android` is installed, but there is no `android/` folder, and nobody has tried it.
+- Signing, TestFlight and the store page: they need the owner's Apple account.
+- Store pictures in the sizes that Apple asks for.

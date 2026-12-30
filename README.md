@@ -19,36 +19,38 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 
 | Measured on 30 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
-| Types, lint, both builds, 16 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Text too small, too pale, cut off or hard to tap | 0 findings on 72 screens, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Types, lint, both builds, 20 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 92 screens and states, also with text at 200 % | 8,281 on 41 screens (counted on 29 December) |
+| Puzzles and taught moves where a strong engine knows a better one | 0 of 7,452, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
+| Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | Under 0.1 s with the processor slowed to a quarter | 16.4 s at full speed |
 | Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
-| On an iPhone | Not tried yet | Not tried |
+| On an iPhone | Builds and starts in Apple's Simulator; not tried on a real phone | Not tried |
 
 ### What's in it
 
 | Area | Today |
 |---|---|
-| Academy | 30 interactive lessons in 4 tiers, each tier ending in a 5-question trial |
-| Puzzles | 60 puzzles rated 400–1270, Puzzle of the Day, Rated Climb, and Smart Review of missed puzzles |
-| Play | 6 bots on a built-in chess engine, a practice board, and Game Review with accuracy and move quality |
-| Openings | 6 repertoires with 11 lines, plus spaced-repetition review |
-| Progress | XP, levels, streaks, coins, shop, achievements, avatar pieces, backup export and import |
+| Academy | 30 lessons in 4 worlds. Each ends in a small game with new tasks every time, and stands on the map as a building that grows when the skill still holds after days and weeks. Each world ends in a trial of ten tasks on the board |
+| Puzzles | 6,895 puzzles rated 400 to 2000, most of them from Lichess's open collection. Sets of ten at the player's level, a Puzzle of the Day from a calendar of its own, and missed ones that come back after 1, 3, 7, 21 and 60 days |
+| Reasons | Every wrong move is answered with one sentence, and with the opponent's reply on the board when it loses something |
+| Play | 6 rivals on a built-in chess engine, a coach who warns in matches against the three weaker ones, a practice board, and a Game Review that lets the player find the better move |
+| Openings | 6 repertoires with 11 lines, played along the lights, then from memory, then again days later |
+| Progress | XP, levels, streaks, coins, shop, achievements, hero pieces, backup export and import |
 
 ### Known issues
 
-1. **There are too few puzzles for the features built on them.** Puzzle of the
-   Day usually repeats within three weeks, and even a perfect player's rating
-   stops near 1,350, so the Master (1500) and Grandmaster (1800) tiers cannot be
-   reached.
-2. **Some of the teaching is wrong or thin.** A strong engine disagrees with a few
-   puzzles and lessons, and a wrong move in a puzzle gets no reason yet.
-3. **VoiceOver works on the board, but not yet in the whole app.** Screens have no
-   titles of their own, and a lesson's board loses its place after a right answer.
-4. **There is no privacy policy, and no iOS project yet.**
-5. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
+1. **Closing the app during a match loses it**, and a half-finished lesson starts
+   again from its first step.
+2. **Nothing leads a newcomer from the first lesson to a first puzzle.**
+3. **The teaching is checked by machines only.** Every move, puzzle and sentence is
+   tested, but no chess player has read the lessons yet.
+4. **VoiceOver works on the board, but not yet in the whole app.** Screens have no
+   titles of their own.
+5. **There is no privacy policy, and nobody has held the app on a real iPhone.**
+6. **The address listed on GitHub is down.** `smartphones-psi.vercel.app` returned
    a 404 error (`DEPLOYMENT_NOT_FOUND`) on 26 December.
 
 [`docs/council/BACKLOG.md`](docs/council/BACKLOG.md) has the full, ranked list.
@@ -66,21 +68,24 @@ npm run build
 npm start
 ```
 
-To package the app for iOS or Android, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
+For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 
 ## Checks
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 72 screens and states at seven sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 92 screens and states at seven sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:moments                     # capture, check, checkmate, level, streak: picture, sound, vibration
 npm run check:data                        # saved progress, backups, old databases
+npm run check:journey                     # days with the game: misses that come back, buildings that grow, a trial, a match
 npm run check:offline                     # the whole app without a network after one visit
 npm run check:board                       # touch, mouse and keyboard on the board
 npm run check:perf                        # timings with the processor slowed to a quarter; run it alone
+npm run check:answers                     # Stockfish 16 looks at every puzzle and every move the app teaches
+npm run check:iphone                      # on a Mac with Xcode 27: the app on four devices in the Simulator
 ```
-Each takes about a minute or less, and GitHub runs all of them on every pull request. The browser
+Most take about a minute, and GitHub runs all of them on every pull request. The browser
 checks need Chromium once: `npx playwright install chromium`. For a manual pass on a phone, use
 [`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md).
 
@@ -91,11 +96,11 @@ src/
     chess/         rules over chess.js, engine search and evaluation, bots, replay, analysis
     progression/   XP levels, ratings, ranks, streaks
     academy/       lesson, trial and tier unlocking
-    puzzles/       answer checking and tactic detection
-    training/      daily quests, Puzzle of the Day, rating ladder, spaced repetition
+    puzzles/       why a move is right or wrong, in one sentence
+    training/      tasks on a board, daily quests, Puzzle of the Day, rating ladder, spaced repetition
   content/         lessons, trials, puzzles, openings, opponents, shop, achievements
   data/            db.ts (Dexie v7) + repositories + backup
-  state/           gameStore, profileStore, puzzleStore (Zustand)
+  state/           gameStore, profileStore (Zustand)
   features/        screens: home, academy, puzzles, play, openings, profile
   components/      ui/ holds the board, the screens' frame, sprites and controls
   art/             the painted pictures, written by scripts/art (`npm run art`)
@@ -109,6 +114,7 @@ scripts/           test suites; art/ paints every picture of the game
 - **XP curve:** cumulative XP to reach level N = `50·N·(N−1)` → 0 / 100 / 300 / 600 / 1000 …
 - **XP is awarded once** per lesson, puzzle and trial (guarded in the store and persisted). Matches award XP every time.
 - **Streak:** +1 on each new consecutive day with a lesson, solved puzzle or game. Skipping a day resets it unless the player holds a Streak Freeze.
-- **Stars:** 3 if every answer in a lesson is right first time, otherwise 2.
-- **Unlocking:** each lesson unlocks the next. Finishing a tier's lessons unlocks its trial, and passing the trial (4 of 5) opens the next tier.
+- **Buildings:** a finished lesson is a camp, its small game won makes it a hut, reviews after 1 and 3 days a house, after 7 and 21 more days a tower. A miss brings the review back tomorrow, but no building ever falls.
+- **Puzzle rating:** only the first try at a puzzle counts, and nobody climbs with a hint. A match with help doesn't raise the strength either.
+- **Unlocking:** each lesson unlocks the next. Finishing a world's lessons unlocks its trial, and passing the trial (8 of 10) opens the next world.
 - **Coins:** lesson 10, first puzzle solve 5, win 15, draw 5, trial 50, opening 40, Puzzle of the Day 20. Daily quests add 20 / 15 / 10, and the daily chest adds 25.
