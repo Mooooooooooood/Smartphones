@@ -6,12 +6,12 @@
  */
 import { evaluatePosition, MATE_SCORE } from "../src/domain/chess/eval.ts";
 import { searchBestMove as best, searchRootMoves as rootMoves, type SearchOpts } from "../src/domain/chess/search.ts";
-import { analyzeGame as analyze, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
+import { analyzeGame as analyze, keyMoments, type AnalyzeOpts } from "../src/domain/chess/analysis.ts";
 import { BEGINNER_PUZZLES } from "../src/content/puzzles/beginner.ts";
 import { findTactic } from "../src/domain/puzzles/tactics.ts";
 import { createRequire } from "node:module";
 import { Chess } from "chess.js";
-import { SAMPLE_GAME } from "./sampleGame.mts";
+import { LOST_GAME, SAMPLE_GAME } from "./sampleGame.mts";
 
 const searchBestMove = (fen: string, opts: SearchOpts) => best(fen, { timeMs: Infinity, ...opts });
 const searchRootMoves = (fen: string, opts: SearchOpts) => rootMoves(fen, { timeMs: Infinity, ...opts });
@@ -86,6 +86,14 @@ ok("analysis returns one entry per move", analysis.perMove.length === blunderGam
 ok("the Qxf7+ blunder is flagged mistake/blunder", ["mistake", "blunder"].includes(analysis.perMove[6]?.classification));
 ok("accuracy is reported for both sides", analysis.accuracy.white >= 0 && analysis.accuracy.white <= 100 && analysis.accuracy.black >= 0 && analysis.accuracy.black <= 100);
 ok("a best-move suggestion exists for the blunder", typeof analysis.perMove[6]?.bestUci === "string" && analysis.perMove[6].bestUci.length >= 4);
+ok("throwing the queen away is the game's key moment for White, and Black has none", keyMoments(analysis, "w").join() === "6" && keyMoments(analysis, "b").length === 0);
+{
+  const lost = new Chess();
+  lost.loadPgn(LOST_GAME);
+  const review = await analyzeGame(lost.history({ verbose: true }).map((m) => m.lan), { depth: 3, nodeBudget: 60_000 });
+  const found = keyMoments(review, "w").map((ply) => `${ply / 2 + 1}. ${lost.history()[ply]}`).join(", ");
+  ok(`a lost game stops at its three big slips, in order (${found})`, found === "19. Bd3, 22. Kd1, 23. Ke1");
+}
 const under = await analyzeGame(["a7b8n"], { depth: 2, startFen: "1r5k/P7/8/8/8/8/8/K7 w - - 0 1" });
 ok("promoting to a knight instead of a queen is not called best", under.perMove[0].bestUci === "a7b8q" && under.perMove[0].classification === "blunder");
 

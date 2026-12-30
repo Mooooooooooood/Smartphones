@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { PieceSymbol } from "chess.js";
+import { nameOf } from "@/content/guides";
+import { opponentById, remark, type Opponent } from "@/content/opponents";
+import { PIECE_NAMES } from "@/domain/chess/men";
+import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
+import { useGameStore, type MatchResultState } from "@/state/gameStore";
+import { fx } from "@/lib/feedback";
+import { Character, Hero, Icon, Sign, type SignName } from "@/components/ui/art";
+import { StageBar, useHero } from "@/components/ui/bars";
+import Board, { type Mark } from "@/components/ui/Board";
+import { Ask, Button, LinkButton } from "@/components/ui/controls";
+import Stage, { Caption, Note, Speech, Talk } from "@/components/ui/Stage";
+import Moments, { Burst } from "@/features/home/Moments";
+
+export function Match() {
+  const { snap, opponentId, userColor, botThinking, result, hint, hintThinking, move, requestHint, exitMatch, resignMatch } = useGameStore();
+  const [flip, setFlip] = useState(false);
+  const [asking, setAsking] = useState<"leave" | "resign" | null>(null);
+  const [seen, setSeen] = useState(false); // the last position; then the result
+  if (seen && !result) setSeen(false); // a new match
+  const rival = opponentById(opponentId)!;
+  const name = nameOf(rival.id);
+  if (result && seen) return <Result result={result} rival={rival} />;
+
+  const said = remark(rival, snap.history, userColor);
+  const mine = !result && !botThinking && snap.turn === userColor;
+  return (
+    <Stage
+      bar={
+        <StageBar exit={result ? exitMatch : () => setAsking("leave")} exitLabel="Leave the match" right={<Flip onFlip={() => setFlip(!flip)} />}>
+          <h1>{name}</h1>
+          <p className="text-soft" role="status">{result ? "Game over" : botThinking ? `${name} is thinking…` : mine ? (snap.status === "check" ? "You are in check" : "Your move") : `${name} moves`}</p>
+        </StageBar>
+      }
+      art={rival.home}
+      who={rival.id}
+      mood={result ? (result.outcome === "win" ? "sad" : result.outcome === "loss" ? "happy" : "idle") : botThinking && said.mood !== "shock" ? "think" : said.mood}
+      line={result ? rival.says[result.outcome] : said.line}
+      aside
+      board={<Board fen={snap.fen} last={snap.lastMove} flipped={(userColor === "b") !== flip} marks={hintMarks(hint)} canMove={mine ? userColor : null} onMove={move} label={`Match against ${name}.`} />}
+    >
+      {result ? (
+        <Note tone={result.outcome === "win" ? "good" : "hint"} title={result.outcome === "win" ? "You won" : result.outcome === "loss" ? `${name} won` : "A draw"} action={<Button tone="gold" onClick={() => setSeen(true)}>Continue</Button>}>{ending(result)}</Note>
+      ) : (
+        <>
+          {hint ? <HintNote hint={hint} /> : <Score you={userColor} rival={name} />}
+          <div className="evenly gap-2">
+            <Button small aria-disabled={!mine || hintThinking} onClick={() => mine && void requestHint()}><Icon name="bulb" size={12} />{hintThinking ? "Looking…" : hint ? "Thanks" : "Hint"}</Button>
+            <Button small onClick={() => setAsking("resign")}><Sign name="flag" />Resign</Button>
+          </div>
+        </>
+      )}
+      <Ask open={asking === "leave"} title="Leave the match?" no="Keep playing" yes="Leave" onNo={() => setAsking(null)} onYes={exitMatch}>It ends here and doesn&apos;t count.</Ask>
+      <Ask open={asking === "resign"} title="Give up?" no="Keep playing" yes="Resign" onNo={() => setAsking(null)} onYes={() => { setAsking(null); resignMatch(); }}>{name} wins the match. You can still look through it afterwards.</Ask>
+    </Stage>
+  );
+}
+
+/** Both sides are the player's. The position waits until they come back. */
+export function Practice() {
+  const { snap, hint, hintThinking, move, requestHint, undo, reset, exitMatch } = useGameStore();
+  const [flip, setFlip] = useState(false);
+  const side = snap.turn === "w" ? "White" : "Black";
+  const over = { checkmate: `Checkmate. ${side === "White" ? "Black" : "White"} wins.`, stalemate: `Stalemate: ${side} has no move, but no check either. A draw.`, draw: "A draw.", check: `${side} is in check.`, playing: "" }[snap.status];
+  return (
+    <Stage
+      bar={<StageBar exit={exitMatch} exitLabel="Leave the board" right={<Flip onFlip={() => setFlip(!flip)} />}><h1>Practice board</h1><p className="text-soft" role="status">{snap.isGameOver ? "Game over" : `${side} to move`}</p></StageBar>}
+      art="world-meadow"
+      who="bea"
+      mood={snap.isGameOver ? "happy" : "idle"}
+      line={over || "Both sides are yours. Try whatever you like."}
+      board={<Board fen={snap.fen} last={snap.lastMove} flipped={flip} marks={hintMarks(hint)} canMove={snap.isGameOver ? null : "both"} onMove={move} label="Practice board." />}
+    >
+      {hint ? <HintNote hint={hint} /> : <Score you="w" rival="Black" player="White" />}
+      <div className="evenly gap-2">
+        <Button small aria-disabled={!snap.history.length} onClick={undo}><Sign name="undo" />Undo</Button>
+        <Button small aria-disabled={hintThinking || snap.isGameOver} onClick={() => void requestHint()}><Icon name="bulb" size={12} />{hintThinking ? "Looking…" : hint ? "Thanks" : "Hint"}</Button>
+        <Button small aria-disabled={!snap.history.length} onClick={reset}><Sign name="again" />New</Button>
+      </div>
+    </Stage>
+  );
+}
+
+const Flip = ({ onFlip }: { onFlip: () => void }) => <button type="button" className="icon-btn" aria-label="Turn the board" onClick={() => { fx.tap(); onFlip(); }}><Sign name="flip" /></button>;
+
+type Hint = { from: string; to: string };
+const hintMarks = (hint: Hint | null): Record<string, Mark> => (hint ? { [hint.from]: "hint", [hint.to]: "ring" } : {});
+function HintNote({ hint }: { hint: Hint }) {
+  const man = useGameStore((s) => s.game.get(hint.from as never));
+  return <Note tone="hint" title="Hint">The {man ? PIECE_NAMES[man.type] : "piece"} on {hint.from} would like to go to {hint.to}.</Note>;
+}
+
+const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const SIGN: Record<PieceSymbol, SignName> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+/** What each side has taken, and the moves so far. */
+function Score({ you, rival, player = "You" }: { you: "w" | "b"; rival: string; player?: string }) {
+  const { capturedByWhite, capturedByBlack, history } = useGameStore((s) => s.snap);
+  const [mine, theirs] = you === "w" ? [capturedByWhite, capturedByBlack] : [capturedByBlack, capturedByWhite];
+  const worth = (all: PieceSymbol[]) => all.reduce((n, p) => n + WORTH[p], 0);
+  const lead = worth(mine) - worth(theirs);
+  const row = (name: string, taken: PieceSymbol[], ahead: number) => (
+    <li className="flex min-h-6 items-center gap-2">
+      <span className="w-[4.3em] text-soft">{name}</span>
+      <span className="flex flex-1 items-center" role="img" aria-label={taken.length ? `took ${taken.map((p) => PIECE_NAMES[p]).join(", ")}` : "took nothing yet"}>{[...taken].sort((a, b) => WORTH[b] - WORTH[a]).map((p, i) => <Sign key={i} name={SIGN[p]} className="!size-4" />)}</span>
+      {ahead > 0 ? <span className="text-good">+{ahead}</span> : null}
+    </li>
+  );
+  if (!history.length) return <Caption>Tap a piece to see where it can go.</Caption>;
+  return (
+    <Caption className="w-full">
+      <Moves history={history} />
+      <ul>{theirs.length ? row(rival, theirs, -lead) : null}{mine.length ? row(player, mine, lead) : null}</ul>
+    </Caption>
+  );
+}
+
+export function Moves({ history }: { history: { san: string }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.scrollTo({ left: ref.current.scrollWidth }); }, [history.length]);
+  return (
+    <div ref={ref} role="group" aria-label="Moves" tabIndex={0} className="scroll-x min-h-6 items-center whitespace-pre text-soft">
+      {history.map((m, i) => <span key={i} className={i === history.length - 1 ? "text-cream" : ""}>{i % 2 ? "" : `${i / 2 + 1}. `}{m.san}{"  "}</span>)}
+    </div>
+  );
+}
+
+const ENDS: Record<string, string> = {
+  stalemate: "Stalemate: no legal move left, but no check either.",
+  material: "Too few pieces are left for a checkmate.",
+  repetition: "The same position stood on the board three times.",
+  fifty: "Fifty moves without a capture or a pawn move.",
+};
+const ending = ({ reason, moves }: MatchResultState) => reason === "checkmate" ? `Checkmate in ${Math.ceil(moves / 2)} moves.` : reason === "resignation" ? "You resigned." : ENDS[reason];
+
+function Result({ result, rival }: { result: MatchResultState; rival: Opponent }) {
+  const { startMatch, exitMatch, userColor } = useGameStore();
+  const latest = useProfileStore((s) => s.matches[0]?.id);
+  const hero = useHero();
+  const { outcome, pending } = result;
+  const change = result.ratingAfter - result.ratingBefore;
+  useEffect(() => { ({ win: fx.win, loss: fx.lose, draw: fx.draw })[outcome](); }, [outcome]);
+  const tiles = [
+    { name: "XP", icon: "star", value: `+${result.xpAwarded}` },
+    { name: "Coins", icon: "coin", value: `+${MATCH_COINS[outcome]}` },
+    { name: "Strength", icon: "trophy", value: `${result.ratingAfter}`, more: change ? ` (${change > 0 ? "+" : ""}${change})` : "" },
+  ];
+  return (
+    <Talk
+      bar={<StageBar exit={exitMatch} exitLabel="Leave the match"><h1>You and {nameOf(rival.id)}</h1></StageBar>}
+      art={rival.home}
+      figures={<><Hero {...hero} mood={outcome === "win" ? "happy" : outcome === "draw" ? "idle" : "think"} className={outcome === "win" ? "cheer" : ""} /><Character who={rival.id} mood={outcome === "win" ? "sad" : outcome === "loss" ? "happy" : "idle"} />{outcome === "win" ? <Burst count={36} /> : null}</>}
+    >
+      <Speech who={rival.id} title={outcome === "win" ? "Victory" : outcome === "draw" ? "A draw" : "Not this time"}><p>{rival.says[outcome]}</p></Speech>
+      <ul className="evenly gap-1 text-center">
+        {tiles.map((t) => <li key={t.name} className="box grid justify-items-center gap-1 p-2"><Icon name={t.icon} /><span className="text-m font-m">{pending ? "…" : t.value}<small className="text-s font-s text-soft">{pending ? "" : t.more}</small></span><span className="text-soft">{t.name}</span></li>)}
+      </ul>
+      <div className="grid gap-2">
+        {pending || !latest ? <Button tone="gold" disabled>Saving…</Button> : <LinkButton tone="gold" href={`/play/review?id=${latest}`}>Look through the game</LinkButton>}
+        <div className="evenly gap-2">
+          <Button small onClick={() => startMatch(rival.id, userColor)}>Play again</Button>
+          <Button small onClick={exitMatch}>Another rival</Button>
+        </div>
+      </div>
+      {pending ? null : <Moments />}
+    </Talk>
+  );
+}

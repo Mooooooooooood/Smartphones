@@ -43,8 +43,11 @@ check("html element declares a lang", /<html[^>]*lang="en"/.test(layout));
 
 // ---- Labeled controls (regression guards for previously-bare inputs) ----
 check("Onboarding name input has an accessible name", /aria-label="Hero name"/.test(read("src/components/Onboarding.tsx")));
-check("NameEditModal input has an accessible name", /aria-label="Player name"/.test(read("src/components/pixel/NameEditModal.tsx")));
-check("Modal supports Escape-to-close", /e\.key === "Escape"/.test(read("src/components/ui/Modal.tsx")));
+check("The name on the profile has an accessible name", /<input[^>]*aria-label="Player name"/.test(read("src/features/profile/ProfileScreen.tsx")));
+// The browser's own <dialog> keeps the focus inside, closes on Escape and hides what lies behind from VoiceOver.
+const windows = read("src/components/ui/controls.tsx");
+check("Windows are real dialogs with a name", /<dialog[^>]*aria-label=\{label\}/.test(windows) && /\.showModal\(\)/.test(windows));
+check("Escape and the browser's own closing reach the app", /<dialog[^>]*onClose=/.test(windows));
 
 // ---- Export safety: every <Image> stays unoptimized (no Node optimizer) ----
 function walk(dir: string): string[] {

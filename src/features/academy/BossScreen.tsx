@@ -1,276 +1,118 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { bossById, lessonById, type BossChallenge } from "@/content/academy";
+import { WORLDS, worldOf } from "@/content/academy/worlds";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
-import { bossById } from "@/content/academy";
 import { bossStatus, nextRecommended } from "@/domain/academy/progression";
-import GameCard from "@/components/ui/GameCard";
-import ActionButton from "@/components/ui/ActionButton";
-import RewardPanel from "@/components/ui/RewardPanel";
-import TopProgress from "@/components/ui/TopProgress";
-import CoachBubble from "@/components/ui/CoachBubble";
-import Skeleton from "@/components/ui/Skeleton";
-import ChessBuddy, { BUDDIES } from "@/components/characters/ChessBuddy";
+import { fx } from "@/lib/feedback";
+import { Character, Hero, Icon } from "@/components/ui/art";
+import { StageBar, useHero } from "@/components/ui/bars";
+import { Button, LinkButton } from "@/components/ui/controls";
+import Notice, { Waiting } from "@/components/ui/Notice";
+import { Lamps, Note, readFromTop, SAYS, Speech, Talk } from "@/components/ui/Stage";
+import Moments, { Burst } from "@/features/home/Moments";
+import { Choices } from "./LessonScreen";
 
-const LETTERS = ["A", "B", "C", "D", "E"];
+const map = <LinkButton href="/academy">To the map</LinkButton>;
 
+/** Vera's trial at the end of a world: a few questions, one answer each. */
 export default function BossScreen({ bossId }: { bossId: string }) {
-  const hydrated = useProfileStore((s) => s.hydrated);
-  const completed = useProfileStore((s) => s.completed);
-  const bossClearedMap = useProfileStore((s) => s.bossCleared);
-  const completeBoss = useProfileStore((s) => s.completeBoss);
+  const { completed, bossCleared, hydrated } = useProfileStore();
+  const [at, setAt] = useState(-1); // -1: before the first question
+  const [answers, setAnswers] = useState<number[]>([]);
+  useEffect(() => {
+    if (at >= 0) readFromTop();
+  }, [at]);
 
   const boss = bossById(bossId);
-
-  const [qIndex, setQIndex] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [reveal, setReveal] = useState(false);
-  const [answers, setAnswers] = useState<boolean[]>([]);
-  const [finished, setFinished] = useState(false);
-  const [retaking, setRetaking] = useState(false);
-  const [outcome, setOutcome] = useState<{ passed: boolean; xpAwarded: number } | null>(null);
-
-  if (!boss) {
-    return (
-      <div className="py-12 text-center">
-        <h1 className="px-title text-[1rem] text-cream">Trial not found</h1>
-        <Link href="/academy" className="mt-3 inline-block text-brass">
-          Back to Academy
-        </Link>
-      </div>
-    );
-  }
-
-  if (!hydrated) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-3 w-full rounded-full" />
-        <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
-  const state = academyStateFrom(completed, bossClearedMap);
-  const status = bossStatus(bossId, state);
-  const clearedAlready = status === "completed";
-
-  if (status === "locked") {
-    return (
-      <div className="space-y-4">
-        <TopProgress value={0} exitHref="/academy" />
-
-        <CoachBubble piece="queen">
-          I am {BUDDIES.queen.name}, and this gate is mine to guard. Finish your Tier 0 lessons,
-          then come challenge me!
-        </CoachBubble>
-
-        <div className="relative overflow-hidden rounded-[1.5rem] border border-line p-6 text-center tab-sky">
-          <span className="tab-twinkle absolute left-6 top-6 text-lg text-sun">✦</span>
-          <span className="tab-twinkle absolute right-8 top-12 text-sm text-mint">✦</span>
-          {/* locked gate */}
-          <div className="relative mx-auto flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-line bg-panel/80 shadow-[0_14px_26px_-16px_var(--card-shadow)]">
-            <span className="text-6xl text-muted2/70" aria-hidden>♛</span>
-            <span className="absolute -bottom-3 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-panel text-muted2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="5" y="11" width="14" height="9" rx="2" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-              </svg>
-            </span>
-          </div>
-          <h1 className="mt-5 px-title text-[1.05rem] text-cream">{boss.title}</h1>
-          <p className="mx-auto mt-1.5 max-w-xs text-[0.66rem] text-muted">
-            A 5-question challenge. Pass {boss.passScore} of {boss.questions.length} to unlock Tier 1!
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-brass/30 bg-surf-sun px-4 py-3">
-          <span className="text-sm" aria-hidden>🏆</span>
-          <span className="text-sm font-semibold text-cream">Reward · +{boss.xpReward} XP &amp; Tier 1 unlocked</span>
-        </div>
-
-        <ActionButton href="/academy" variant="secondary">
-          Back to the path
-        </ActionButton>
-      </div>
-    );
-  }
-
+  if (!boss) return <Notice who="vera" title="No trial here" action={<LinkButton tone="gold" href="/academy">To the Academy</LinkButton>}>Every world ends with a trial, but none has this address.</Notice>;
+  if (!hydrated) return <Waiting />;
+  const world = worldOf(boss.tier);
   const total = boss.questions.length;
-  const question = boss.questions[qIndex];
-
-  function choose(i: number) {
-    if (reveal) return;
-    setPicked(i);
-    setReveal(true);
-    setAnswers((a) => {
-      const copy = [...a];
-      copy[qIndex] = i === question.correctIndex;
-      return copy;
-    });
+  const state = academyStateFrom(completed, bossCleared);
+  const status = bossStatus(bossId, state);
+  if (status === "locked") {
+    const next = nextRecommended(state);
+    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>Come back when you have finished all {world.lessons.length} lessons of {world.name}. Then we will see.</Notice>;
   }
 
-  async function advance() {
-    if (qIndex < total - 1) {
-      setQIndex((n) => n + 1);
-      setPicked(null);
-      setReveal(false);
-      return;
-    }
-    // finished — score and record once
-    const score = answers.filter(Boolean).length;
-    const passed = score >= boss!.passScore;
-    const result = await completeBoss(boss!.id, passed, score, total);
-    setOutcome({ passed: result.passed, xpAwarded: result.xpAwarded });
-    setFinished(true);
-  }
+  const right = answers.filter((a, i) => a === boss.questions[i].correctIndex).length;
+  const again = () => { setAnswers([]); setAt(0); };
+  if (at >= total) return <Verdict boss={boss} answers={answers} right={right} again={again} />;
 
-  function retry() {
-    setQIndex(0);
-    setPicked(null);
-    setReveal(false);
-    setAnswers([]);
-    setFinished(false);
-    setOutcome(null);
-    setRetaking(true);
-  }
-
-  const unlocksLabel = boss.tier === 0 ? "Tier 1 is unlocked." : "Next world coming soon!";
-  const nextCta = boss.tier === 0 ? "Start Tier 1 ›" : "Keep training ›";
-
-  // Already-cleared landing (before any retake run)
-  if (clearedAlready && !retaking && !finished) {
-    const step = nextRecommended(state);
+  const bar = (
+    <StageBar exit="/academy" exitLabel="Leave the trial">
+      <h1>{boss.title}</h1>
+      {at >= 0 ? <Lamps label={`Question ${at + 1} of ${total}, ${right} right so far`} states={boss.questions.map((q, i) => (i < answers.length ? (answers[i] === q.correctIndex ? "good" : "bad") : i === at ? "now" : "next"))} /> : null}
+    </StageBar>
+  );
+  if (at < 0)
     return (
-      <div className="space-y-4">
-        <TopProgress value={1} exitHref="/academy" trailing="Cleared" />
-        <RewardPanel title={`${boss.title} cleared!`} tone="brass" piece="queen" subtitle={unlocksLabel} sound="win">
-          <div className="flex gap-2">
-            <ActionButton onClick={retry} variant="secondary">
-              Retake
-            </ActionButton>
-            <ActionButton href={step.href}>Continue ›</ActionButton>
-          </div>
-        </RewardPanel>
-      </div>
+      <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={status === "completed" ? "happy" : "smug"} />}>
+        <Speech who="vera" title={status === "completed" ? "You again" : "So you made it here"}>
+          <p>{total} questions, one answer each. Get {boss.passScore} right{status === "completed" ? " once more, just for the fun of it." : ` and ${world.tier + 1 < WORLDS.length ? `the gate to ${worldOf(world.tier + 1).name} opens` : "the Academy has nothing left to test you on"}.`}</p>
+          {status === "completed" ? null : <p className="mt-2 flex items-center gap-4"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+50</span></p>}
+        </Speech>
+        <Button tone="gold" onClick={() => setAt(0)}>Begin the trial</Button>
+        {status === "completed" ? <LinkButton href={nextRecommended(state).href}>{nextRecommended(state).cta}</LinkButton> : null}
+      </Talk>
     );
-  }
 
-  // Result screen
-  if (finished && outcome) {
-    const score = answers.filter(Boolean).length;
-    const step = nextRecommended(state);
-    if (outcome.passed) {
-      return (
-        <div className="space-y-4">
-          <TopProgress value={1} exitHref="/academy" trailing={`${score}/${total}`} />
-          <RewardPanel
-            title="Trial passed!"
-            xp={outcome.xpAwarded || null}
-            tone="brass"
-            piece="queen"
-            subtitle={`Score ${score}/${total} · ${unlocksLabel}`}
-            sound="win"
-          >
-            <div className="flex gap-2">
-              <ActionButton href="/academy" variant="secondary">
-                Path
-              </ActionButton>
-              <ActionButton href={step.href}>{nextCta}</ActionButton>
-            </div>
-          </RewardPanel>
-        </div>
-      );
-    }
-    // failed
-    const reviewConcepts = boss.concepts.filter((_, i) => answers[i] === false);
-    return (
-      <div className="space-y-4">
-        <TopProgress value={1} exitHref="/academy" trailing={`${score}/${total}`} />
-        <GameCard className="p-5 text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-line bg-surf-sun">
-            <ChessBuddy piece="queen" size={62} />
-          </div>
-          <h2 className="mt-3 px-title text-[0.95rem] text-cream">So close — {score}/{total}</h2>
-          <p className="mt-1 text-sm text-muted">
-            You need {boss.passScore}/{total} to pass. Brush up on these and challenge me again!
-          </p>
-          {reviewConcepts.length > 0 ? (
-            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {reviewConcepts.map((c) => (
-                <span
-                  key={c}
-                  className="rounded-full border border-line bg-ink2 px-2.5 py-1 text-[11px] text-muted"
-                >
-                  {c}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </GameCard>
-        <div className="space-y-2.5">
-          <ActionButton onClick={retry}>Try again</ActionButton>
-          <ActionButton href="/academy" variant="secondary">
-            Review lessons
-          </ActionButton>
-        </div>
-      </div>
-    );
-  }
-
-  // Active quiz
+  const question = boss.questions[at];
+  const answer = answers[at];
+  const given = answer !== undefined;
+  const good = answer === question.correctIndex;
   return (
-    <div className="space-y-4 pb-4">
-      <TopProgress
-        value={(qIndex + (reveal ? 1 : 0)) / total}
-        exitHref="/academy"
-        trailing={`${qIndex + 1}/${total}`}
-      />
+    <Talk bar={bar} art="stage-stones" figures={<Character who="vera" mood={!given ? "idle" : good ? "happy" : "think"} />}>
+      <Speech who="vera"><p className={question.question.length > 90 ? "" : "text-m"}>{question.question}</p></Speech>
+      <Choices choices={question.choices} done={given ? String(question.correctIndex) : null} misses={given && !good ? [String(answer)] : []} onPick={(i) => { setAnswers([...answers, i]); (i === question.correctIndex ? fx.correct : fx.wrong)(); }} />
+      {given ? <Note tone={good ? "good" : "bad"} title={good ? "Right" : "Not this time"} action={<Button tone="gold" onClick={() => setAt(at + 1)}>{at + 1 < total ? "Next question" : "Finish trial"}</Button>} /> : null}
+    </Talk>
+  );
+}
 
-      <header className="px-1">
-        <p className="px-label text-[0.5rem] text-brass">Boss Trial · Tier {boss.tier}</p>
-        <h1 className="px-title text-[1.05rem] text-cream">{boss.title}</h1>
-      </header>
-
-      <CoachBubble piece="queen">I am {BUDDIES.queen.name}, your challenge host. {boss.subtitle} — answer {boss.passScore} of {total} correctly to pass.</CoachBubble>
-
-      <GameCard className="p-4">
-        <p className="px-label text-[0.5rem] text-muted2">Question {qIndex + 1}</p>
-        <h2 className="mt-1 px-title text-[0.82rem] leading-snug text-cream">{question.question}</h2>
-        <div className="mt-3 space-y-2.5">
-          {question.choices.map((c, i) => {
-            const isCorrect = i === question.correctIndex;
-            const showCorrect = reveal && isCorrect;
-            const showWrong = reveal && picked === i && !isCorrect;
-            return (
-              <button
-                key={i}
-                onClick={() => choose(i)}
-                disabled={reveal}
-                className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm transition-colors disabled:cursor-default ${
-                  showCorrect
-                    ? "border-good/60 bg-good/15 text-cream"
-                    : showWrong
-                      ? "border-bad/60 bg-bad/15 text-cream"
-                      : "border-line bg-panel text-cream hover:border-muted2"
-                }`}
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line text-xs font-bold text-muted2">
-                  {LETTERS[i]}
-                </span>
-                <span className="flex-1">{c}</span>
-                {showCorrect ? <span className="text-good">✓</span> : null}
-                {showWrong ? <span className="text-bad">✗</span> : null}
-              </button>
-            );
-          })}
+function Verdict({ boss, answers, right, again }: { boss: BossChallenge; answers: number[]; right: number; again: () => void }) {
+  const { bossCleared, completeBoss } = useProfileStore();
+  const hero = useHero();
+  const [first] = useState(!bossCleared[boss.id]);
+  const total = boss.questions.length;
+  const passed = right >= boss.passScore;
+  const next = WORLDS[boss.tier + 1];
+  useEffect(() => {
+    (passed ? fx.win : fx.lose)();
+    void completeBoss(boss.id, passed, right, total);
+    readFromTop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the trial ends
+  }, []);
+  return (
+    <Talk
+      bar={<StageBar exit="/academy" exitLabel="Leave the trial"><h1>{boss.title}</h1></StageBar>}
+      art="stage-stones"
+      figures={passed ? <><Character who="vera" mood="happy" /><Hero {...hero} mood="happy" className="cheer" /><Burst count={36} /></> : <><Character who="vera" mood="think" /><Hero {...hero} mood="sad" /></>}
+    >
+      <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
+        <h2 className="text-l">{passed ? "Trial passed" : "Not yet"}</h2>
+        <p className="mt-1 text-soft">{right} of {total} right{passed ? "" : `. You need ${boss.passScore}.`}</p>
+        {passed && first ? <p className="mt-3 flex justify-center gap-6 text-m"><span>+{boss.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" label="Coins" />+50</span></p> : null}
+      </section>
+      {passed ? (
+        <div className="grid gap-2">
+          <LinkButton tone="gold" href={next ? "/academy" : "/puzzles"}>{next ? `Enter ${next.name}` : "On to the puzzles"}</LinkButton>
+          <Button onClick={again}>Take it again</Button>
         </div>
-      </GameCard>
-
-      <ActionButton onClick={advance} disabled={!reveal}>
-        {qIndex < total - 1 ? "Next question ›" : "Finish trial"}
-      </ActionButton>
-    </div>
+      ) : (
+        <>
+          <section className="box p-3">
+            <h3 className="text-soft">Look at these again</h3>
+            <ul className="mt-1 grid">
+              {boss.lessons.filter((_, i) => answers[i] !== boss.questions[i].correctIndex).map((id) => <li key={id}><LinkButton small href={`/academy/${id}`} className="!justify-start">{lessonById(id)!.title}</LinkButton></li>)}
+            </ul>
+          </section>
+          <div className="grid gap-2"><Button tone="gold" onClick={again}>Try again</Button>{map}</div>
+        </>
+      )}
+      {passed ? <Moments /> : null}
+    </Talk>
   );
 }

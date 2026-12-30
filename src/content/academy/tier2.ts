@@ -91,7 +91,7 @@ export const TIER2_LESSONS: Lesson[] = [
     guide: "rook",
     steps: [
       { type: "intro", guide: "rook", title: "King to the corner", text: "Bramble here. Once your knight and bishop are out, get the king to safety. Castling does it in a single, satisfying move." },
-      { type: "board-demo", fen: "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", highlights: ["e1", "g1", "h1"], prompt: "The path between king and rook is clear.", caption: "King e1 → g1, rook h1 → f1, all in one move.", guide: "rook" },
+      { type: "board-demo", fen: "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", highlights: ["e1", "g1", "h1"], prompt: "The path between king and rook is clear.", caption: "The king goes from e1 to g1, the rook from h1 to f1, all in one move.", guide: "rook" },
       { type: "make-move", fen: "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", correctUci: "e1g1", prompt: "Castle kingside — king two squares to g1.", successText: "0-0! King safe, rook activated.", failureText: "Castle by moving the king from e1 to g1.", hint: "Tap the king on e1, then g1.", guide: "rook" },
       { type: "multiple-choice", prompt: "Why castle early?", choices: ["To win a pawn", "To get the king safe and connect the rooks", "It is the only legal move", "To promote faster"], correctIndex: 1, successText: "Safety first — then attack.", guide: "rook" },
     ],

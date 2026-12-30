@@ -139,6 +139,9 @@ interface ProfileState {
   buyConsumable: (id: string, price: number, grant?: number) => Promise<boolean>;
 }
 
+export const MATCH_COINS = { win: 15, draw: 5, loss: 0 };
+/** For a puzzle solved for the first time. */
+export const PUZZLE_COINS = 5;
 export const FREEZE_ID = "consumable-freeze";
 
 export const useProfileStore = create<ProfileState>((set, get) => {
@@ -326,7 +329,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
       set({
         xp: s.xp + xpAwarded,
-        coins: s.coins + (m.outcome === "win" ? 15 : m.outcome === "draw" ? 5 : 0),
+        coins: s.coins + MATCH_COINS[m.outcome],
         streak: bumpStreak(s.lastActiveDate, s.streak, today),
         lastActiveDate: today,
         playRating: ratingAfter,
@@ -373,7 +376,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
 
       set({
         xp: newXp,
-        coins: state.coins + (firstSolve ? 5 : 0),
+        coins: state.coins + (firstSolve ? PUZZLE_COINS : 0),
         streak: newStreak,
         lastActiveDate: newLastActive,
         puzzleRating: ratingAfter,

@@ -1,24 +1,23 @@
 {
   "name": "Pawnquest",
   "short_name": "Pawnquest",
-  "description": "A retro pixel-art chess adventure — lessons, puzzles, and battles.",
+  "description": "A pixel-art chess adventure for beginners: lessons on a real board, puzzles at your level and six computer rivals. Works offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121a3e",
-  "theme_color": "#121a3e",
+  "background_color": "#120e2a",
+  "theme_color": "#120e2a",
   "categories": ["games", "education"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/maskable-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "/maskable-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/home.png", "sizes": "1179x2556", "type": "image/png", "form_factor": "narrow", "label": "Your home base — quests, daily puzzle, and journey map" },
-    { "src": "/screenshots/puzzles.png", "sizes": "1179x2556", "type": "image/png", "form_factor": "narrow", "label": "Solve tactics puzzles with a combo streak" },
-    { "src": "/screenshots/academy.png", "sizes": "1179x2556", "type": "image/png", "form_factor": "narrow", "label": "Learn chess through the Academy" },
-    { "src": "/screenshots/play.png", "sizes": "1179x2556", "type": "image/png", "form_factor": "narrow", "label": "Battle the guide characters" }
+    { "src": "/screenshots/home.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Home: your hero, three small quests a day and the next lesson" },
+    { "src": "/screenshots/play.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "A match against Pip, the first of six computer rivals" },
+    { "src": "/screenshots/puzzles.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "The puzzle of the day with Gallop the Knight" },
+    { "src": "/screenshots/academy.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "The Academy: one path of lessons through four worlds" }
   ]
 }

@@ -1,68 +1,49 @@
 "use client";
 
-import Link from "next/link";
+import atlas from "@/art/atlas.json";
+import { CAST } from "@/content/guides";
 import { OPENINGS, variationCount } from "@/content/openings";
 import { useLearnedOpenings } from "@/lib/openingProgress";
 import { useOpeningReviewCards, dueOpeningIds } from "@/lib/openingReview";
-import PixelTopBar from "@/components/pixel/PixelTopBar";
-import PixelPanel from "@/components/pixel/PixelPanel";
-import ChessBuddy from "@/components/characters/ChessBuddy";
+import { Character, Face, scenery, Sign } from "@/components/ui/art";
+import { TopBar } from "@/components/ui/bars";
+import { LinkButton, Row } from "@/components/ui/controls";
+import { AcademyTabs } from "@/features/academy/AcademyScreen";
 
 export default function OpeningsList() {
   const learned = useLearnedOpenings();
   const cards = useOpeningReviewCards();
-  const doneCount = OPENINGS.filter((o) => learned[o.id]).length;
-  const due = new Set(dueOpeningIds(learned, cards));
-
+  const due = dueOpeningIds(learned, cards);
+  const next = OPENINGS.find((o) => due.includes(o.id)) ?? OPENINGS.find((o) => !learned[o.id]);
   return (
-    <div className="space-y-2.5">
-      <PixelTopBar />
-
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="px-label text-[0.5rem] text-brass">Opening Trainer</p>
-          <h1 className="px-title text-[1.3rem] text-cream">Repertoires</h1>
-        </div>
-        <span className="px-inset px-2 py-1 text-[0.56rem] text-cream">{doneCount}/{OPENINGS.length} learned</span>
+    <div className="page page-wide">
+      <TopBar />
+      <AcademyTabs />
+      <h1 className="sr-only">Openings</h1>
+      <div>
+        <section {...scenery("world-forest", "mt-4 flex items-end gap-4 px-2 pt-10")}>
+          <Character who="gallop" mood={next ? "idle" : "happy"} />
+          <p className="box box-paper bubble bubble-long mb-6 flex-1">{!next ? "You know them all, and none has faded. I'll call you when one needs another look." : due.length ? `${next.name} is starting to fade. Play it once more and it stays.` : "The first moves decide what kind of game you get. I play the replies, you learn the plan."}</p>
+        </section>
+        {next ? <LinkButton tone="gold" href={`/openings/${next.id}`} className="mt-1">{learned[next.id] ? "Refresh" : "Learn"}: {next.name}</LinkButton> : null}
       </div>
-
-      <p className="px-1 text-[0.58rem] text-muted2">Learn an opening move by move — the trainer plays the standard replies, branching when the opponent has more than one. Come back to review and keep them sharp!</p>
-
-      {due.size > 0 ? (
-        <p className="px-inset px-2.5 py-1.5 text-[0.54rem] text-brass">↻ {due.size} opening{due.size === 1 ? "" : "s"} due for review — drill {due.size === 1 ? "it" : "them"} to keep your edge.</p>
-      ) : null}
-
-      <div className="space-y-2">
+      <ul className="mt-4 grid gap-1">
         {OPENINGS.map((o) => {
-          const isLearned = Boolean(learned[o.id]);
-          const isDue = due.has(o.id);
           const lines = variationCount(o);
           return (
-            <Link key={o.id} href={`/openings/${o.id}`} className="block active:translate-y-0.5">
-              <PixelPanel hue={o.side === "white" ? "gold" : "purple"} className="flex items-center gap-2.5 px-2.5 py-2">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-                  <ChessBuddy piece={o.guide} size={36} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-label text-[0.62rem] text-cream">{o.name}</span>
-                    <span className="px-label text-[0.42rem] text-muted2">{o.eco}</span>
-                    {lines > 1 ? <span className="px-label text-[0.42rem] text-muted2">· {lines} lines</span> : null}
-                  </div>
-                  <p className="truncate text-[0.54rem] text-muted2">{o.summary}</p>
-                </div>
-                {isDue ? (
-                  <span className="px-label shrink-0 rounded-[5px] border-2 border-[var(--px-edge)] bg-brass px-2 py-1 text-[0.5rem] text-[color:var(--color-on-accent)]">↻ REVIEW</span>
-                ) : isLearned ? (
-                  <span className="px-label shrink-0 rounded-[5px] border-2 border-[var(--px-edge)] bg-good px-2 py-1 text-[0.5rem] text-[color:var(--color-on-good)]">✓ Learned</span>
-                ) : (
-                  <span className="px-label shrink-0 rounded-[5px] border-2 border-[var(--px-edge)] px-2 py-1 text-[0.5rem]" style={{ background: o.side === "white" ? "var(--color-brass)" : "var(--color-lav)", color: o.side === "white" ? "var(--color-on-accent)" : "var(--color-on-purple)" }}>LEARN ›</span>
-                )}
-              </PixelPanel>
-            </Link>
+            <li key={o.id}>
+              <Row
+                href={`/openings/${o.id}`}
+                picture={<Face sheet="cast" row={atlas.cast.indexOf(CAST[o.guide])} />}
+                title={o.name}
+                right={due.includes(o.id) ? <span className="flex items-center gap-1 text-gold"><Sign name="again" />Fading</span> : learned[o.id] ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Learned</span> : undefined}
+              >
+                You play {o.side === "white" ? "White" : "Black"}{lines > 1 ? `, ${lines} lines` : ""}
+              </Row>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

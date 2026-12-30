@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { nameOf } from "@/content/guides";
+import { Character, scenery, Sign, type Mood } from "./art";
+
+/** The first thing to read on a page; a new step puts the reading position here. */
+export const SAYS = "says";
+export const readFromTop = () => document.getElementById(SAYS)?.focus({ preventScroll: true });
+
+/** Not every new screen is a new address, so the browser doesn't always start it at the top. */
+const useTop = () => useEffect(() => { scrollTo(0, 0); }, []);
+
+/**
+ * Every screen with a board: bar, someone who speaks, the board, and below it what the player can do, all in one landscape.
+ * The board stays in one place on all of them. On a wide screen everything else moves to its right.
+ */
+export default function Stage({ bar, art, who, mood = "idle", line, aside, board, children }: { bar: ReactNode; art: string; who: string; mood?: Mood; line: string; /** Said in passing: not read out over the moves. */ aside?: boolean; board: ReactNode; children?: ReactNode }) {
+  useTop();
+  return (
+    <div className="stage">
+      {bar}
+      <i {...scenery(art, "stage-view")} aria-hidden />
+      <div className="stage-band">
+        <span className="stage-who"><Character who={who} mood={mood} /></span>
+        <p id={SAYS} tabIndex={-1} aria-live={aside ? undefined : "polite"} className={`box box-paper bubble ${line.length > 62 ? "bubble-long" : ""}`}>{line}</p>
+      </div>
+      <div className="stage-board">{board}</div>
+      <div className="stage-foot">{children}</div>
+    </div>
+  );
+}
+
+/** The same without a board: somebody stands in their landscape and speaks. */
+export function Talk({ bar, art, figures, children }: { bar: ReactNode; art: string; figures: ReactNode; children: ReactNode }) {
+  useTop();
+  return (
+    <div className="talk">
+      {bar}
+      <div className="talk-figures"><i {...scenery(art)} aria-hidden /><div>{figures}</div></div>
+      <div className="talk-foot">{children}</div>
+    </div>
+  );
+}
+export function Speech({ who, title, children }: { who?: string; title?: string; children: ReactNode }) {
+  return (
+    <section id={SAYS} tabIndex={-1} className="speech box box-paper">
+      {who ? <span className="box box-raised">{nameOf(who)}</span> : null}
+      {title ? <h2 className="mb-1 text-m">{title}</h2> : null}
+      {children}
+    </section>
+  );
+}
+
+/** How things stand, on a small sign below the board. */
+export const Caption = ({ className = "", children }: { className?: string; children: ReactNode }) => <div className={`box caption ${className}`}>{children}</div>;
+
+const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text-bad", "close"], hint: ["box-gold", "text-gold", "bulb"] } as const;
+/** What came of the player's last move, below the board. Scrolls into view when it is new. */
+export function Note({ tone, title, children, action }: { tone: keyof typeof TONES; title: string; children?: ReactNode; action?: ReactNode }) {
+  const [frame, text, sign] = TONES[tone];
+  return (
+    <section ref={(el) => el?.scrollIntoView({ block: "nearest" })} className={`note box ${frame}`} role="status">
+      <h2 className={`flex items-center gap-2 text-m ${text}`}><Sign name={sign} />{title}</h2>
+      {children ? <div className="mt-1 text-s">{children}</div> : null}
+      {action ? <div className="evenly mt-3 gap-2">{action}</div> : null}
+    </section>
+  );
+}
+
+/** Small lamps for the steps of a lesson, a trial or a set. */
+export function Lamps({ states, label }: { states: ("good" | "bad" | "now" | "next")[]; label: string }) {
+  return <span role="img" aria-label={label} className="lamps">{states.map((s, i) => <i key={i} data-is={s} />)}</span>;
+}

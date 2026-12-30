@@ -35,12 +35,26 @@ const chunk = (type, data) => { const t = Buffer.concat([Buffer.from(type), data
 export function writePng(file, rows, scale = 1) {
   const colours = [...new Set(rows.flat())].filter(Boolean), W = rows[0].length;
   if (colours.length > 255) throw new Error(`${file}: ${colours.length} colours, a sheet holds 255`);
+  const solid = rows.every((r) => r.every(Boolean)); // the App Store refuses an icon that could be see-through
   const at = new Map(colours.map((c, i) => [c, i + 1])), w = W * scale, h = rows.length * scale, raw = Buffer.alloc((w + 1) * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * (w + 1) + 1 + x] = at.get(rows[Math.floor(y / scale)][Math.floor(x / scale)]) ?? 0;
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 3;
-  const bytes = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", Buffer.from([0, 0, 0, ...colours.flatMap(parts)])), chunk("tRNS", Buffer.from([0])), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+  const bytes = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", Buffer.from([0, 0, 0, ...colours.flatMap(parts)])), ...(solid ? [] : [chunk("tRNS", Buffer.from([0]))]), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
   writeFileSync(file, bytes);
   return bytes;
+}
+/** Writes a favicon: one plain 32-bit bitmap for each scale, because Next's bundler refuses pictures with a palette in there. */
+export function writeIco(file, rows, scales) {
+  const maps = scales.map((s) => {
+    const n = rows.length * s, b = Buffer.alloc(40 + n * n * 4 + ((n + 31) >> 5) * 4 * n);
+    b.writeUInt32LE(40, 0); b.writeInt32LE(n, 4); b.writeInt32LE(n * 2, 8); b.writeUInt16LE(1, 12); b.writeUInt16LE(32, 14);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = rows[Math.floor(y / s)][Math.floor(x / s)]; if (c) b.writeUInt32LE((0xff000000 | parseInt(c.slice(1), 16)) >>> 0, 40 + ((n - 1 - y) * n + x) * 4); }
+    return b;
+  });
+  const head = Buffer.alloc(6 + 16 * maps.length); head.writeUInt16LE(1, 2); head.writeUInt16LE(maps.length, 4);
+  let from = head.length;
+  maps.forEach((b, i) => { const e = 6 + i * 16, n = rows.length * scales[i]; head[e] = head[e + 1] = n; head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6); head.writeUInt32LE(b.length, e + 8); head.writeUInt32LE(from, e + 12); from += b.length; });
+  writeFileSync(file, Buffer.concat([head, ...maps]));
 }
 /** Lone pixels take the colour that most of their neighbours have: clusters read as shapes, specks as noise. */
 export const tidy = (g, passes = 1, keep = () => false) => { for (let p = 0; p < passes; p++) { const old = g.map((r) => [...r]); for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) { const c = old[y][x]; if (!c || keep(c)) continue; const near = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].map(([i, j]) => old[j]?.[i]).filter(Boolean); if (near.length < 3 || near.includes(c)) continue; const n = new Map(); for (const q of near) n.set(q, (n.get(q) ?? 0) + 1); g[y][x] = [...n].sort((a, b) => b[1] - a[1])[0][0]; } } return g; };

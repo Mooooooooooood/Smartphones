@@ -47,15 +47,6 @@ export function isValidFen(fen: string): boolean {
   return sideToMove(fen) !== null;
 }
 
-/** All legal destination squares for the piece on `square`. */
-export function legalTargets(fen: string, square: Square): Square[] {
-  try {
-    return new Chess(fen).moves({ square, verbose: true }).map((m) => m.to);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Apply a candidate move to a FEN and report what it did. The position is
  * loaded fresh every call, so this never mutates shared state.

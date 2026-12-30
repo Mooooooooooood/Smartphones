@@ -12,7 +12,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { Chess } from "chess.js";
 import type { BrowserContext, Page } from "playwright";
 import { lessonsForTier } from "@/content/academy";
 import { OPENINGS } from "@/content/openings";
@@ -20,7 +19,7 @@ import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
 import { todayKey } from "@/domain/progression/leveling";
 import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
 import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
-import { play, playLesson, PLAYER } from "./uiStates.mts";
+import { finishOpening, play, playLesson, PLAYER, resign, startMatch } from "./uiStates.mts";
 
 let passed = 0;
 let failed = 0;
@@ -104,35 +103,32 @@ async function player(name: string, run: (page: Page, context: BrowserContext) =
 /* ---------- 1. every kind of screen, opened directly ---------- */
 
 const opening = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
-async function finishOpening(page: Page) {
-  const game = new Chess();
-  const line = opening.lines[0];
-  for (const [i, { san }] of line.entries()) {
-    const move = game.move(san);
-    if ((move.color === "w") === (opening.side === "white")) await play(page, move.from + move.to);
-    await page.getByText(i + 1 < line.length ? `Move ${i + 1}` : /Line complete/, { exact: i + 1 < line.length }).waitFor();
-  }
-}
 async function buyHints(page: Page) {
   await page.getByRole("button", { name: "Open shop" }).click();
-  await page.getByRole("button", { name: "Items", exact: true }).click();
-  await page.getByRole("listitem").filter({ hasText: "Hint Tokens" }).getByRole("button").click();
+  await page.getByRole("radio", { name: "Items" }).click();
+  await page.getByRole("listitem", { name: "Hint Tokens" }).getByRole("button").click();
+  await page.getByRole("button", { name: /^Buy/ }).click();
 }
-async function resign(page: Page) {
-  await page.getByText("Pip the Pawn").first().click();
-  await page.getByRole("button", { name: /START MATCH/ }).click();
+/** Screens with a board have no shop, so the way there leads out through their X. */
+const leaveAndBuy = (exit: string) => async (page: Page) => {
+  await page.getByRole("button", { name: exit }).or(page.getByRole("link", { name: exit })).click();
+  await buyHints(page);
+};
+async function lose(page: Page) {
+  await startMatch(page);
   await play(page, "e2e4");
-  await page.getByRole("button", { name: /Resign/ }).click();
+  await resign(page);
 }
 const lesson = lessonsForTier(1)[3].id; // the first one this player hasn't finished
 const today = BEGINNER_PUZZLES.find((p) => p.id === dailyPuzzleId())!;
 
 const VISITS: { path: string; act: (page: Page) => Promise<unknown>; coins: number }[] = [
-  { path: `/openings/${opening.id}/`, act: finishOpening, coins: 40 },
+  { path: `/openings/${opening.id}/`, act: (p) => finishOpening(p, opening), coins: 40 },
   { path: `/academy/${lesson}/`, act: (p) => playLesson(p, lesson), coins: 10 },
   { path: "/puzzles/?daily=1", act: (p) => play(p, today.correctUci), coins: 20 },
-  { path: "/play/", act: resign, coins: 0 },
-  ...["/openings/", "/play/review/?id=1", "/academy/", "/profile/"].map((path) => ({ path, act: buyHints, coins: -25 })),
+  { path: "/play/", act: lose, coins: 0 },
+  { path: "/play/review/?id=1", act: leaveAndBuy("Leave the review"), coins: -25 },
+  ...["/openings/", "/academy/", "/profile/"].map((path) => ({ path, act: buyHints, coins: -25 })),
 ];
 const visits = VISITS.map(({ path, act, coins }) => () =>
   player(path, async (page) => {
@@ -148,7 +144,7 @@ const slowRead = () =>
   player("slow database", async (page, context) => {
     // A second tab holds the table, so the app's read has to wait while the player already plays.
     const other = await context.newPage();
-    await other.goto("/icon.svg");
+    await other.goto("/icon-192.png");
     await other.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve) => { const open = indexedDB.open("tabiya"); open.onsuccess = () => resolve(open.result); });
       const store = db.transaction("profile", "readwrite").objectStore("profile");
@@ -156,7 +152,7 @@ const slowRead = () =>
       hold();
     });
     await page.goto(`/openings/${opening.id}/`);
-    await finishOpening(page);
+    await finishOpening(page, opening);
     await other.evaluate(() => { (window as { release?: boolean }).release = true; });
     const after = await settled(page, (p) => p.updatedAt > 1);
     check("finished before the database answered: progress kept and the reward added", !!kept(after) && after.coins === before.coins + 40, after);
@@ -173,12 +169,12 @@ const failingRead = () =>
     });
     const warning = page.getByRole("alert").filter({ hasText: /can't be read/ });
     await page.goto(`/openings/${opening.id}/`);
-    await finishOpening(page);
+    await finishOpening(page, opening);
     await page.waitForTimeout(800);
     check("the player is told that nothing is being saved and the old progress still exists", await warning.filter({ hasText: /still on this device/ }).isVisible());
     check("the profile can't be read: it is not overwritten", isDeepStrictEqual(profileOf(await stored(page)), before), profileOf(await stored(page)));
     await page.evaluate(() => { (window as { healed?: boolean }).healed = true; });
-    await buyHints(page);
+    await leaveAndBuy("Leave the trainer")(page);
     const after = await settled(page, (p) => p.updatedAt > 1);
     check("the profile can be read again: progress kept", !!kept(after), after);
     check("the warning goes away", !(await warning.count()));
@@ -214,7 +210,7 @@ const lostLesson = () =>
     });
     await page.goto(`/academy/${lesson}/`);
     await playLesson(page, lesson);
-    await page.getByRole("link", { name: "Path" }).click();
+    await page.getByRole("link", { name: "Map" }).click();
     const warning = page.getByRole("alert").filter({ hasText: /can't be saved/ });
     await warning.waitFor({ timeout: 2_000 }).catch(() => {});
     check("a lesson that couldn't be saved is reported", await warning.isVisible());
@@ -231,7 +227,7 @@ const twoTabs = () =>
   player("two tabs", async (page, context) => {
     const second = await context.newPage();
     await Promise.all([page.goto("/profile/"), second.goto("/profile/")]);
-    await Promise.all([page, second].map((p) => p.getByText("Recent Activity").first().waitFor()));
+    await Promise.all([page, second].map((p) => p.getByRole("heading", { name: "Your matches" }).waitFor()));
     await buyHints(second);
     await settled(second, (p) => p.coins < before.coins);
     await buyHints(page);
@@ -250,13 +246,13 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
 const KEYS = files("src").map((f) => readFileSync(f, "utf8")).filter((s) => s.includes("localStorage"))
   .flatMap((s) => [...s.matchAll(/const \w*KEY = "([^"]+)"/g)].map((m) => m[1]));
 const DEVICE: Record<string, string> = {
-  "tabiya-theme": "dark", "rang-sound": "off", "rang-sound-mig": "1", "rang-volume": "0.25", "rang-music": "off", "rang-music-volume": "0.6", "rang-haptics": "off",
+  "tabiya-theme": "dark", "rang-sound": "off", "rang-sound-mig": "1", "rang-volume": "0.25", "rang-music": "off", "rang-music-volume": "0.6", "rang-haptics": "off", "rang-font": "plain",
 };
 const PERSONAL: Record<string, string> = {
-  "rang-onboarded": "1", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-daily-puzzle": "2026-12-01",
+  "rang-onboarded": "1", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": todayKey(), "rang-daily-puzzle": "2026-12-01",
   "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }),
   "rang-player-name": "Noor", "rang-player-piece": "knight", "rang-player-side": "black", "rang-player-color": "green", "rang-player-title": "strategist",
-  "rang-board-skin": "gold", "rang-openings-learned": JSON.stringify({ italian: true }), "rang-openings-srs": JSON.stringify({ italian: { id: "italian", box: 2, dueAt: 4e12 } }),
+  "rang-board-skin": "gold", "rang-piece-set": "frost", "rang-openings-learned": JSON.stringify({ italian: true }), "rang-openings-srs": JSON.stringify({ italian: { id: "italian", box: 2, dueAt: 4e12 } }),
 };
 const ALL_TABLES = {
   ...RICH,
@@ -268,6 +264,7 @@ const ALL_TABLES = {
 const settings = (page: Page) => page.getByRole("button", { name: "Settings", exact: true }).first().click();
 const importFile = async (page: Page, content: unknown) => {
   await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(typeof content === "string" ? content : JSON.stringify(content)) });
+  if (typeof content !== "string") await page.getByRole("button", { name: "Replace it" }).click();
 };
 const reloaded = (page: Page) => page.waitForEvent("load");
 
@@ -284,7 +281,7 @@ const roundTrip = () =>
     check("the backup is called pawnquest-backup", /^pawnquest-backup-\d{4}-\d\d-\d\d\.json$/.test(download.suggestedFilename()), download.suggestedFilename());
 
     await page.getByRole("button", { name: /Reset/ }).click();
-    await Promise.all([reloaded(page), page.getByRole("button", { name: /Tap again/ }).click()]);
+    await Promise.all([reloaded(page), page.getByRole("button", { name: "Erase everything" }).click()]);
     await page.getByRole("button", { name: /Skip/ }).waitFor();
     const empty = await stored(page);
     check("a reset clears every table", Object.values(empty.tables).every((rows) => rows.length === 0), Object.entries(empty.tables).filter(([, rows]) => rows.length));
@@ -308,7 +305,7 @@ const roundTrip = () =>
       ["a file with settings that are not text", { ...backup, settings: { "rang-player-name": { evil: 1 } } }],
     ] as const) {
       await importFile(page, file);
-      await page.getByRole("status").filter({ hasText: /isn't|can't|newer|failed/i }).waitFor();
+      await page.getByRole("dialog").getByRole("status").filter({ hasText: /isn't|can't|newer|failed/i }).waitFor();
       check(`${what} is refused and changes nothing`, isDeepStrictEqual(await stored(page), atReset));
     }
 
@@ -349,7 +346,7 @@ const sharedBackup = () =>
     check("phone: closing the share sheet is not reported as saved", !(await page.getByText(/saved/i).filter({ hasText: /backup/i }).count()));
     await page.evaluate(() => { (window as { cancel?: boolean }).cancel = false; });
     await page.getByRole("button", { name: "Export" }).click();
-    await page.getByRole("status").waitFor();
+    await page.getByRole("dialog").getByRole("status").filter({ hasText: "Backup saved" }).waitFor();
     const shared = JSON.parse(await page.evaluate(() => (window as { shared?: string }).shared ?? "null"));
     check("phone: the share sheet gets the backup file", shared?.tables?.profile?.[0]?.xp === before.xp, shared);
   }, { options: { hasTouch: true, isMobile: true } });
@@ -363,8 +360,8 @@ const noShareSheet = () =>
     await page.goto("/profile/");
     await settings(page);
     await page.getByRole("button", { name: "Export" }).click();
-    await page.getByRole("status").waitFor();
-    check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(await page.getByRole("status").innerText()), await page.getByRole("status").innerText());
+    const said = await page.getByRole("dialog").getByRole("status").innerText();
+    check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(said), said);
   });
 
 /* ---------- 4. databases as earlier versions left them ---------- */
@@ -387,7 +384,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
   player(`version ${version}`, async (page) => {
     const names = Object.keys(SHIPPED).slice(0, TABLES_IN[version]);
     const rows: Record<string, object[]> = Object.fromEntries(names.map((n) => [n, n === "profile" ? [OLD_PROFILE[version]!] : ALL_TABLES[n as keyof typeof ALL_TABLES].map((r, i) => (SHIPPED[n].startsWith("++") ? { ...r, id: i + 1 } : r))]));
-    await page.goto("/icon.svg"); // same origin, no app code, so the database is made by hand
+    await page.goto("/icon-192.png"); // same origin, no app code, so the database is made by hand
     await page.evaluate(async ({ version, schema, rows }) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open("tabiya", version * 10); // Dexie stores its version times ten
@@ -408,7 +405,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
     }, { version, schema: names.map((n) => [n, SHIPPED[n]]), rows });
 
     await page.goto("/profile/");
-    await page.getByText("Recent Activity").first().waitFor();
+    await page.getByRole("heading", { name: "Your matches" }).waitFor();
     await page.waitForTimeout(300);
     const now = await stored(page);
     check(`version ${version} opens as version 7`, now.version === 70, now.version);

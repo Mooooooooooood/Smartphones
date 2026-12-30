@@ -1,10 +1,6 @@
-import Link from "next/link";
-import MessageScreen from "@/components/pixel/MessageScreen";
+import Notice from "@/components/ui/Notice";
+import { LinkButton } from "@/components/ui/controls";
 
 export default function NotFound() {
-  return (
-    <MessageScreen piece="knight" title="An empty square" text="There is no page at this address.">
-      <Link href="/" className="px-btn w-full">Go to Home</Link>
-    </MessageScreen>
-  );
+  return <Notice title="An empty square" who="gallop" action={<LinkButton tone="gold" href="/">Go to Home</LinkButton>}>There is no page at this address.</Notice>;
 }

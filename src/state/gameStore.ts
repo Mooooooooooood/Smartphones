@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Chess } from "chess.js";
-import type { Color, Square } from "chess.js";
-import { createGame, legalTargets, snapshot, tryMove } from "@/domain/chess/engine";
+import type { Color, PieceSymbol, Square } from "chess.js";
+import { createGame, snapshot, tryMove } from "@/domain/chess/engine";
 import { createEngine } from "@/domain/chess/engineClient";
 import type { GameSnapshot } from "@/domain/chess/types";
 import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
@@ -25,30 +25,22 @@ export interface MatchResultState {
 interface GameState {
   game: Chess;
   snap: GameSnapshot;
-  selected: Square | null;
-  targets: Square[];
-  notice: string | null;
   hydrated: boolean;
 
   /** Engine-suggested move for the side to move (cleared on any board change). */
   hint: { from: Square; to: Square } | null;
   hintThinking: boolean;
 
-  // Sprint 7 — match mode
   mode: PlayMode;
   opponentId: string | null;
   userColor: Color;
   botThinking: boolean;
   result: MatchResultState | null;
   matchStartTime: number | null;
-  matchEndTime: number | null;
   matchSaved: boolean;
 
-  selectSquare: (sq: Square) => void;
-  grab: (sq: Square) => void;
-  move: (from: Square, to: Square) => boolean;
-  clearSelection: () => void;
-  clearNotice: () => void;
+  /** False when it isn't the player's turn or the move isn't legal. */
+  move: (from: Square, to: Square, promotion?: PieceSymbol) => boolean;
   requestHint: () => Promise<void>;
   reset: () => void;
   undo: () => void;
@@ -97,7 +89,7 @@ export const useGameStore = create<GameState>((set, get) => {
         reason = "stalemate";
       } else if (g.isDraw()) {
         outcome = "draw";
-        reason = "draw";
+        reason = g.isInsufficientMaterial() ? "material" : g.isThreefoldRepetition() ? "repetition" : "fifty";
       } else {
         return; // not actually over
       }
@@ -109,10 +101,7 @@ export const useGameStore = create<GameState>((set, get) => {
     engine.stop();
     set({
       matchSaved: true,
-      matchEndTime: Date.now(),
       botThinking: false,
-      selected: null,
-      targets: [],
       hint: null,
       hintThinking: false,
       result: { outcome, reason, moves, xpAwarded: 0, ratingBefore: before, ratingAfter: before, pending: true },
@@ -168,7 +157,7 @@ export const useGameStore = create<GameState>((set, get) => {
     }
     tryMove(game, mv.from, mv.to, mv.promotion);
     const snap = snapshot(game);
-    set({ snap, botThinking: false, selected: null, targets: [], hint: null });
+    set({ snap, botThinking: false, hint: null });
     void saveActiveGame(snap.pgn);
     if (game.isGameOver()) void finalizeMatch();
   }
@@ -178,7 +167,7 @@ export const useGameStore = create<GameState>((set, get) => {
     engine.stop();
     const g = get().game;
     const snap = snapshot(g);
-    set({ snap, selected: null, targets: [], notice: null, hint: null, hintThinking: false });
+    set({ snap, hint: null, hintThinking: false });
     void saveActiveGame(snap.pgn);
     if (get().mode === "bot") {
       if (g.isGameOver()) void finalizeMatch();
@@ -188,15 +177,12 @@ export const useGameStore = create<GameState>((set, get) => {
 
   function freshMatchState() {
     const game = createGame();
-    return { game, snap: snapshot(game), selected: null, targets: [], notice: null };
+    return { game, snap: snapshot(game) };
   }
 
   return {
     game: initialGame,
     snap: snapshot(initialGame),
-    selected: null,
-    targets: [],
-    notice: null,
     hydrated: false,
 
     hint: null,
@@ -208,60 +194,13 @@ export const useGameStore = create<GameState>((set, get) => {
     botThinking: false,
     result: null,
     matchStartTime: null,
-    matchEndTime: null,
     matchSaved: false,
 
-    selectSquare: (sq) => {
-      const { game, selected, targets } = get();
-      if (!isUserTurn()) {
-        set({ selected: null, targets: [] });
-        return;
-      }
-
-      if (selected === sq) {
-        set({ selected: null, targets: [] });
-        return;
-      }
-
-      if (selected && targets.includes(sq)) {
-        if (tryMove(game, selected, sq)) {
-          afterUserMove();
-        } else {
-          set({ selected: null, targets: [] });
-        }
-        return;
-      }
-
-      const piece = game.get(sq);
-      if (piece && piece.color === game.turn()) {
-        set({ selected: sq, targets: legalTargets(game, sq) });
-      } else {
-        set({ selected: null, targets: [] });
-      }
+    move: (from, to, promotion) => {
+      if (!isUserTurn() || !tryMove(get().game, from, to, promotion)) return false;
+      afterUserMove();
+      return true;
     },
-
-    grab: (sq) => {
-      const { game } = get();
-      if (!isUserTurn()) return;
-      const piece = game.get(sq);
-      if (piece && piece.color === game.turn()) {
-        set({ selected: sq, targets: legalTargets(game, sq) });
-      }
-    },
-
-    move: (from, to) => {
-      const { game } = get();
-      if (!isUserTurn()) return false;
-      if (tryMove(game, from, to)) {
-        afterUserMove();
-        return true;
-      }
-      set({ selected: null, targets: [], notice: "That move isn't legal." });
-      return false;
-    },
-
-    clearSelection: () => set({ selected: null, targets: [] }),
-    clearNotice: () => set({ notice: null }),
 
     requestHint: async () => {
       const { hint, hintThinking, game } = get();
@@ -283,7 +222,7 @@ export const useGameStore = create<GameState>((set, get) => {
       engine.stop();
       const game = createGame();
       const snap = snapshot(game);
-      set({ game, snap, selected: null, targets: [], botThinking: false, hint: null, hintThinking: false });
+      set({ game, snap, botThinking: false, hint: null, hintThinking: false });
       void saveActiveGame(snap.pgn);
     },
 
@@ -294,7 +233,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (!undone) return;
       engine.stop();
       const snap = snapshot(game);
-      set({ snap, selected: null, targets: [], hint: null, hintThinking: false });
+      set({ snap, hint: null, hintThinking: false });
       void saveActiveGame(snap.pgn);
     },
 
@@ -322,7 +261,6 @@ export const useGameStore = create<GameState>((set, get) => {
         hint: null,
         hintThinking: false,
         matchStartTime: Date.now(),
-        matchEndTime: null,
         matchSaved: false,
       });
       void saveActiveGame(get().snap.pgn);

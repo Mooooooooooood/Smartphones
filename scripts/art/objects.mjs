@@ -10,6 +10,7 @@ const both = (f) => (x, y, z) => f(Math.abs(x), y, z);
 const slab = (pts, t, round = 0.4) => (x, y, z) => { let d = Infinity, s = 1; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ax, ay] = pts[i], [bx, by] = pts[j], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay, u = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey))); d = Math.min(d, (wx - ex * u) ** 2 + (wy - ey * u) ** 2); const a = y >= ay, b = y < by, c = ex * wy > ey * wx; if ((a && b && c) || (!a && !b && !c)) s = -s; } const e = s * Math.sqrt(d) + round, h = Math.abs(z) - t + round; return Math.min(Math.max(e, h), 0) + Math.hypot(Math.max(e, 0), Math.max(h, 0)) - round; };
 const ring = (R, r) => (x, y, z) => Math.hypot(Math.hypot(x, y - 12) - R, z) - r;
 const disc = (R, t, y = 12, z0 = 0) => (x, yy, z) => { const e = Math.hypot(x, yy - y) - R + 0.5, h = Math.abs(z - z0) - t + 0.5; return Math.min(Math.max(e, h), 0) + Math.hypot(Math.max(e, 0), Math.max(h, 0)) - 0.5; };
+const knob = (R, t, cx, cy) => (x, y, z) => Math.max(Math.hypot(x - cx, y - cy) - R, Math.abs(z) - t);
 const starPts = (R, r, n = 5, y = 12) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / n, d = i % 2 ? r : R; return [Math.cos(a) * d, y + Math.sin(a) * d]; });
 const shieldPts = (s = 1) => [[-8.6, 21], [-4, 20.4], [0, 22.4], [4, 20.4], [8.6, 21], [8.4, 11], [5, 5], [0, 1.6], [-5, 5], [-8.4, 11]].map(([x, y]) => [x * s, 12 + (y - 12) * s]);
 const drop = (R, h, dy = 0, lean = 0) => blend(R * 0.7, ellipsoid(0, 7.4 + dy, 0, R, R * 0.94, R * 0.8), stick([0, 8 + dy, 0], [lean, h * 0.72 + dy, 0], R * 0.68, R * 0.42), stick([lean, h * 0.7 + dy, 0], [lean * 0.4, h + dy, 0], R * 0.4, 0.3));
@@ -20,7 +21,7 @@ export const OBJECTS = {
   star: [m("gold", slab(starPts(10.8, 5.2), 2.6, 1.1))],
   home: [m("ivory", box(0, 7, 0, 7.4, 6, 5, 0.3)), m("coral", slab([[-11, 11.6], [0, 22.4], [11, 11.6], [9, 9.8], [0, 18.4], [-9, 9.8]], 5.6, 0.4)), m("coral", slab([[-9, 11], [0, 19.6], [9, 11]], 4.6, 0.2)), m("sky", union(box(0, 5, 5, 2.4, 4, 0.8, 0.2), disc(2.4, 0.8, 9, 5)))],
   book: [m("snow", box(0, 11.6, 0.4, 7.6, 9, 2.2, 0.2)), m("coral", box(-0.4, 12, 2.8, 8.6, 10, 0.9, 0.5)), m("coral", box(-0.4, 11.6, -2.4, 8.6, 10, 0.9, 0.5)), m("coral", stick([-8.6, 2.4, 0.2], [-8.6, 21.6, 0.2], 2.4)), m("gold", slab(starPts(4.4, 2, 5, 12.6), 1, 0.2).length ? (x, y, z) => slab(starPts(4.8, 2.2, 5, 12.6), 1, 0.2)(x - 0.6, y, z - 3.4) : null)],
-  puzzle: [m("jade", union(box(0, 10, 0, 7.4, 7.4, 2.4, 0.5), disc(3.4, 2.4, 19.4), (x, y, z) => disc(3.2, 2.4, 10)(x - 9, y, z)))].map((p) => ({ ...p, shape: cut(p.shape, (x, y, z) => disc(2.7, 6, 10)(x + 7.4, y, z), disc(2.7, 6, 2.6)) })),
+  puzzle: [m("jade", cut(union(box(-2.4, 9, 0, 7.4, 7.4, 2.4, 0.3), knob(2.9, 2.4, -2.4, 18.6), knob(2.9, 2.4, 7.2, 9)), knob(2.6, 9, -8.2, 9)))],
   swords: [1, -1].flatMap((s) => { const t = (f) => spin((x, y, z) => f(x * s, y, z), s * 0.78); return [m("snow", t(slab([[-1.7, 9], [-1.7, 22.4], [0, 25], [1.7, 22.4], [1.7, 9]], 1.1 + (s > 0 ? 0.5 : 0), 0.3))), m("gold", t(box(0, 7.6, 0, 4.4, 1.2, 1.7, 0.4))), m("violet", t(stick([0, 6.6, 0], [0, 1.4, 0], 1.3))), m("gold", t(sphere(0, 0.4, 0, 1.9)))]; }),
   helmet: [m("sky", cut(union(sphere(0, 12, 0, 8.6), lathe([[8.6, 4], [8.6, 12]], 0.4)), box(0, 9.4, 10, 5.8, 1.5, 6, 0.3), box(0, 5.4, 10, 1.1, 5, 6, 0.2))), m("coal", sphere(0, 10, 0, 7)), m("gold", lathe([[9, 3.2], [9, 4.6]], 0.5)), m("coral", blend(1, stick([0, 20, 0], [0, 23, 0], 1.7, 2.4), stick([0, 22.6, 0], [5, 22.4, -1], 2.4, 1.2)))],
   bulb: [m("gold", blend(2, sphere(0, 14.4, 0, 7.6), lathe([[3.6, 6], [4.4, 9]], 0.4))), m("silver", lathe([[3.6, 1.6], [3.8, 6.4]], 0.5)), m("silver", lathe([[2, 0.4], [2.6, 1.6]], 0.4))],
@@ -61,6 +62,25 @@ export function draw(parts, size, { turn = 0, tilt = 12, line = INK.soft, dx = 0
   const cells = bake(parts.map((p) => ({ material: names.indexOf(p.ramp), shape: p.shape })), { w: size, h: size, foot: (size - 24 * scale) / 2 + 0.2 - scale * 12 * (1 - Math.cos((tilt * Math.PI) / 180)) * 0, tilt, turn, scale, ss: size < 20 ? 5 : 4, light: [-0.55, 0.68, 0.7], glint: 0.55, cx: size / 2 + dx }, CUTS);
   return dress(cells, names.map((n) => RAMPS[n]), line);
 }
+/** Shapes whose detail is lost in the small sizes, drawn by hand: outline, shade, body, light. */
+const PUZZLE = `
+......kkkk......
+.....kllbbk.....
+.....klbbbk.....
+......kbbk......
+.kkkkkkbbkkkkk..
+.kllllbbbbbbsk..
+.klbbbbbbbbbbkk.
+.kkkbbbbbbbbbbbk
+....kbbbbbbbbbbk
+....kbbbbbbbbbsk
+.kkkbbbbbbbbbkk.
+.klbbbbbbbbbsk..
+.klbbbbbbbbbsk..
+.klbbbbbbbbbsk..
+.kbssssssssssk..
+.kkkkkkkkkkkkk..`.trim().split("\n").map((r) => [...r].map((c) => ({ k: INK.soft, s: RAMPS.jade[2], b: RAMPS.jade[3], l: RAMPS.jade[4] })[c] ?? null));
+export const picture = (name, size) => (name === "puzzle" && size === 16 ? PUZZLE : draw(OBJECTS[name], size, name === "book" ? { turn: -0.35 } : {}));
 export function sheet(items, size) { const g = canvas(items.length * size, size); items.forEach((o, i) => stamp(g, o, i * size, 0)); return g; }
 /** A stone to stand on, seen from above: locked, open or done; and the gate of a trial, shut or open. */
 export const stone = (ramp) => draw([m(ramp, lathe([[9.6, 2], [10.8, 4], [10.8, 9.4], [10, 11]], 0.5)), m("ink", (x, y, z) => Math.hypot(Math.hypot(x, z) - 7.4, (y - 11.3) * 1.4) - 0.75), m(ramp, lathe([[6.2, 11], [6, 11.9]], 0.3))].map((p) => ({ ...p, shape: (x, y, z) => p.shape(x, y - 4, z) })), 36, { tilt: 38 }).filter((r) => r.some(Boolean));

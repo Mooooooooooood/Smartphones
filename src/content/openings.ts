@@ -1,4 +1,4 @@
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 
 /**
  * Opening repertoires for the Opening Trainer. Each opening is authored as a set

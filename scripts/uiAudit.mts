@@ -7,6 +7,7 @@
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
  *   npx tsx scripts/uiAudit.mts --shots <folder>        also one image per state, all widths side by side
  *   npx tsx scripts/uiAudit.mts --list                  every problem instead of examples
+ *   npx tsx scripts/uiAudit.mts --text 200              with the phone's text size set to 200 %
  *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; raise it only when states are added
  *
  * Needs an export first (`npm run build:static`). Exits 1 when it finds a problem.
@@ -14,8 +15,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright";
-import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
-import { DAY, STATES, type State } from "./uiStates.mts";
+import { launch, serveOut } from "./browser.mts";
+import { STATES, newPage, reach, type State } from "./uiStates.mts";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -25,17 +26,18 @@ const only = arg("only")?.split(",");
 const shots = arg("shots");
 const listAll = process.argv.includes("--list");
 const max = Number(arg("max") ?? 0);
+const textSize = Number(arg("text") ?? 100);
 
 export const MIN_TEXT = 11; // Apple's minimum for iOS and iPadOS text, in points
 const MIN_TAP = 44;
 
-// Colours and names don't depend on the width, so those two checks run at one width in each theme.
+// Colours and names don't depend on the width, so those two checks run at one width by day and by night.
 const VIEWS = [
   { name: "320", width: 320, height: 568 },
   { name: "390", width: 390, height: 844, colours: true },
   { name: "430", width: 430, height: 932 },
   { name: "iPad 820", width: 820, height: 1180 },
-  { name: "390 night", width: 390, height: 844, colours: true, dark: true },
+  { name: "390 night", width: 390, height: 844, colours: true, night: true },
 ];
 const TABS = 6; // pages open at once
 
@@ -45,7 +47,7 @@ interface Problem { kind: string; what: string; detail: string }
 function inspect({ minText, minTap }: { minText: number; minTap: number }) {
   const problems: Problem[] = [];
   const width = document.documentElement.clientWidth;
-  const root = [...document.querySelectorAll('[role="dialog"], [role="presentation"]')].at(-1) ?? document.body;
+  const root = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1) ?? document.body;
   const label = (el: Element) =>
     (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.getAttribute("placeholder") || el.tagName)
       .trim().replace(/\s+/g, " ").slice(0, 44);
@@ -210,42 +212,26 @@ interface Result { problems: Problem[]; square?: number; shot?: Buffer }
 
 /** Reach the state once, then resize the window for each view: the layout is pure CSS. */
 async function visit(browser: Browser, url: string, state: State): Promise<Result[]> {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: shots ? 2 : 1,
-    colorScheme: "light",
-    reducedMotion: "reduce",
-    hasTouch: true,
-    serviceWorkers: "block",
-  });
-  await context.addInitScript("globalThis.__name = (f) => f"); // tsx wraps named functions with this helper
-  if (!state.firstLaunch) await returningPlayer(context);
-  await context.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
-  const page = await context.newPage();
-  page.setDefaultTimeout(8000);
+  const page = await newPage(browser, state, { deviceScaleFactor: shots ? 2 : 1 });
   const loading: Problem[] = [];
   page.on("console", (m) => { if (m.type() === "error" && !state.expect?.test(m.text())) loading.push({ kind: "console error", what: m.text().slice(0, 120), detail: "" }); });
   page.on("pageerror", (e) => loading.push({ kind: "console error", what: e.message.slice(0, 120), detail: "" }));
   page.on("request", (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) loading.push({ kind: "outside request", what: r.url().slice(0, 100), detail: "" }); });
   const results: Result[] = [];
   try {
-    if (state.seed) { await page.goto(url); await seed(page, state.seed); }
-    if (state.local) await page.evaluate((local) => Object.assign(localStorage, local), state.local);
-    await page.goto(url + state.path, { waitUntil: "load" });
-    await page.waitForTimeout(350);
-    await state.go?.(page);
+    await reach(page, url, state);
     for (const view of VIEWS) {
       await page.setViewportSize({ width: view.width, height: view.height });
-      await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), Boolean(view.dark));
+      await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
       await page.waitForTimeout(200);
       const found = await audit(page, view.colours); // leaves the window as tall as the page
-      results.push({ ...found, shot: shots && !view.dark ? await page.screenshot() : undefined });
+      results.push({ ...found, shot: shots && !view.night ? await page.screenshot() : undefined });
     }
   } catch (e) {
     loading.push({ kind: "could not reach", what: (e as Error).message.split("\n")[0].slice(0, 140), detail: "" });
   }
   (results[0] ??= { problems: [] }).problems.push(...loading);
-  await context.close();
+  await page.context().close();
   return results;
 }
 
@@ -263,7 +249,7 @@ if (shots) {
   const page = await browser.newPage({ deviceScaleFactor: 1.5 });
   for (const [i, { name: state }] of states.entries()) {
     const columns = VIEWS.map((v, k) => ({ v, shot: results[i][k]?.shot })).filter((c) => c.shot);
-    await page.setViewportSize({ width: 1580, height: 900 });
+    await page.setViewportSize({ width: 2300, height: 900 });
     await page.setContent(`<body style="margin:0;background:#fff;font:13px system-ui;width:max-content"><div style="display:flex;gap:16px;padding:12px;align-items:flex-start">${columns
       .map(({ v, shot }) => `<figure style="margin:0"><figcaption style="padding-bottom:6px">${state} · ${v.name}</figcaption><img style="display:block;width:${Math.round(v.width * (v.width > 500 ? 0.6 : 0.8))}px" src="data:image/png;base64,${shot!.toString("base64")}"></figure>`)
       .join("")}</div></body>`);
@@ -274,7 +260,7 @@ await browser.close();
 close();
 
 const totals: Record<string, number> = {};
-console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})\n`);
+console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})${textSize === 100 ? "" : `, text at ${textSize} %`}\n`);
 for (const [i, { name: state }] of states.entries()) {
   const kinds: Record<string, string[]> = {};
   for (const [k, view] of VIEWS.entries())

@@ -1,4 +1,4 @@
-import { canvas, crop, dress, fbm, mix, noise, ridged, rng, smooth, tidy } from "./lib.mjs";
+import { canvas, dress, fbm, mix, noise, ridged, rng, smooth, tidy } from "./lib.mjs";
 import { terrain } from "./terrain.mjs";
 import { sky } from "./scenes.mjs";
 import { bush, cottage, fir, leafy, mushroom, post, rock, shard, windmill } from "./props.mjs";
@@ -88,5 +88,5 @@ export function world(id, n, seed) {
   const back = sky(P, WIDE, H, SKY + 6, { moonAt: [WIDE / 2 - 97 + P.moonAt[0] * 195, P.moonAt[1] * SKY + 8], seed: seed + 2 });
   return { art: out.map((q, y) => q.map((c, x) => c ?? back[y][x])), stops: at };
 }
-/** The upper part of a world as a stage: a rival's home, 288 × 170. */
-export const stage = (id, seed) => crop(world(id, 2, seed).art, 0, 0, WIDE, 170);
+/** A rival's home: tall enough to fill a phone behind the board. */
+export const stage = (id, seed) => world(id, 7, seed).art;

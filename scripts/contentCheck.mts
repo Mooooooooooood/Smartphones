@@ -4,7 +4,7 @@
  */
 import { Chess } from "chess.js";
 import { TIER0_BOSS, TIER1_BOSS } from "../src/content/academy/boss.ts";
-import { tierMeta, ALL_LESSONS, BOSSES } from "../src/content/academy/index.ts";
+import { tierMeta, lessonById, ALL_LESSONS, BOSSES } from "../src/content/academy/index.ts";
 import { TIER1_LESSONS } from "../src/content/academy/tier1.ts";
 import { hasBoardInteraction, type LessonStep } from "../src/domain/academy/lessonSteps.ts";
 import { achievementViews } from "../src/content/achievements.ts";
@@ -22,7 +22,7 @@ function ok(name: string, cond: boolean) {
 ok("Tier 1 boss id is tier-1", TIER1_BOSS.id === "tier-1");
 ok("Tier 1 boss has 5 questions", TIER1_BOSS.questions.length === 5);
 ok("Tier 1 boss pass threshold is 4/5", TIER1_BOSS.passScore === 4);
-ok("Tier 1 boss has 5 concept labels", TIER1_BOSS.concepts.length === 5);
+for (const b of BOSSES) ok(`${b.title}: a lesson of this world stands behind every question`, b.lessons.length === b.questions.length && b.lessons.every((id) => lessonById(id)?.tier === b.tier));
 ok(
   "every Tier 1 boss question has a valid correctIndex",
   TIER1_BOSS.questions.every((q) => q.correctIndex >= 0 && q.correctIndex < q.choices.length),

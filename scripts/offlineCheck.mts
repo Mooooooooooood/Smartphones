@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { OPENINGS } from "@/content/openings";
 import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
 import { launch, returningPlayer, serveOut } from "./browser.mts";
-import { play, playLesson } from "./uiStates.mts";
+import { play, playLesson, resign, startMatch } from "./uiStates.mts";
 
 const report: string[] = [];
 let failed = 0;
@@ -44,7 +44,7 @@ async function text(page: Page) {
   let last = "";
   for (let same = 0, looks = 0; same < 3 && looks < 100; looks++) {
     const now = await page.locator("main").innerText({ timeout: 2_000 });
-    const loading = now.includes("Watch the reply") || (await page.locator("main .tab-skeleton").count()) > 0;
+    const loading = /Watch the reply\.|White goes first\. Watch\./.test(now) || (await page.locator("main .waiting").count()) > 0;
     same = now === last && now !== "" && !loading ? same + 1 : 0;
     last = now;
     await page.waitForTimeout(60);
@@ -115,35 +115,35 @@ async function journey(browser: Browser, name: string, server: { url: string; cl
     await page.getByText(/Lesson mastered|earned/).first().waitFor();
   });
   await step("a puzzle", async () => {
-    await page.goto("/puzzles");
+    await page.goto("/puzzles?climb=1");
     await board();
-    const rated = await page.getByText(/difficulty \d+/).innerText();
-    const puzzle = BEGINNER_PUZZLES.find((p) => rated.includes(`difficulty ${p.rating}`))!;
+    const rated = await page.getByText(/^Difficulty \d+$/).innerText();
+    const puzzle = BEGINNER_PUZZLES.find((p) => rated === `Difficulty ${p.rating}`)!;
     await play(page, puzzle.correctUci);
     await page.getByText(/^Solved/).waitFor();
   });
   await step("a match with a hint and a reply from the engine", async () => {
     await page.goto("/play");
-    await page.getByText("Pip the Pawn").first().click();
-    await page.getByRole("button", { name: /START MATCH/ }).click();
-    await board();
-    await page.getByRole("button", { name: /Hint/ }).click();
+    await startMatch(page);
+    await page.getByRole("button", { name: "Hint" }).click();
+    await page.getByRole("button", { name: "Thanks" }).waitFor();
     await play(page, "e2e4");
     await page.getByText("Your move").waitFor();
-    await page.getByRole("button", { name: /Resign/ }).click();
+    await resign(page);
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.locator('a[href^="/play/review"]').waitFor(); // only shown once the match is saved
   });
   await step("the review of that match", async () => {
     await page.goto("/profile");
-    await page.getByText("Pip the Pawn").first().click();
-    await page.getByText("All moves checked").waitFor();
+    await page.locator('a[href^="/play/review"]').first().click();
+    await page.getByRole("button", { name: /First moment|Done/ }).waitFor();
   });
   await step("the first moves of an opening", async () => {
     const italian = OPENINGS[0];
     await page.goto(`/openings/${italian.id}`);
     await board();
     await play(page, "e2e4");
-    await page.getByText("Move 2", { exact: true }).waitFor();
+    await page.getByRole("group", { name: "move 2." }).waitFor(); // the reply has been played
   });
   await step("the music file, in parts, the way iPhones ask for it", async () => {
     const part = await page.evaluate(async () => {
@@ -182,6 +182,7 @@ async function deadNetwork(browser: Browser) {
   const context = await player(browser, server.url);
   const { page } = await visitHome(context);
   server.goSilent();
+  await page.locator('a[href="/academy/"]').first().click();
   await page.locator('a[href="/openings/"]').first().click();
   await page.locator('a[href^="/openings/italian"]').first().click(); // a link that Home could not look ahead to
   await page.locator('[data-square="e4"]').first().waitFor({ timeout: 6_000 });
@@ -231,8 +232,7 @@ async function newRelease(browser: Browser) {
   for (let i = 0; i < 20 && (await second.goto("/").then(() => release(second))) !== "two"; i++) await second.waitForTimeout(100);
   check("new release: the next launch gets it, even with the old one still open in another tab", (await release(second)) === "two");
   const match = (async () => {
-    await first.getByText("Pip the Pawn").first().click({ timeout: 2_000 });
-    await first.getByRole("button", { name: /START MATCH/ }).click();
+    await startMatch(first);
     await play(first, "e2e4");
     await first.getByText("Your move").waitFor();
     return first.evaluate(() => (window as { untouched?: boolean }).untouched ? "played" : "the page was loaded again");
@@ -251,7 +251,7 @@ async function newRelease(browser: Browser) {
   server.close(); // from here on nothing answers, which is as good as offline
   await Promise.all([first.close(), second.close()]);
   const third = await context.newPage();
-  await third.goto("/puzzles/");
+  await third.goto("/puzzles/?climb=1");
   await third.locator('[data-square="e4"]').first().waitFor();
   check("new release: a broken one is refused and the working one still plays offline", (await release(third)) === "two");
   await context.close();

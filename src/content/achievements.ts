@@ -18,11 +18,10 @@ export interface AchievementStats {
 export interface AchievementDef {
   id: string;
   name: string;
-  glyph: string;
+  /** Its picture among the objects of the art. */
+  icon: string;
   /** One-line "how to unlock" copy. */
   description: string;
-  /** XP-flavoured reward note (cosmetic — badges are the reward). */
-  reward?: string;
   /** Coins granted when the achievement is claimed (default 30). */
   coinReward?: number;
   progress: (s: AchievementStats) => { current: number; target: number };
@@ -40,37 +39,36 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: "first-win",
     name: "First Win",
-    glyph: "🏆",
-    description: "Win your first match against a guide.",
-    reward: "Badge",
+    icon: "trophy",
+    description: "Win a match.",
     progress: (s) => ({ current: Math.min(s.wins, 1), target: 1 }),
   },
   {
     id: "puzzle-master",
     name: "Puzzle Master",
-    glyph: "✦",
-    description: "Solve 10 puzzles in the Tactics Arena.",
+    icon: "puzzle",
+    description: "Solve 10 puzzles.",
     progress: (s) => ({ current: Math.min(s.solved, 10), target: 10 }),
   },
   {
     id: "tactics-fan",
     name: "Tactics Fan",
-    glyph: "⚔",
-    description: "Reach 80% accuracy over at least 5 puzzles.",
+    icon: "target",
+    description: "Get 8 out of 10 puzzles right at the first try, over at least 5.",
     progress: (s) => ({ current: s.accGames >= 5 && s.accPct >= 0.8 ? 1 : 0, target: 1 }),
   },
   {
     id: "weekly-warrior",
     name: "Weekly Warrior",
-    glyph: "★",
-    description: "Keep a 7-day activity streak.",
+    icon: "flame",
+    description: "Learn, solve or play on 7 days in a row.",
     progress: (s) => ({ current: Math.min(s.streak, 7), target: 7 }),
   },
   {
     id: "foundations",
     name: "Foundations",
-    glyph: "♚",
-    description: "Complete every Tier 0 lesson.",
+    icon: "shield",
+    description: "Finish every lesson of the Foundations.",
     progress: (s) => {
       const t0 = tierProgress(0, s.academy);
       return { current: t0.done, target: t0.total };
@@ -79,22 +77,22 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: "first-trial",
     name: "Trial Champion",
-    glyph: "♛",
-    description: "Pass your first Boss Trial.",
+    icon: "medal",
+    description: "Pass the Foundations trial.",
     progress: (s) => ({ current: bossStatus("tier-0", s.academy) === "completed" ? 1 : 0, target: 1 }),
   },
   {
     id: "tactician",
     name: "Tactician",
-    glyph: "♞",
-    description: "Pass the Tier 1 Trial.",
+    icon: "swords",
+    description: "Pass the First Tactics trial.",
     progress: (s) => ({ current: bossStatus("tier-1", s.academy) === "completed" ? 1 : 0, target: 1 }),
   },
   {
     id: "scholar",
     name: "Scholar",
-    glyph: "📖",
-    description: "Finish half of all Academy lessons.",
+    icon: "scroll",
+    description: "Finish half of all lessons.",
     progress: (s) => {
       const a = academyProgress(s.academy);
       return { current: a.done, target: Math.ceil(a.total / 2) };

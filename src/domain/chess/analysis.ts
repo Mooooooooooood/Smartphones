@@ -54,6 +54,24 @@ function moveAccuracy(cpLoss: number): number {
   return Math.max(0, 100 - Math.min(cpLoss, 1000) / 8);
 }
 
+/** How likely a side wins, 0 to 100, from its centipawns. The usual curve for games between people. */
+export const winChance = (cp: number) => 100 / (1 + Math.exp(-0.00368 * cp));
+
+/** The up to three moves (as plies) that cost a side most of its chances, in the order they were played. */
+export function keyMoments({ perMove }: GameAnalysis, side: "w" | "b"): number[] {
+  return perMove
+    .filter((m) => m.side === side)
+    .map((m) => {
+      const kept = side === "w" ? m.evalCp : -m.evalCp;
+      return { ply: m.ply, lost: winChance(kept + m.cpLoss) - winChance(kept) };
+    })
+    .filter((m) => m.lost >= 10)
+    .sort((a, b) => b.lost - a.lost)
+    .slice(0, 3)
+    .map((m) => m.ply)
+    .sort((a, b) => a - b);
+}
+
 const nextTick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**

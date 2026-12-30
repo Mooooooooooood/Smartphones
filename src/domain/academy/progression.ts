@@ -99,7 +99,7 @@ export function nextRecommended(s: AcademyState): NextStep {
         kind: "lesson",
         href: `/academy/${next.id}`,
         title: next.title,
-        cta: "Continue lesson",
+        cta: `Lesson: ${next.title}`,
         lesson: next,
       };
     }
@@ -108,12 +108,12 @@ export function nextRecommended(s: AcademyState): NextStep {
         kind: "boss",
         href: `/academy/boss/${t.boss.id}`,
         title: t.boss.title,
-        cta: "Take the Trial",
+        cta: t.boss.title,
         boss: t.boss,
       };
     }
   }
-  return { kind: "done", href: "/puzzles", title: "Keep training", cta: "Solve puzzles" };
+  return { kind: "done", href: "/puzzles", title: "Keep training", cta: "Puzzles at your level" };
 }
 
 export interface Progress {

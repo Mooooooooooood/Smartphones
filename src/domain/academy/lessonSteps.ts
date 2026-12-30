@@ -3,7 +3,7 @@
  * so lessons read like a guided mini-game instead of a content page. Pure data
  * + pure validators (no React, no chess.js side effects) so it is unit-testable.
  */
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 
 export type BoardOrientation = "white" | "black";
 

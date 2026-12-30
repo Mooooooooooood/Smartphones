@@ -23,7 +23,7 @@ export const RAMPS = {
   sun: ["#c0711f", "#eaa234", "#ffc83f", "#ffdf70", "#fff0a8", "#fffbe6", "#ffffff"],
   bark: ["#1f0f1c", "#34182a", "#4a2a3a", "#623a42", "#7b4a48", "#b0755a", "#dba271"],
   // softer or deeper relatives, for piece sets
-  navy: ["#070d24", "#0f1a3c", "#182a56", "#24407a", "#3b62a8", "#6f9ad8", "#c4dcfb"], mint: ["#2f5548", "#5c8f70", "#8fc49a", "#c0e6bb", "#e2f8d2", "#f6ffe8", "#ffffff"], peach: ["#5e2a2e", "#9a5548", "#d08e6c", "#f2bd94", "#ffdcb8", "#fff0da", "#ffffff"],
+  holly: ["#06161d", "#0b2a30", "#11403f", "#1a5a48", "#2f7a55", "#6bb07a", "#d2f7c4"], navy: ["#070d24", "#0f1a3c", "#182a56", "#24407a", "#3b62a8", "#6f9ad8", "#c4dcfb"], mint: ["#2f5548", "#5c8f70", "#8fc49a", "#c0e6bb", "#e2f8d2", "#f6ffe8", "#ffffff"], peach: ["#5e2a2e", "#9a5548", "#d08e6c", "#f2bd94", "#ffdcb8", "#fff0da", "#ffffff"],
   ash: ["#120a10", "#22141c", "#36202a", "#4e303a", "#74484c", "#b07a68", "#ffd0a0"], plum: ["#140822", "#261040", "#3b1a60", "#552884", "#7a44b0", "#b080e0", "#ecd0ff"], blush: ["#5c2a4a", "#9a527a", "#d889a6", "#f8bccb", "#ffdde2", "#fff2f2", "#ffffff"],
   berry: ["#1a0820", "#321038", "#4e1a50", "#702a68", "#a04a8c", "#d888bc", "#ffd8f0"], deep: ["#060a20", "#0c1636", "#142650", "#1e3a70", "#345c9a", "#68a0d0", "#c0ecff"],
   ink: ["#160f2e", "#1d1540", "#261c50", "#2f2460", "#3a2e70", "#473a82", "#5a4c98"],

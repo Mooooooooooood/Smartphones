@@ -9,19 +9,19 @@ export interface BossChallenge {
   passScore: number;
   xpReward: number;
   questions: Quiz[];
-  /** Concept label per question, shown on the review screen after a fail. */
-  concepts: string[];
+  /** The lesson behind each question: where to look again after a wrong answer. */
+  lessons: string[];
 }
 
 /** Tier 0 Trial — five mixed questions drawn from the Foundations lessons. */
 export const TIER0_BOSS: BossChallenge = {
   id: "tier-0",
   tier: 0,
-  title: "Tier 0 Trial",
+  title: "The Foundations trial",
   subtitle: "Prove your Foundations",
   passScore: 4,
   xpReward: 150,
-  concepts: ["Coordinates", "How Pieces Move", "Check", "Castling", "Stalemate"],
+  lessons: ["coordinates", "how-pieces-move", "check", "castling", "stalemate"],
   questions: [
     {
       question: "Which square is always light?",
@@ -70,11 +70,11 @@ export const TIER0_BOSS: BossChallenge = {
 export const TIER1_BOSS: BossChallenge = {
   id: "tier-1",
   tier: 1,
-  title: "Tier 1 Trial",
+  title: "The First Tactics trial",
   subtitle: "Prove your Tactics",
   passScore: 4,
   xpReward: 200,
-  concepts: ["Hanging Piece", "Fork", "Pin", "Skewer / Discovered", "Mate in One"],
+  lessons: ["t1-hanging-pieces", "t1-forks", "t1-pins", "t1-skewers", "t1-mate-in-one"],
   questions: [
     {
       question: "An enemy bishop sits on a square no piece defends. What is it?",
@@ -113,11 +113,11 @@ export const TIER1_BOSS: BossChallenge = {
 export const TIER2_BOSS: BossChallenge = {
   id: "tier-2",
   tier: 2,
-  title: "Tier 2 Trial",
+  title: "The Positional Play trial",
   subtitle: "Prove your Strategy",
   passScore: 4,
   xpReward: 250,
-  concepts: ["The Centre", "Development", "King Safety", "Open Files", "Pawn Weaknesses"],
+  lessons: ["t2-center", "t2-develop", "t2-castle-early", "t2-open-files", "t2-pawn-structure"],
   questions: [
     {
       question: "Why is controlling the centre so important?",
@@ -166,11 +166,11 @@ export const TIER2_BOSS: BossChallenge = {
 export const TIER3_BOSS: BossChallenge = {
   id: "tier-3",
   tier: 3,
-  title: "Tier 3 Trial",
+  title: "The Endgames trial",
   subtitle: "Prove your Endgames",
   passScore: 4,
   xpReward: 300,
-  concepts: ["King Activity", "Opposition", "Rule of the Square", "King & Pawn", "Basic Mates"],
+  lessons: ["t3-king-activity", "t3-opposition", "t3-square-rule", "t3-king-pawn", "t3-queen-mate"],
   questions: [
     {
       question: "In an endgame, your king should be…",

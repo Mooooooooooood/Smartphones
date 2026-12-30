@@ -172,19 +172,19 @@ export function piece(k, side, [body, trim]) {
 const squash = (g) => { const keep = g.filter((_, y) => ![14, 18, 22, 25].includes(y)); return [...Array(4).fill(Array(24).fill(null)), ...keep].map((r) => { const m = r.slice(1, 23); return [...m.slice(0, 7), m[7], m[7], ...m.slice(8, 14), m[14], m[14], ...m.slice(15)]; }); };
 /** Doubles a picture and rounds its steps, so that it can be turned without tearing. */
 const double = (g) => { const H = g.length, W = g[0].length, o = canvas(W * 2, H * 2); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = g[y][x], a = g[y - 1]?.[x] ?? null, b = g[y][x + 1] ?? null, c = g[y][x - 1] ?? null, d = g[y + 1]?.[x] ?? null; o[y * 2][x * 2] = c === a && c !== d && a !== b ? a : p; o[y * 2][x * 2 + 1] = a === b && a !== c && b !== d ? b : p; o[y * 2 + 1][x * 2] = d === c && d !== b && c !== a ? c : p; o[y * 2 + 1][x * 2 + 1] = b === d && b !== a && d !== c ? d : p; } return o; };
-/** The king falling over: four pictures of 36 × 36, turning around the right edge of his foot. */
-const fall = (g) => { const big = double(double(double(g))); return [14, 38, 68, 90].map((deg) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), o = canvas(36, 36); for (let y = 0; y < 36; y++) for (let x = 0; x < 36; x++) { const dx = x + 0.5 - 15, dy = y + 0.5 - 31, X = c * dx + s * dy + 18.5, Y = -s * dx + c * dy + 29.5; o[y][x] = big[Math.floor(Y * 8)]?.[Math.floor(X * 8)] ?? null; } return o; }); };
+/** The king falling over: three pictures of 48 × 36, turning around the right edge of his foot. They stand two pixels right of the standing king. */
+const fall = (g) => { const big = double(double(double(g))); return [26, 60, 90].map((deg) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), o = canvas(48, 36); for (let y = 0; y < 36; y++) for (let x = 0; x < 48; x++) { const dx = x + 0.5 - 16.5, dy = y + 0.5 - 33.5, X = c * dx + s * dy + 18.5, Y = -s * dx + c * dy + 29.5; o[y][x] = big[Math.floor(Y * 8)]?.[Math.floor(X * 8)] ?? null; } return o; }); };
 
 /** Piece sets a player can own: [body, trim] for White and for Black. */
 export const SETS = {
-  classic: { w: ["ivory", "gold"], b: ["ebony", "silver"] }, frost: { w: ["snow", "sky"], b: ["navy", "cyan"] }, grove: { w: ["mint", "gold"], b: ["pine", "gold"] }, ember: { w: ["peach", "coral"], b: ["ash", "sun"] },
+  classic: { w: ["ivory", "gold"], b: ["ebony", "silver"] }, frost: { w: ["snow", "sky"], b: ["navy", "cyan"] }, grove: { w: ["mint", "gold"], b: ["holly", "gold"] }, ember: { w: ["peach", "coral"], b: ["ash", "sun"] },
   royal: { w: ["gold", "snow"], b: ["plum", "gold"] }, candy: { w: ["blush", "lilac"], b: ["berry", "blush"] }, crystal: { w: ["glass", "cyan"], b: ["deep", "magenta"] },
 };
 export const PIECES = "pnbrqk";
 /** 6 pieces across; rows: White, White pressed, Black, Black pressed; below them the two falling kings. */
 export function setSheet(id) {
   const g = canvas(144, 200);
-  ["w", "b"].forEach((side, j) => { [...PIECES].forEach((k, i) => { const p = piece(k, side, SETS[id][side]); stamp(g, p, i * 24, j * 64); stamp(g, squash(p), i * 24, j * 64 + 32); }); fall(piece("k", side, SETS[id][side])).forEach((f, i) => stamp(g, f, i * 36, 128 + j * 36)); });
+  ["w", "b"].forEach((side, j) => { [...PIECES].forEach((k, i) => { const p = piece(k, side, SETS[id][side]); stamp(g, p, i * 24, j * 64); stamp(g, squash(p), i * 24, j * 64 + 32); }); fall(piece("k", side, SETS[id][side])).forEach((f, i) => stamp(g, f, i * 48, 128 + j * 36)); });
   return g;
 }
 
@@ -195,7 +195,7 @@ export const BOARDS = {
   snow: { l: ["#ffffff", "#eaf1fb", "#dbe6f6", "#b9cbe6", "#ffffff"], d: ["#a9c4e6", "#8babd4", "#7d9dc9", "#6282b0", "#c4dcf4"], look: "crack" },
   gold: { l: ["#ffeec0", "#f2d59a", "#e8c684", "#c79f58", "#fff6d8"], d: ["#d69a58", "#b87a3e", "#ab6d34", "#855024", "#e8b468"], look: "grain" },
   diamond: { l: ["#ffffff", "#d8f3f8", "#c4e8f2", "#98cade", "#ffffff"], d: ["#8fd0e2", "#66adc8", "#589dbb", "#417f9e", "#b4ecf4"], look: "facet" },
-  lava: { l: ["#ffd9bc", "#f0b796", "#e3a585", "#bd7c66", "#ffe9c8"], d: ["#c07078", "#a0525e", "#924754", "#6e3142", "#ffb060"], look: "vein" },
+  lava: { l: ["#ffd9bc", "#f0b796", "#e3a585", "#bd7c66", "#ffe9c8"], d: ["#c67880", "#aa5b66", "#9b4f5b", "#743646", "#ffb060"], look: "vein" },
   void: { l: ["#dcd2fa", "#beb2ea", "#b0a3e0", "#8d7fc4", "#f4eeff"], d: ["#9484d0", "#7867b8", "#6c5bac", "#52438c", "#e4d8ff"], look: "star" },
 };
 /** Eight squares of 27 × 27 for one board: four light, four dark, so that no two neighbours look stamped. */

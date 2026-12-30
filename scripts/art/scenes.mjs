@@ -46,9 +46,9 @@ function flags(cells, ramp) {
   return [0, 1, 2, 3].map((f) => { const g = canvas(cells[0].length, cells.length); packs.forEach((pack, k) => { const x0 = Math.min(...pack.map((p) => p[0])); for (const [x, y, t] of pack) { const d = x - x0, Y = y + Math.round(Math.sin(d * 0.9 - (f + k) * (Math.PI / 2)) * Math.min(1, d * 0.45)); if (g[Y]) g[Y][x] = ramp[Math.min(5, t + (Y === y ? 0 : -1) + 1)]; } }); return g; });
 }
 
-/** Home: a lake below the castle, mountains behind it, as layers from back to front. `x` 102 to 297 shows on every phone. */
-export function home(P) {
-  const W = 400, H = 340, UP = 60, lake = 163 + UP, shoreline = 203 + UP, cx = 226, r = rng(8), back = canvas(W, H), shore = canvas(W, H);
+/** Home: a lake below the castle at `cx`, mountains behind it, as layers from back to front. `x` 102 to 297 shows on every phone. */
+export function home(P, cx = 226) {
+  const W = 400, H = 340, UP = 60, lake = 163 + UP, shoreline = 203 + UP, r = rng(8), back = canvas(W, H), shore = canvas(W, H);
   const crest = ridged(5, 4), rough = fbm(9, 3), wob = noise(12), sun = [102 + P.moonAt[0] * 195, P.moonAt[1] * 240 + UP * 0.8];
   const peaks = [[28, 30, 82, 78], [92, 44, 66, 62], [146, 26, 92, 84], [205, 40, 50, 58], [266, 24, 86, 80], [322, 46, 70, 66], [376, 28, 96, 86]];
   const height = (x, z) => {

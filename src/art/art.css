@@ -1,0 +1,63 @@
+/* Written by scripts/art/build.mjs. */
+.a-board-classic{background-image:url(./board-classic.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-diamond{background-image:url(./board-diamond.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-gold{background-image:url(./board-gold.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-grass{background-image:url(./board-grass.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-lava{background-image:url(./board-lava.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-snow{background-image:url(./board-snow.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-void{background-image:url(./board-void.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-capsules{background-image:url(./capsules.png);background-size:calc(128*var(--px)) calc(32*var(--px))}
+.a-cast{background-image:url(./cast.png);background-size:calc(336*var(--px)) calc(540*var(--px))}
+.a-clouds{background-image:url(./clouds.png);background-size:calc(240*var(--px)) calc(96*var(--px))}
+.a-crests{background-image:url(./crests.png);background-size:calc(240*var(--px)) calc(40*var(--px))}
+.a-flags{background-image:url(./flags.png);background-size:calc(78*var(--px)) calc(240*var(--px))}
+.a-gates{background-image:url(./gates.png);background-size:calc(96*var(--px)) calc(48*var(--px))}
+.a-hero-blue{background-image:url(./hero-blue.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-diamond{background-image:url(./hero-diamond.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-gold{background-image:url(./hero-gold.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-green{background-image:url(./hero-green.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-lava{background-image:url(./hero-lava.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-purple{background-image:url(./hero-purple.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-red{background-image:url(./hero-red.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-snow{background-image:url(./hero-snow.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-void{background-image:url(./hero-void.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+html[data-time=dawn] .home-back{background-image:url(./home-dawn-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-shore{background-image:url(./home-dawn-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-sky{background-image:url(./home-dawn-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-water{background-image:url(./home-dawn-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=day] .home-back{background-image:url(./home-day-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-shore{background-image:url(./home-day-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-sky{background-image:url(./home-day-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-water{background-image:url(./home-day-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=dusk] .home-back{background-image:url(./home-dusk-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-shore{background-image:url(./home-dusk-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-sky{background-image:url(./home-dusk-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-water{background-image:url(./home-dusk-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=night] .home-back{background-image:url(./home-night-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-shore{background-image:url(./home-night-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-sky{background-image:url(./home-night-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-water{background-image:url(./home-night-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+.a-machine{background-image:url(./machine.png);background-size:calc(42*var(--px)) calc(70*var(--px))}
+.a-marks{background-image:url(./marks.png);background-size:calc(216*var(--px)) calc(37*var(--px))}
+.a-objects-12{background-image:url(./objects-12.png);background-size:calc(312*var(--px)) calc(12*var(--px))}
+.a-objects-16{background-image:url(./objects-16.png);background-size:calc(416*var(--px)) calc(16*var(--px))}
+.a-objects-24{background-image:url(./objects-24.png);background-size:calc(624*var(--px)) calc(24*var(--px))}
+.a-pieces-candy{background-image:url(./pieces-candy.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-classic{background-image:url(./pieces-classic.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-crystal{background-image:url(./pieces-crystal.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-ember{background-image:url(./pieces-ember.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-frost{background-image:url(./pieces-frost.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-grove{background-image:url(./pieces-grove.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-royal{background-image:url(./pieces-royal.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-stage-citadel{background-image:url(./stage-citadel.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stage-crystal{background-image:url(./stage-crystal.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stage-stones{background-image:url(./stage-stones.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stones{background-image:url(./stones.png);background-size:calc(108*var(--px)) calc(28*var(--px))}
+.a-world-autumn{background-image:url(./world-autumn.png);background-size:calc(288*var(--px)) calc(542*var(--px))}
+.a-world-forest{background-image:url(./world-forest.png);background-size:calc(288*var(--px)) calc(590*var(--px))}
+.a-world-meadow{background-image:url(./world-meadow.png);background-size:calc(288*var(--px)) calc(590*var(--px))}
+.a-world-snow{background-image:url(./world-snow.png);background-size:calc(288*var(--px)) calc(542*var(--px))}
+html[data-time=dusk] .home{--sky:#120d33;--ground:#27394a}
+html[data-time=night] .home{--sky:#070920;--ground:#142a3a}
+html[data-time=day] .home{--sky:#2f63c9;--ground:#3f8a50}
+html[data-time=dawn] .home{--sky:#3b4a9a;--ground:#41706a}

@@ -7,7 +7,7 @@ export const BACKUP_VERSION = 2;
 /** The app's own local storage keys: name, avatar, openings progress, preferences. */
 export const isAppKey = (key: string) => /^(rang|tabiya)-/.test(key);
 /** Preferences of the device rather than the player. */
-export const DEVICE_KEYS = ["tabiya-theme", "rang-sound", "rang-sound-mig", "rang-volume", "rang-music", "rang-music-volume", "rang-haptics"];
+export const DEVICE_KEYS = ["tabiya-theme", "rang-sound", "rang-sound-mig", "rang-volume", "rang-music", "rang-music-volume", "rang-haptics", "rang-font"];
 
 export const BACKUP_TABLES = [
   "kv",

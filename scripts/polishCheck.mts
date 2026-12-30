@@ -3,7 +3,7 @@
  * Run: npx tsx scripts/polishCheck.mts
  */
 import { SFX_NOTES, isSoundOn, getVolume, type Sfx } from "../src/lib/sound.ts";
-import { HAPTIC_PATTERNS, isHapticsOn, hapticsSupported, type HapticEvent } from "../src/lib/haptics.ts";
+import { HAPTIC_PATTERNS, isHapticsOn, hapticsSupported } from "../src/lib/haptics.ts";
 
 let pass = 0;
 let fail = 0;
@@ -16,21 +16,23 @@ function ok(name: string, cond: boolean) {
 }
 
 // ---- Sound ----
-const sfx: Sfx[] = ["tap", "correct", "wrong", "chest", "win", "lose"];
-ok("SFX_NOTES has all six effects", sfx.every((s) => Array.isArray(SFX_NOTES[s]) && SFX_NOTES[s].length > 0));
+const sfx: Sfx[] = ["tap", "move", "capture", "check", "mate", "crown", "correct", "wrong", "coin", "chest", "streak", "level", "win", "lose", "draw"];
+ok("SFX_NOTES has all fifteen moments", Object.keys(SFX_NOTES).sort().join() === [...sfx].sort().join() && sfx.every((s) => Array.isArray(SFX_NOTES[s]) && SFX_NOTES[s].length > 0));
 ok(
   "every SFX note has a positive freq + dur and an oscillator type",
   sfx.every((s) => SFX_NOTES[s].every((n) => n.freq > 0 && n.dur > 0 && typeof n.type === "string")),
 );
+const moments: Sfx[] = ["capture", "check", "mate", "level", "streak"];
+const own = (table: Record<Sfx, unknown>) => new Set(moments.map((m) => JSON.stringify(table[m]))).size === moments.length;
+ok("capture, check, checkmate, level-up and streak each sound and feel different", own(SFX_NOTES) && own(HAPTIC_PATTERNS));
 ok("sound is ON by default (no localStorage)", isSoundOn() === true);
 ok("default volume is audible (0.4, not 0)", getVolume() === 0.4);
 
 // ---- Haptics ----
-const hev: HapticEvent[] = ["tap", "correct", "wrong", "chest", "match"];
-ok("HAPTIC_PATTERNS has all five events", hev.every((e) => HAPTIC_PATTERNS[e] !== undefined));
+ok("every moment has a vibration of its own kind", sfx.every((e) => HAPTIC_PATTERNS[e] !== undefined));
 ok(
   "haptic patterns are a number or an array of numbers",
-  hev.every((e) => {
+  sfx.every((e) => {
     const p = HAPTIC_PATTERNS[e];
     return typeof p === "number" || (Array.isArray(p) && p.every((n) => typeof n === "number"));
   }),

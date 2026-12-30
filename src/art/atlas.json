@@ -66,6 +66,21 @@
   "key",
   "capsule"
  ],
+ "marks": [
+  "from",
+  "to",
+  "selected",
+  "target",
+  "capture",
+  "check",
+  "hint",
+  "ring",
+  "show"
+ ],
+ "badges": [
+  "good",
+  "bad"
+ ],
  "glyphs": {
   "back": "M6 1h2v1h-2zM5 2h2v1h-2zM4 3h2v1h-2zM3 4h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM3 7h2v1h-2zM4 8h2v1h-2zM5 9h2v1h-2zM6 10h2v1h-2z",
   "next": "M4 1h2v1h-2zM5 2h2v1h-2zM6 3h2v1h-2zM7 4h2v1h-2zM8 5h2v1h-2zM8 6h2v1h-2zM7 7h2v1h-2zM6 8h2v1h-2zM5 9h2v1h-2zM4 10h2v1h-2z",
@@ -101,7 +116,171 @@
   "calendar": "M2 0h2v1h-2zM8 0h2v1h-2zM1 1h10v1h-10zM1 2h10v1h-10zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM3 4h2v1h-2zM6 4h2v1h-2zM10 4h1v1h-1zM1 5h1v1h-1zM3 5h2v1h-2zM6 5h2v1h-2zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM3 7h2v1h-2zM6 7h2v1h-2zM10 7h1v1h-1zM1 8h1v1h-1zM3 8h2v1h-2zM6 8h2v1h-2zM10 8h1v1h-1zM1 9h10v1h-10z",
   "down": "M1 4h2v1h-2zM9 4h2v1h-2zM1 5h3v1h-3zM8 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z",
   "world": "M3 0h6v1h-6zM2 1h1v1h-1zM4 1h2v1h-2zM7 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM4 2h2v1h-2zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h12v1h-12zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM0 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM8 9h1v1h-1zM3 10h6v1h-6z",
-  "bulb": "M3 0h6v1h-6zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM4 4h4v1h-4zM9 4h2v1h-2zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM3 6h1v1h-1zM5 6h2v1h-2zM8 6h1v1h-1zM3 7h6v1h-6zM3 9h6v1h-6zM4 10h4v1h-4z"
+  "bulb": "M3 0h6v1h-6zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM4 4h4v1h-4zM9 4h2v1h-2zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM3 6h1v1h-1zM5 6h2v1h-2zM8 6h1v1h-1zM3 7h6v1h-6zM3 9h6v1h-6zM4 10h4v1h-4z",
+  "pawn": "M5 1h2v1h-2zM4 2h4v1h-4zM4 3h4v1h-4zM5 4h2v1h-2zM4 5h4v1h-4zM5 6h2v1h-2zM4 7h4v1h-4zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "knight": "M5 1h2v1h-2zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM1 5h3v1h-3zM6 5h4v1h-4zM1 6h2v1h-2zM5 6h5v1h-5zM4 7h5v1h-5zM3 8h5v1h-5zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "bishop": "M5 0h2v1h-2zM4 1h4v1h-4zM3 2h3v1h-3zM7 2h2v1h-2zM3 3h2v1h-2zM6 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM5 6h2v1h-2zM4 7h4v1h-4zM5 8h2v1h-2zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "rook": "M2 1h2v1h-2zM5 1h2v1h-2zM8 1h2v1h-2zM2 2h2v1h-2zM5 2h2v1h-2zM8 2h2v1h-2zM2 3h8v1h-8zM3 4h6v1h-6zM3 5h6v1h-6zM3 6h6v1h-6zM3 7h6v1h-6zM3 8h6v1h-6zM2 9h8v1h-8zM2 10h8v1h-8z",
+  "queen": "M1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM4 3h4v1h-4zM9 3h2v1h-2zM1 4h10v1h-10zM2 5h8v1h-8zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "king": "M5 0h2v1h-2zM3 1h6v1h-6zM5 2h2v1h-2zM2 3h2v1h-2zM5 3h2v1h-2zM8 3h2v1h-2zM1 4h10v1h-10zM1 5h10v1h-10zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8z"
+ },
+ "sets": {
+  "classic": {
+   "w": [
+    "#fff7de",
+    "#dfb98f",
+    "#ffd25a"
+   ],
+   "b": [
+    "#868bc4",
+    "#3d3568",
+    "#aec5e6"
+   ]
+  },
+  "frost": {
+   "w": [
+    "#ffffff",
+    "#cfdaf0",
+    "#7fbdf8"
+   ],
+   "b": [
+    "#6f9ad8",
+    "#24407a",
+    "#8cf0ee"
+   ]
+  },
+  "grove": {
+   "w": [
+    "#f6ffe8",
+    "#c0e6bb",
+    "#ffd25a"
+   ],
+   "b": [
+    "#6bb07a",
+    "#1a5a48",
+    "#ffd25a"
+   ]
+  },
+  "ember": {
+   "w": [
+    "#fff0da",
+    "#f2bd94",
+    "#ff9279"
+   ],
+   "b": [
+    "#b07a68",
+    "#4e303a",
+    "#fff0a8"
+   ]
+  },
+  "royal": {
+   "w": [
+    "#fff0a8",
+    "#eaa234",
+    "#eaf2fc"
+   ],
+   "b": [
+    "#b080e0",
+    "#552884",
+    "#ffd25a"
+   ]
+  },
+  "candy": {
+   "w": [
+    "#fff2f2",
+    "#f8bccb",
+    "#c4b2fa"
+   ],
+   "b": [
+    "#d888bc",
+    "#702a68",
+    "#ffdde2"
+   ]
+  },
+  "crystal": {
+   "w": [
+    "#f4fcff",
+    "#cbe6ff",
+    "#8cf0ee"
+   ],
+   "b": [
+    "#68a0d0",
+    "#1e3a70",
+    "#ff86cc"
+   ]
+  }
+ },
+ "boards": {
+  "classic": [
+   [
+    "#cdd4f0",
+    "#0a0720"
+   ],
+   [
+    "#7681c0",
+    "#0a0720"
+   ]
+  ],
+  "grass": [
+   [
+    "#dbe8bd",
+    "#0a0720"
+   ],
+   [
+    "#64a274",
+    "#0a0720"
+   ]
+  ],
+  "snow": [
+   [
+    "#eaf1fb",
+    "#0a0720"
+   ],
+   [
+    "#8babd4",
+    "#0a0720"
+   ]
+  ],
+  "gold": [
+   [
+    "#f2d59a",
+    "#0a0720"
+   ],
+   [
+    "#b87a3e",
+    "#0a0720"
+   ]
+  ],
+  "diamond": [
+   [
+    "#d8f3f8",
+    "#0a0720"
+   ],
+   [
+    "#66adc8",
+    "#0a0720"
+   ]
+  ],
+  "lava": [
+   [
+    "#f0b796",
+    "#0a0720"
+   ],
+   [
+    "#aa5b66",
+    "#ffffff"
+   ]
+  ],
+  "void": [
+   [
+    "#beb2ea",
+    "#0a0720"
+   ],
+   [
+    "#7867b8",
+    "#ffffff"
+   ]
+  ]
  },
  "home": {
   "size": [
@@ -125,7 +304,25 @@
   "lamp": [
    252,
    264
-  ]
+  ],
+  "edges": {
+   "dusk": [
+    "#120d33",
+    "#27394a"
+   ],
+   "night": [
+    "#070920",
+    "#142a3a"
+   ],
+   "day": [
+    "#2f63c9",
+    "#3f8a50"
+   ],
+   "dawn": [
+    "#3b4a9a",
+    "#41706a"
+   ]
+  }
  },
  "worlds": {
   "meadow": {
@@ -284,5 +481,6 @@
     ]
    ]
   }
- }
+ },
+ "stage": 494
 }

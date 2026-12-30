@@ -12,3 +12,9 @@ export async function loadPuzzleAttempts(): Promise<PuzzleAttemptRow[]> {
     return [];
   }
 }
+
+/** How many puzzles were tried, and how many of them came out right at the first try. */
+export async function loadFirstTries(): Promise<{ tried: number; right: number }> {
+  const first = new Map((await loadPuzzleAttempts()).map((a) => [a.puzzleId, a.correct])); // newest first, so the oldest stays
+  return { tried: first.size, right: [...first.values()].filter(Boolean).length };
+}

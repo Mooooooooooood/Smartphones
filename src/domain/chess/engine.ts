@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
-import type { Color, PieceSymbol, Square } from "chess.js";
-import type { BoardCell, GameSnapshot, GameStatus, MoveRecord } from "./types";
+import type { PieceSymbol, Square } from "chess.js";
+import type { GameSnapshot, GameStatus, MoveRecord } from "./types";
 
 /**
  * All chess rules live here, isolated from React. chess.js v1 throws on an
@@ -17,10 +17,6 @@ export function createGame(pgn?: string): Chess {
     }
   }
   return game;
-}
-
-export function legalTargets(game: Chess, square: Square): Square[] {
-  return game.moves({ square, verbose: true }).map((m) => m.to);
 }
 
 export function tryMove(
@@ -77,19 +73,4 @@ export function snapshot(game: Chess): GameSnapshot {
     capturedByBlack,
     isGameOver: game.isGameOver(),
   };
-}
-
-export function boardMatrix(game: Chess): (BoardCell | null)[][] {
-  return game
-    .board()
-    .map((row) => row.map((c) => (c ? { type: c.type, color: c.color } : null)));
-}
-
-export function findKing(game: Chess, color: Color): Square | null {
-  for (const row of game.board()) {
-    for (const cell of row) {
-      if (cell && cell.type === "k" && cell.color === color) return cell.square;
-    }
-  }
-  return null;
 }

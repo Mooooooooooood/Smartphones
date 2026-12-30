@@ -1,37 +1,13 @@
 "use client";
 
-import { playSfx, prime } from "@/lib/sound";
+import { playSfx, prime, SFX_NOTES, type Sfx } from "@/lib/sound";
 import { vibrate } from "@/lib/haptics";
 
-/**
- * One call per game moment — routes to sound + haptics, each gated by its own
- * setting. Call these from event handlers / reward effects so feedback stays
- * consistent across the app.
- */
-export const fx = {
-  tap() {
-    prime();
-    playSfx("tap");
-    vibrate("tap");
-  },
-  correct() {
-    playSfx("correct");
-    vibrate("correct");
-  },
-  wrong() {
-    playSfx("wrong");
-    vibrate("wrong");
-  },
-  chest() {
-    playSfx("chest");
-    vibrate("chest");
-  },
-  win() {
-    playSfx("win");
-    vibrate("match");
-  },
-  lose() {
-    playSfx("lose");
-    vibrate("match");
-  },
-};
+/** One call per game moment: `fx.capture()` is its sound and its vibration, each with its own switch in Settings. */
+export const fx = Object.fromEntries(
+  (Object.keys(SFX_NOTES) as Sfx[]).map((name) => [name, () => {
+    if (name === "tap") prime();
+    playSfx(name);
+    vibrate(name);
+  }]),
+) as Record<Sfx, () => void>;

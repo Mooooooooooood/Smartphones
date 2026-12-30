@@ -1,5 +1,5 @@
 import type { PuzzleTheme } from "@/content/puzzles/beginner";
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 import type { LessonStep } from "@/domain/academy/lessonSteps";
 
 export interface Quiz {
@@ -367,7 +367,7 @@ export const TIER0_LESSONS: Lesson[] = [
         fen: "r3k2r/pppq1ppp/2nb1n2/3pp3/3PP3/2NB1N2/PPPQ1PPP/R3K2R w KQkq - 0 1",
         prompt: "f1 and g1 are clear, and nothing has moved yet.",
         highlights: ["e1", "g1", "h1"],
-        caption: "King e1 → g1, rook h1 → f1, all in one move.",
+        caption: "The king goes from e1 to g1, the rook from h1 to f1, all in one move.",
         guide: "rook",
       },
       {

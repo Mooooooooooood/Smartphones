@@ -15,10 +15,10 @@ const robe = (R, y1, r1) => ({ material: 0, shape: lathe([[R - 2.6, 6], [R - 4.6
 const scarf = (y, r, t = 1.9) => ({ material: 2, shape: (x, yy, z) => Math.hypot(Math.hypot(x, z) - r, (yy - y) * 0.85) - t });
 const hands = (y, x = 13.4, z = 4.5, r = 2.7) => ({ material: 0, shape: both(sphere(x, y, z, r)) });
 const spikes = (n, r, y, h, w, m, half = false) => Array.from({ length: n }, (_, i) => { const a = half ? Math.PI * (i / (n - 1)) : (i / n) * 2 * Math.PI + Math.PI / 2; const x = Math.cos(a) * r, z = Math.sin(a) * r; return { material: m, shape: stick([x * 0.94, y, z * 0.94], [x * 1.04, y + h, z * 1.04], w, w * 0.45) }; });
-const at = (parts, a, px, py) => parts.map((p) => ({ ...p, shape: turn(p.shape, a, px, py) }));
+export const at = (parts, a, px, py) => parts.map((p) => ({ ...p, shape: turn(p.shape, a, px, py) }));
 
 const cape = (R) => ({ material: 2, shape: cut(lathe([[R + 2.4, 1.6], [R - 0.4, 10], [6.8, 18.4]], 0.7), box(0, 10, 15.4, 40, 30, 14, 0.1)) });
-const crown = (y, r, n, h) => [{ material: 1, shape: cut(lathe([[r - 1.6, y], [r, y + 4.4]], 0.5), lathe([[r - 2.8, y + 1.4], [r - 1.2, y + 8]], 0.1)) }, ...spikes(n, r, y + 4, h, 1.8, 1), ...Array.from({ length: 5 }, (_, i) => { const a = Math.PI * (i / 4); return { material: 4, shape: sphere(Math.cos(a) * r * 1.05, y + 4 + h, Math.sin(a) * r * 1.05, 1.5) }; })];
+export const crown = (y, r, n, h) => [{ material: 1, shape: cut(lathe([[r - 1.6, y], [r, y + 4.4]], 0.5), lathe([[r - 2.8, y + 1.4], [r - 1.2, y + 8]], 0.1)) }, ...spikes(n, r, y + 4, h, 1.8, 1), ...Array.from({ length: 5 }, (_, i) => { const a = Math.PI * (i / 4); return { material: 4, shape: sphere(Math.cos(a) * r * 1.05, y + 4 + h, Math.sin(a) * r * 1.05, 1.5) }; })];
 
 const CAST = {
   pip: { parts: [...base(12.4), robe(12.4, 16, 5.6), scarf(18.2, 6.2, 2.1),
@@ -80,7 +80,7 @@ const CAST = {
 };
 
 /** The player's own figure in the six forms it can take. Body in the player's colour, cape in a second one. */
-const HERO = {
+export const HERO = {
   p: [...base(12.4), robe(12.4, 16, 5.6), cape(12.4), scarf(18.2, 6.2, 2.1), { material: 0, shape: sphere(0, 29.2, 0, 11.4) }, hands(13.4)],
   n: [...CAST.gallop.parts.filter((p) => p.material !== 2), cape(13), scarf(12.6, 9.4, 2.2)],
   b: [...base(12.6), robe(12.6, 16, 5.8), cape(12.6), scarf(17.8, 6.4, 1.9), { material: 0, shape: cut(blend(2, sphere(0, 28, 0, 10.8), lathe([[10.8, 29], [9.8, 34], [6.6, 40.6], [2.8, 45]], 0.6)), turn(box(6.2, 40.4, 6, 1.1, 6.2, 12, 0.1), 0.5, 6.2, 40.4)) }, { material: 1, shape: sphere(0, 47.4, 0, 2.4) }, hands(13.6)],
@@ -239,7 +239,7 @@ const HORSE = {
 Object.assign(LOOK, { p: { dy: 25, dx: 16 }, b: { dy: 27, dx: 16 }, r: { dy: 27, dx: 16 }, q: { dy: 26, dx: 16, lash: true }, k: { dy: 26, dx: 16 } });
 
 /** Draws the face of `k` for a mood onto a dressed figure; `body` is the ramp its skin is painted with. */
-function face(out, k, mood, body) {
+export function face(out, k, mood, body) {
   const L = LOOK[k] && { ...LOOK[k], ...(body === "coal" && k.length === 1 ? { glow: ["#1c92ae", "#8cf0ee"], lash: false } : {}) }, ink = "#1a1030", put = (x, y, c) => { if (out[y]?.[x]) out[y][x] = c; };
   const cheek = k === "pip" ? "#8f8fe8" : ["ivory", "sand"].includes(body) ? "#ff9f8f" : mix(RAMPS[body][3], "#ff8fa0", 0.55);
   if (!L) {

@@ -17,6 +17,7 @@ import { OPPONENTS } from "@/content/opponents";
 import { searchBestMove } from "@/domain/chess/search";
 import { launch, returningPlayer, seed, serveOut } from "./browser.mts";
 import { SAMPLE_GAME } from "./sampleGame.mts";
+import { startMatch } from "./uiStates.mts";
 
 const LIMIT = { blockMs: 200, replyMs: 3000, reviewMs: 30_000 }; // the rubric's numbers
 const MOVES = Number(process.argv[process.argv.indexOf("--moves") + 1]) || 8;
@@ -84,9 +85,7 @@ try {
   const strongest = [...OPPONENTS].sort((a, b) => b.rating - a.rating)[0];
   release();
   await page.goto(`${url}/play/`);
-  await page.getByText(strongest.name).last().click();
-  await page.getByRole("button", { name: /START MATCH/ }).click();
-  await page.locator('[data-square="e2"]').first().waitFor();
+  await startMatch(page, strongest.name);
   // Taps by position, like a finger: Playwright's click() also runs scripts in the page, and those would be timed too.
   const a1 = (await page.locator('[data-square="a1"]').first().boundingBox())!;
   const tap = (square: string) => page.touchscreen.tap(a1.x + a1.width * (square.charCodeAt(0) - 96.5), a1.y - a1.height * (Number(square[1]) - 1.5));

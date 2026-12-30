@@ -2,11 +2,10 @@
 
 import { useEffect } from "react";
 import { primeOnFirstGesture } from "@/lib/sound";
-import { applyBoardSkin, getBoardSkinId } from "@/lib/boardSkin";
 import { isNative } from "@/lib/native";
 import { useProfileStore } from "@/state/profileStore";
 
-/** What every screen needs at start-up: stored progress, sound, board skin, and the offline service worker. */
+/** What every screen needs at start-up: stored progress, sound, and the offline service worker. */
 export default function PwaRegister() {
   useEffect(() => {
     // Again whenever the player comes back to this tab, because another one may have earned something.
@@ -14,7 +13,6 @@ export default function PwaRegister() {
     readProgress();
     document.addEventListener("visibilitychange", readProgress);
     primeOnFirstGesture();
-    applyBoardSkin(getBoardSkinId());
     if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out
     // The native app brings its files along, and the development server's change by the minute.
     if (isNative() || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

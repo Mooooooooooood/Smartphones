@@ -9,7 +9,7 @@ import { Chess } from "chess.js";
 import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
 import { OPPONENTS } from "../src/content/opponents.ts";
 import { resolveSide } from "../src/domain/chess/side.ts";
-import { buildReplay, coachComment, matchStats, moveKind } from "../src/domain/chess/replay.ts";
+import { buildReplay, describe, moveInWords } from "../src/domain/chess/replay.ts";
 
 let pass = 0;
 let fail = 0;
@@ -139,23 +139,19 @@ ok("resolveSide random → black (rng>=0.5)", resolveSide("random", () => 0.8) =
   const fromPgn = buildReplay({ pgn: g.pgn() });
   ok("replay from PGN works", fromPgn !== null && fromPgn.length === sans.length + 1);
 
-  // Coach comment for a capture/check exists and is non-empty (no engine claims).
-  const checkmate = buildReplay({ sans: ["f3", "e5", "g4", "Qh4#"] });
-  ok("mate frame gets a finishing comment", Boolean(checkmate && coachComment(checkmate[checkmate.length - 1]).text.length > 0));
-
-  // Move-kind tags are honest descriptions of what happened (no engine verdicts).
-  ok("mate move is tagged 'mate'", Boolean(checkmate && moveKind(checkmate[checkmate.length - 1]) === "mate"));
-  const tactical = buildReplay({ sans: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6", "dxc6", "O-O"] });
-  ok("a capture is tagged 'capture'", Boolean(tactical && moveKind(tactical[7]) === "capture")); // Bxc6
-  ok("castling is tagged 'castle'", Boolean(tactical && moveKind(tactical[9]) === "castle")); // O-O
-  ok("an early developing move is tagged 'develop'", Boolean(tactical && moveKind(tactical[3]) === "develop")); // Nf3
-
-  // matchStats tallies only the player's own moves, never an "accuracy" score.
-  const stats = matchStats(tactical!, "w");
-  ok("matchStats counts the player's moves", stats.moves === 5); // e4, Nf3, Bb5, Bxc6, O-O
-  ok("matchStats counts the player's captures", stats.captures === 1); // Bxc6
-  ok("matchStats detects castling", stats.castled === true);
-  ok("matchStats ignores the opponent's moves", matchStats(tactical!, "b").captures === 1); // dxc6
+  // Each move in one sentence, told from the player's side.
+  const told = (sans: string[], player: "w" | "b") => buildReplay({ sans })!.slice(1).map((f) => describe(f, f.color === player, "Pip"));
+  const tactical = ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6", "dxc6", "O-O"];
+  ok("a quiet move", told(tactical, "w")[2] === "Your knight goes to f3.");
+  ok("my capture", told(tactical, "w")[6] === "Your bishop takes a knight on c6.");
+  ok("the rival's capture", told(tactical, "w")[7] === "Pip's pawn takes your bishop on c6.");
+  ok("castling, mine and the rival's", told(tactical, "w")[8] === "You castle." && told(tactical, "b")[8] === "Pip castles.");
+  ok("checkmate", told(["f3", "e5", "g4", "Qh4#"], "w")[3] === "Pip's queen goes to h4. Checkmate.");
+  ok("check", told(["e4", "d5", "Bb5+"], "w")[2] === "Your bishop goes to b5. Check.");
+  ok("a new queen", told(["a4", "b5", "axb5", "a6", "bxa6", "Nc6", "a7", "Rb8", "axb8=Q"], "w")[8] === "Your pawn takes a rook on b8 and becomes a queen.");
+  ok("a move that could have been played, in words", [["e2e4", "pawn to e4"], ["g1f3", "knight to f3"]].every(([uci, words]) => moveInWords(new Chess().fen(), uci) === words));
+  ok("a capture that could have been played", moveInWords("4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", "e4d5") === "pawn takes d5");
+  ok("castling and promotion that could have been played", moveInWords("4k3/P7/8/8/8/8/8/4K2R w K - 0 1", "e1g1") === "castling" && moveInWords("4k3/P7/8/8/8/8/8/4K2R w K - 0 1", "a7a8q") === "pawn to a8, a new queen");
 }
 
 // Old/empty matches are handled safely (no crash, returns null).

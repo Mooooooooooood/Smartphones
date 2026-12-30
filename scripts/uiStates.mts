@@ -1,12 +1,15 @@
 /** The screens and key states that the UI audit opens, each with the steps that lead there. */
 import { Chess, type Square } from "chess.js";
-import type { Page } from "playwright";
-import { ALL_LESSONS, TIER0_BOSS, lessonById, lessonsForTier } from "@/content/academy";
+import type { Browser, BrowserContextOptions, Page } from "playwright";
+import { TIER0_BOSS, lessonById, lessonsForTier } from "@/content/academy";
 import { BEGINNER_PUZZLES } from "@/content/puzzles/beginner";
-import { OPENINGS } from "@/content/openings";
+import { OPENINGS, type Opening } from "@/content/openings";
+import { PIECE_NAMES } from "@/domain/chess/men";
 import { lessonSteps } from "@/domain/academy/lessonRun";
 import type { LessonStep } from "@/domain/academy/lessonSteps";
 import { dailyPuzzleId } from "@/domain/training/dailyPuzzle";
+import { returningPlayer, seed } from "./browser.mts";
+import { LOST_GAME } from "./sampleGame.mts";
 
 export interface State {
   name: string;
@@ -16,6 +19,8 @@ export interface State {
   /** Database rows and local storage to write before the screen is judged. */
   seed?: Record<string, object[]>;
   local?: Record<string, string>;
+  /** The hour of the game's world, when the state is about it; otherwise day, and night in the last view. */
+  time?: "dawn" | "dusk";
   /** Console errors that belong to this state. */
   expect?: RegExp;
   go?: (page: Page) => Promise<void>;
@@ -40,7 +45,7 @@ const PLAYER = {
   }],
   lessonProgress: done([...tier0, ...lessonsForTier(1).slice(0, 3).map((l) => l.id)]),
   bossResults: [boss],
-  matches: [match(1, "pip", "Pip the Pawn", "win"), match(2, "bramble", "Bramble the Rook", "win"), match(3, "gallop", "Gallop the Knight", "loss")],
+  matches: [match(1, "pip", "Pip the Pawn", "win"), match(2, "bramble", "Bramble the Rook", "win"), { ...match(3, "gallop", "Gallop the Knight", "loss"), moves: 24, sans: LOST_GAME.match(/[A-Za-z][\w+#=-]+/g) }],
   puzzleAttempts: BEGINNER_PUZZLES.slice(0, 12).map((p, i) => ({
     puzzleId: p.id, theme: p.theme, correct: i % 4 !== 3, attemptedMove: p.correctUci, correctMove: p.correctUci,
     ratingBefore: 700, ratingAfter: 712, xpAwarded: 10, attemptedAt: i + 1,
@@ -53,6 +58,7 @@ export const tap = (page: Page, square: string) => page.locator(`[data-square="$
 export async function play(page: Page, uci: string) {
   await tap(page, uci.slice(0, 2));
   await tap(page, uci.slice(2, 4));
+  if (uci[4]) await page.getByRole("dialog", { name: /new piece/ }).getByRole("button", { name: PIECE_NAMES[uci[4] as "q"], exact: true }).click();
 }
 /** A legal move that is not the answer. */
 export function wrongMove(fen: string, right: string): string {
@@ -60,6 +66,30 @@ export function wrongMove(fen: string, right: string): string {
   return m.from + m.to;
 }
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name }).first().click();
+
+/** From the Play tab into a match with White. */
+export async function startMatch(page: Page, name = "Pip the Pawn") {
+  await page.getByRole("radio", { name: new RegExp(`^${name}`) }).click();
+  await button(page, /^Play /);
+  await page.locator('[data-square="e2"]').waitFor();
+}
+export async function resign(page: Page) {
+  await button(page, "Resign");
+  await page.getByRole("dialog").getByRole("button", { name: "Resign" }).click();
+}
+/** The replies in the trainer come by themselves; a new opening is played along the lights first and then from memory. */
+export async function finishOpening(page: Page, opening: Opening) {
+  const line = opening.lines[0];
+  for (const end of ["That is the line", "Line complete"]) {
+    const game = new Chess();
+    for (const [i, { san }] of line.entries()) {
+      const move = game.move(san);
+      if ((move.color === "w") === (opening.side === "white")) await play(page, move.from + move.to);
+      await (i + 1 < line.length ? page.locator(`.board[aria-label*="move ${i + 1}."]`) : page.getByText(end, { exact: true })).waitFor();
+    }
+    if (end === "That is the line") await button(page, "Now from memory");
+  }
+}
 
 export async function solveStep(page: Page, step: LessonStep) {
   if (step.type === "tap-square" || step.type === "tap-piece") await tap(page, step.targets[0]);
@@ -84,61 +114,95 @@ const lessonAt = (id: string, step: number, then?: (page: Page) => Promise<void>
 const upTo = (id: string) => ({ lessonProgress: done(tier0.slice(0, tier0.indexOf(id))) });
 
 const daily = BEGINNER_PUZZLES.find((p) => p.id === dailyPuzzleId(DAY))!;
-const startMatch = async (page: Page) => {
-  await page.getByText("Pip the Pawn").first().click();
-  await button(page, /START MATCH/);
-  await page.locator('[data-square="e2"]').first().waitFor();
+const oneLine = OPENINGS.find((o) => o.lines.length === 1)!; // no branches, so every move is known in advance
+const trial = `/academy/boss/${TIER0_BOSS.id}/`;
+const answer = (page: Page, q: (typeof TIER0_BOSS.questions)[number], right: boolean) => page.getByText(q.choices[right ? q.correctIndex : (q.correctIndex + 1) % q.choices.length], { exact: true }).click();
+const wholeTrial = (right: boolean) => async (page: Page) => {
+  await button(page, "Begin the trial");
+  for (const q of TIER0_BOSS.questions) {
+    await answer(page, q, right);
+    await button(page, /Next question|Finish trial/);
+  }
+};
+const reviewed = (page: Page) => page.getByRole("button", { name: /First moment|Done/ }).waitFor({ timeout: 40_000 });
+const promote = async (page: Page) => {
+  await button(page, /^Practice board/);
+  for (const uci of ["a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "h7h6", "a6a7", "h6h5", "a7b8"]) await play(page, uci);
 };
 
 /** A player with some history, whose name is as long as the app allows. */
-const player = { seed: PLAYER, local: { "rang-player-name": "Maximilian Fox" } };
+const LOCAL = { "rang-player-name": "Maximilian Fox", "rang-celeb-seeded": "1", "rang-seen-level": "99", "rang-seen-streak": DAY, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true, queen: true, king: true }) };
+const player = { seed: PLAYER, local: LOCAL };
 
 export const STATES: State[] = [
   { name: "welcome", path: "/", firstLaunch: true },
-  { name: "welcome-hero", path: "/", firstLaunch: true, go: (p) => button(p, /NEXT/) },
   { name: "home-new", path: "/" },
   { name: "home", path: "/", ...player },
-  { name: "settings", path: "/", go: (p) => button(p, "Settings") },
-  { name: "shop", path: "/", ...player, go: (p) => button(p, "Open shop") },
+  { name: "home-dawn", path: "/", ...player, time: "dawn" },
+  { name: "home-dusk", path: "/", ...player, time: "dusk" },
+  { name: "new-hero", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-pieces": JSON.stringify({ pawn: true, knight: true, bishop: true, rook: true }) }, go: (p) => p.getByRole("dialog", { name: "A new hero" }).waitFor() },
+  { name: "level-up", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-level": "1" }, go: (p) => p.getByRole("dialog", { name: /^Level/ }).waitFor() },
+  { name: "streak", path: "/", seed: PLAYER, local: { ...LOCAL, "rang-seen-streak": "" }, go: (p) => p.getByRole("dialog", { name: /in a row/ }).waitFor() },
+  { name: "settings", path: "/", ...player, go: (p) => button(p, "Settings") },
+  { name: "settings-erase", path: "/", ...player, go: async (p) => { await button(p, "Settings"); await button(p, /^Reset/); } },
+  ...(["Boards", "Pieces", "Heroes", "Titles", "Items"]).map((part): State => ({ name: `shop-${part.toLowerCase()}`, path: "/", ...player, go: async (p) => { await button(p, "Open shop"); await p.getByRole("radio", { name: part }).click(); await p.getByRole("dialog").getByRole("listitem").nth(1).getByRole("button").click(); } })),
   { name: "academy-new", path: "/academy/" },
-  { name: "academy", path: "/academy/", ...player },
+  // Opens with the next lesson in view, above the tab bar.
+  { name: "academy", path: "/academy/", ...player, go: async (p) => { await p.waitForFunction(() => document.querySelector(".stop .btn-gold")!.getBoundingClientRect().bottom < document.querySelector(".tabbar")!.getBoundingClientRect().top); } },
+  { name: "academy-locked", path: "/academy/", ...player, go: async (p) => { if (await p.getByRole("button", { name: "World after this one" }).isVisible()) await button(p, "World after this one"); await p.locator("button.stop").first().click(); } },
+  { name: "academy-chest", path: "/academy/", seed: { lessonProgress: done(tier0.slice(0, 4)) }, go: (p) => button(p, /^Chest/) },
+  { name: "academy-trial", path: "/academy/", seed: { lessonProgress: done(tier0) } },
   { ...lessonAt("coordinates", 0) },
   { ...lessonAt("coordinates", 1) },
   { ...lessonAt("coordinates", 2) },
+  { ...lessonAt("coordinates", 2, (p) => solveStep(p, lessonSteps(lessonById("coordinates")!)[2])), name: "lesson-right" },
   { ...lessonAt("captures", 2, async (p) => {
     const step = lessonSteps(lessonById("captures")!)[2];
     if (step.type === "make-move") await play(p, wrongMove(step.fen, [step.correctUci].flat()[0]));
   }, upTo("captures")), name: "lesson-wrong-move" },
+  { ...lessonAt("captures", 2, (p) => button(p, "Hint"), upTo("captures")), name: "lesson-hint" },
   { ...lessonAt("coordinates", 4, (p) => button(p, /a1, a dark/)), name: "lesson-wrong-choice" },
   { ...lessonAt("stalemate", 3, undefined, upTo("stalemate")) },
   { name: "lesson-done", path: "/academy/coordinates/", go: (p) => playLesson(p, "coordinates") },
   { name: "lesson-locked", path: "/academy/checkmate/" },
-  { name: "trial-locked", path: `/academy/boss/${TIER0_BOSS.id}/` },
-  { name: "trial", path: `/academy/boss/${TIER0_BOSS.id}/`, seed: { lessonProgress: done(tier0) }, go: (p) => p.getByText(TIER0_BOSS.questions[0].choices[TIER0_BOSS.questions[0].correctIndex], { exact: true }).click() },
-  { name: "trial-passed", path: `/academy/boss/${TIER0_BOSS.id}/`, seed: { lessonProgress: done(tier0) }, go: async (p) => {
-    for (const q of TIER0_BOSS.questions) {
-      await p.getByText(q.choices[q.correctIndex], { exact: true }).click();
-      await button(p, /Next question|Finish trial/);
-    }
-  } },
+  { name: "lesson-nowhere", path: "/academy/", go: async (p) => { await p.goto(p.url() + "no-such-lesson/"); }, expect: /404/ },
+  { name: "trial-locked", path: trial },
+  { name: "trial-start", path: trial, seed: { lessonProgress: done(tier0) } },
+  { name: "trial", path: trial, seed: { lessonProgress: done(tier0) }, go: async (p) => { await button(p, "Begin the trial"); await answer(p, TIER0_BOSS.questions[0], true); } },
+  { name: "trial-wrong", path: trial, seed: { lessonProgress: done(tier0) }, go: async (p) => { await button(p, "Begin the trial"); await answer(p, TIER0_BOSS.questions[0], false); } },
+  { name: "trial-passed", path: trial, seed: { lessonProgress: done(tier0) }, go: wholeTrial(true) },
+  { name: "trial-failed", path: trial, seed: { lessonProgress: done(tier0) }, go: wholeTrial(false) },
+  { name: "puzzles-new", path: "/puzzles/" },
+  { name: "puzzles", path: "/puzzles/", ...player },
   { name: "puzzle", path: "/puzzles/?daily=1", ...player },
   { name: "puzzle-wrong", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, wrongMove(daily.fen, daily.correctUci)) },
+  { name: "puzzle-hint", path: "/puzzles/?daily=1", ...player, go: (p) => button(p, /^Hint/) },
   { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: (p) => play(p, daily.correctUci) },
   { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
+  { name: "puzzle-set", path: "/puzzles/?review=1", seed: { profile: PLAYER.profile, puzzleAttempts: [{ puzzleId: daily.id, theme: daily.theme, correct: false, attemptedMove: "a1a2", correctMove: daily.correctUci, ratingBefore: 742, ratingAfter: 742, xpAwarded: 0, attemptedAt: 1 }] }, local: LOCAL, go: async (p) => { await play(p, daily.correctUci); await button(p, "How did it go?"); } },
+  { name: "puzzles-none-due", path: "/puzzles/?review=1" },
+  { name: "play-new", path: "/play/" },
   { name: "play", path: "/play/", ...player },
-  { name: "play-setup", path: "/play/", go: async (p) => { await p.getByText("Pip the Pawn").first().click(); } },
   { name: "match", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2500); } },
-  { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, /Hint/); await p.waitForTimeout(1500); } },
-  { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await button(p, /Resign/); await p.waitForTimeout(400); } },
-  { name: "review", path: "/play/review/?id=1", ...player, go: (p) => p.getByText("All moves checked").waitFor() },
+  { name: "match-hint", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Hint"); await p.getByRole("button", { name: "Thanks" }).waitFor(); } },
+  { name: "match-resign", path: "/play/", go: async (p) => { await startMatch(p); await button(p, "Resign"); } },
+  { name: "match-over", path: "/play/", go: async (p) => { await startMatch(p); await play(p, "e2e4"); await p.waitForTimeout(2000); await resign(p); await p.waitForTimeout(400); } },
+  { name: "match-result", path: "/play/", ...player, go: async (p) => { await startMatch(p); await play(p, "e2e4"); await resign(p); await button(p, "Continue"); await p.getByRole("link", { name: "Look through the game" }).waitFor(); } },
+  { name: "practice", path: "/play/", go: async (p) => { await button(p, /^Practice board/); for (const uci of ["f2f3", "e7e5", "g2g4", "d8h4"]) await play(p, uci); } },
+  { name: "promotion", path: "/play/", go: promote },
+  { name: "review", path: "/play/review/?id=3", ...player, go: reviewed },
+  { name: "review-moment", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); } },
+  { name: "review-shown", path: "/play/review/?id=3", ...player, go: async (p) => { await reviewed(p); await button(p, "First moment"); await button(p, "Show me"); } },
   // The engine's file never arrives, so the review stays in its working state.
   { name: "review-working", path: "/play/review/?id=1", ...player, go: async (p) => { await p.route(/turbopack-worker/, () => {}); await p.reload(); await p.getByRole("progressbar").waitFor(); } },
+  { name: "review-missing", path: "/play/review/?id=77" },
   { name: "openings", path: "/openings/", ...player },
   { name: "opening", path: `/openings/${OPENINGS[0].id}/` },
   { name: "opening-wrong", path: `/openings/${OPENINGS[0].id}/`, go: (p) => play(p, "a2a3") },
+  { name: "opening-done", path: `/openings/${oneLine.id}/`, go: (p) => finishOpening(p, oneLine) },
   { name: "profile-new", path: "/profile/" },
   { name: "profile", path: "/profile/", ...player },
-  { name: "profile-badge", path: "/profile/", ...player, go: async (p) => { await p.getByText("Achievements").first().scrollIntoViewIfNeeded(); await p.locator("button:has-text('!')").first().click(); } },
+  { name: "profile-badge", path: "/profile/", ...player, go: (p) => button(p, /take 30 coins/) },
   { name: "about", path: "/about/" },
   { name: "offline", path: "/offline/" },
   { name: "unsaved", path: "/", expect: /blocked/, go: async (p) => {
@@ -146,14 +210,34 @@ export const STATES: State[] = [
     await p.reload();
     await p.getByRole("alert").filter({ hasText: /can't be read/ }).waitFor();
   } },
-  // The board's file fails to load.
-  { name: "error", path: "/play/", expect: /ERR_FAILED|chunk/i, go: async (p) => {
-    await p.route(/chunks/, (r) => r.abort());
-    await p.getByText("Practice Board").click();
+  // Settings asks the browser a question that now fails.
+  { name: "error", path: "/", expect: /broken on purpose/, go: async (p) => {
+    await p.evaluate(() => { window.matchMedia = () => { throw new Error("broken on purpose"); }; });
+    await button(p, "Settings");
     await p.getByText("This screen broke").waitFor();
   } },
   { name: "not-found", path: "/nowhere/", expect: /404/ },
 ];
 
-export { ALL_LESSONS, BEGINNER_PUZZLES, DAY, PLAYER, daily, done };
+/** An empty page in a browser of its own, at ten in the morning of the fixed day. */
+export async function newPage(browser: Browser, state: State, options: BrowserContextOptions) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light", reducedMotion: "reduce", hasTouch: true, serviceWorkers: "block", ...options });
+  await context.addInitScript("globalThis.__name = (f) => f"); // tsx wraps named functions with this helper
+  if (!state.firstLaunch) await returningPlayer(context);
+  await context.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  return page;
+}
+
+/** Gives the page the state's player and walks to the state. */
+export async function reach(page: Page, url: string, state: State) {
+  if (state.seed) { await page.goto(url); await seed(page, state.seed); }
+  if (state.local) await page.evaluate((local) => Object.assign(localStorage, local), state.local);
+  await page.goto(url + state.path, { waitUntil: "load" });
+  await page.waitForTimeout(350);
+  await state.go?.(page);
+}
+
+export { DAY, PLAYER, daily, done };
 export type { Square };

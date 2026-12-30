@@ -1,5 +1,5 @@
-import { Chess } from "chess.js";
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import { Chess, type PieceSymbol } from "chess.js";
+import { PIECE_NAMES } from "./men";
 
 /**
  * Pure match-replay reconstruction from a SAN move list (preferred) or a PGN
@@ -13,8 +13,9 @@ export interface ReplayFrame {
   color?: "w" | "b";
   from?: string;
   to?: string;
-  captured?: string;
-  promotion?: string;
+  piece?: PieceSymbol;
+  captured?: PieceSymbol;
+  promotion?: PieceSymbol;
   flags?: string;
 }
 
@@ -49,6 +50,7 @@ export function buildReplay(input: { sans?: string[]; pgn?: string }): ReplayFra
         color: mv.color,
         from: mv.from,
         to: mv.to,
+        piece: mv.piece,
         captured: mv.captured,
         promotion: mv.promotion,
         flags: mv.flags,
@@ -60,91 +62,19 @@ export function buildReplay(input: { sans?: string[]; pgn?: string }): ReplayFra
   return frames;
 }
 
-export interface Coach {
-  text: string;
-  piece: BuddyPiece;
+/** What a move did, in one sentence: "Pip's queen takes your knight on c6. Check." */
+export function describe(frame: ReplayFrame, mine: boolean, rival: string): string {
+  const [whose, theirs] = mine ? ["Your", "a"] : [`${rival}'s`, "your"];
+  const what = /[kq]/.test(frame.flags!)
+    ? mine ? "You castle" : `${rival} castles`
+    : `${whose} ${PIECE_NAMES[frame.piece!]} ${frame.captured ? `takes ${theirs} ${PIECE_NAMES[frame.captured]} on` : "goes to"} ${frame.to}`;
+  const end = frame.san!.endsWith("#") ? " Checkmate." : frame.san!.endsWith("+") ? " Check." : "";
+  return `${what}${frame.promotion ? ` and becomes a ${PIECE_NAMES[frame.promotion]}` : ""}.${end}`;
 }
 
-/**
- * Friendly, non-engine commentary for a frame. Never claims "best move",
- * "blunder", or "accuracy" — just describes what visibly happened.
- */
-export function coachComment(frame: ReplayFrame): Coach {
-  if (frame.index === 0) {
-    return { text: "The game begins — fight for the center!", piece: "pawn" };
-  }
-  const san = frame.san ?? "";
-  const flags = frame.flags ?? "";
-  const isMate = san.includes("#");
-  const isCheck = san.includes("+");
-  const isCastle = flags.includes("k") || flags.includes("q");
-  const bigCapture = frame.captured === "q" || frame.captured === "r";
-
-  if (isMate) return { text: "That was the finishing move — checkmate!", piece: "rook" };
-  if (frame.promotion) return { text: "A pawn promoted into a powerful new piece!", piece: "pawn" };
-  if (isCastle) return { text: "Castling — the king tucks away to safety.", piece: "pawn" };
-  if (bigCapture) return { text: "Big material swing — a major piece came off!", piece: "knight" };
-  if (isCheck) return { text: "Check! The king is under attack.", piece: "knight" };
-  if (frame.captured) return { text: "A capture happened here.", piece: "knight" };
-  if (frame.index <= 4) return { text: "Developing pieces and grabbing space.", piece: "pawn" };
-  return { text: "A calm, positional move.", piece: "pawn" };
-}
-
-/**
- * A short, honest tag for what visibly happened on a move — derived purely from
- * SAN + flags, never an engine verdict. Used for the move-quality chips.
- */
-export type MoveKind = "mate" | "promo" | "castle" | "capture" | "check" | "develop" | "quiet";
-
-const MOVE_KIND_LABEL: Record<MoveKind, string> = {
-  mate: "Checkmate",
-  promo: "Promotion",
-  castle: "Castle",
-  capture: "Capture",
-  check: "Check",
-  develop: "Develop",
-  quiet: "Quiet",
-};
-
-export function moveKind(frame: ReplayFrame): MoveKind {
-  const san = frame.san ?? "";
-  const flags = frame.flags ?? "";
-  if (san.includes("#")) return "mate";
-  if (frame.promotion) return "promo";
-  if (flags.includes("k") || flags.includes("q")) return "castle";
-  if (frame.captured) return "capture";
-  if (san.includes("+")) return "check";
-  if (frame.index <= 4) return "develop";
-  return "quiet";
-}
-
-export function moveKindLabel(kind: MoveKind): string {
-  return MOVE_KIND_LABEL[kind];
-}
-
-export interface MatchStats {
-  moves: number; // moves the user played
-  captures: number; // captures the user made
-  checks: number; // checks the user gave
-  castled: boolean; // did the user castle
-}
-
-/**
- * Tally simple count stats for the player's own moves (captures, checks, …).
- * Engine evaluation (accuracy, best move, blunder tags) lives in analysis.ts;
- * these are just the factual tallies shown alongside it.
- */
-export function matchStats(frames: ReplayFrame[], userColor: "w" | "b"): MatchStats {
-  let moves = 0;
-  let captures = 0;
-  let checks = 0;
-  let castled = false;
-  for (const f of frames) {
-    if (f.index === 0 || f.color !== userColor) continue;
-    moves++;
-    if (f.captured) captures++;
-    if ((f.san ?? "").includes("+") || (f.san ?? "").includes("#")) checks++;
-    if ((f.flags ?? "").includes("k") || (f.flags ?? "").includes("q")) castled = true;
-  }
-  return { moves, captures, checks, castled };
+/** A move that could have been played: "queen takes d5", "knight to f3", "castling". */
+export function moveInWords(fen: string, uci: string): string {
+  const m = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  if (/[kq]/.test(m.flags)) return "castling";
+  return `${PIECE_NAMES[m.piece]} ${m.captured ? "takes" : "to"} ${m.to}${m.promotion ? `, a new ${PIECE_NAMES[m.promotion]}` : ""}`;
 }

@@ -1,447 +1,228 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import { lessonById, tierMeta, TIER0_BOSS } from "@/content/academy";
+import { useEffect, useState } from "react";
+import type { PieceSymbol, Square } from "chess.js";
+import { ALL_LESSONS, lessonById, type Lesson } from "@/content/academy";
+import { worldOf } from "@/content/academy/worlds";
+import { CAST } from "@/content/guides";
 import { THEME_LABELS } from "@/content/puzzles/beginner";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
-import { lessonStatus, nextLessonInTier } from "@/domain/academy/progression";
+import { lessonStatus, nextRecommended } from "@/domain/academy/progression";
 import { lessonSteps } from "@/domain/academy/lessonRun";
-import { isInteractive, hasBoard, type LessonStep } from "@/domain/academy/lessonSteps";
-import GameCard from "@/components/ui/GameCard";
-import ActionButton from "@/components/ui/ActionButton";
-import PixelButton from "@/components/pixel/PixelButton";
-import RewardPanel from "@/components/ui/RewardPanel";
-import TopProgress from "@/components/ui/TopProgress";
-import Skeleton from "@/components/ui/Skeleton";
-import ChessBuddy, { BUDDIES } from "@/components/characters/ChessBuddy";
+import { hasBoard, isMoveCorrect, isTapCorrect, type LessonStep } from "@/domain/academy/lessonSteps";
+import { boardOf } from "@/domain/chess/men";
 import { fx } from "@/lib/feedback";
+import { Character, Hero, Icon, Sign } from "@/components/ui/art";
+import { StageBar, useHero } from "@/components/ui/bars";
+import Board, { type Mark } from "@/components/ui/Board";
+import { Button, LinkButton } from "@/components/ui/controls";
+import Notice, { Waiting } from "@/components/ui/Notice";
+import Stage, { Caption, Lamps, Note, readFromTop, SAYS, Speech, Talk } from "@/components/ui/Stage";
+import Moments, { Burst } from "@/features/home/Moments";
 
-const LessonInteractiveBoard = dynamic(() => import("@/components/LessonInteractiveBoard"), {
-  ssr: false,
-  loading: () => <div className="mx-auto aspect-square w-full max-w-[340px] tab-skeleton rounded-xl" />,
-});
+export default function LessonScreen({ lessonId }: { lessonId: string }) {
+  const { completed, bossCleared, hydrated } = useProfileStore();
+  const lesson = lessonById(lessonId);
+  const [at, setAt] = useState(0);
+  const [missed, setMissed] = useState(false);
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    if (at) readFromTop();
+  }, [at]);
 
-const LETTERS = ["A", "B", "C", "D", "E"];
+  if (!lesson) return <Notice title="No lesson here" action={<LinkButton tone="gold" href="/academy">To the Academy</LinkButton>}>The Academy has {ALL_LESSONS.length} lessons, but none at this address.</Notice>;
+  if (!hydrated) return <Waiting />;
+  const state = academyStateFrom(completed, bossCleared);
+  if (!finished && lessonStatus(lesson, state) === "locked") {
+    const next = nextRecommended(state);
+    return <Notice title="Not open yet" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the Academy</LinkButton></>}>“{lesson.title}” opens when you have finished what comes before it.</Notice>;
+  }
+  if (finished) return <Done lesson={lesson} stars={missed ? 2 : 3} />;
 
-function stepKind(step: LessonStep): "Story" | "Watch" | "Try" | "Checkpoint" {
-  if (step.type === "intro") return "Story";
-  if (step.type === "explain" || step.type === "board-demo") return "Watch";
-  if (step.type === "multiple-choice" || step.type === "true-false") return "Checkpoint";
-  return "Try";
+  const steps = lessonSteps(lesson);
+  const bar = (
+    <StageBar exit="/academy" exitLabel="Leave the lesson">
+      <h1>{lesson.title}</h1>
+      <Lamps label={`Step ${at + 1} of ${steps.length}`} states={steps.map((_, i) => (i < at ? "good" : i === at ? "now" : "next"))} />
+    </StageBar>
+  );
+  return (
+    <Step
+      key={at}
+      step={steps[at]}
+      lesson={lesson}
+      bar={bar}
+      onMiss={() => setMissed(true)}
+      onBack={at ? () => setAt(at - 1) : undefined}
+      onNext={() => (at + 1 < steps.length ? setAt(at + 1) : setFinished(true))}
+    />
+  );
 }
 
-function LessonLoading() {
+function Step({ step, lesson, bar, onMiss, onBack, onNext }: { step: LessonStep; lesson: Lesson; bar: React.ReactNode; onMiss: () => void; onBack?: () => void; onNext: () => void }) {
+  const [done, setDone] = useState<string | null>(null); // the right square, move or answer
+  const [misses, setMisses] = useState<string[]>([]);
+  const [asked, setAsked] = useState(false);
+  const [after, setAfter] = useState<{ fen: string; from: string; to: string } | null>(null);
+  const who = CAST[("guide" in step && step.guide) || lesson.guide || "bishop"];
+  const mood = done ? "happy" : misses.length ? "think" : "idle";
+  const wrong = misses.at(-1);
+  const art = `world-${worldOf(lesson.tier).art}`;
+
+  function answer(what: string, right: boolean, wait = 0) {
+    if (done) return;
+    if (right) {
+      setDone(what);
+      setTimeout(fx.correct, wait);
+    } else {
+      setMisses([...misses, what]);
+      onMiss();
+      fx.wrong();
+    }
+  }
+  const back = onBack ? <Button small className="min-w-24" onClick={onBack}>Back</Button> : null;
+  const on = <Button tone="gold" onClick={onNext}>Continue</Button>;
+
+  if (hasBoard(step)) {
+    // After the second miss the piece or the square lights up by itself, after the third the whole way.
+    const hint = asked || misses.length > 1;
+    const marks: Record<string, Mark> = {};
+    if (step.type === "board-demo") for (const sq of step.highlights ?? []) marks[sq] = "show";
+    else {
+      if (hint && !done) {
+        if (step.type === "make-move") {
+          const [move] = [step.correctUci].flat();
+          marks[move.slice(0, 2)] = "hint";
+          if (misses.length > 2) marks[move.slice(2, 4)] = "ring";
+        } else marks[step.targets[0]] = "ring";
+      }
+      if (wrong) marks[wrong] = "bad";
+      if (done) marks[done] = "good";
+    }
+    const text = "hint" in step ? step.hint : undefined;
+    const reason = "failureText" in step ? step.failureText : undefined;
+    return (
+      <Stage
+        bar={bar}
+        art={art}
+        who={who}
+        mood={mood}
+        line={step.prompt}
+        board={
+          <Board
+            fen={after?.fen ?? step.fen}
+            last={after}
+            flipped={step.orientation === "black"}
+            marks={marks}
+            label={step.prompt}
+            onTap={step.type === "tap-square" || step.type === "tap-piece" ? (sq) => answer(sq, isTapCorrect(step, sq)) : undefined}
+            canMove={step.type === "make-move" && !done ? "both" : null}
+            onMove={step.type === "make-move" ? (from: Square, to: Square, promotion?: PieceSymbol) => {
+              const right = isMoveCorrect(step, from + to + (promotion ?? ""));
+              if (right) {
+                const game = boardOf(step.fen);
+                game.move({ from, to, promotion });
+                setAfter({ fen: game.fen(), from, to });
+              }
+              answer(to, right, 260);
+              return right;
+            } : undefined}
+          />
+        }
+      >
+        {done ? <Note tone="good" title="Right" action={on}>{"successText" in step ? step.successText : null}</Note>
+          : asked ? <Note tone="hint" title="Hint">{text ?? "Look at the lit square."}</Note>
+          : misses.length ? <Note tone="bad" title="Not quite">{reason ?? text ?? "Look at the board once more."}</Note>
+          : <Caption>{step.type === "board-demo" ? step.caption : step.type === "make-move" ? "Tap a piece, then the square it should go to." : "Tap the board to answer."}</Caption>}
+        {done ? null : (
+          <div className="flex gap-2">
+            {back}
+            {step.type === "board-demo" ? <div className="grid flex-1">{on}</div> : <Button small className="flex-1" onClick={() => setAsked(true)}><Icon name="bulb" size={12} />Hint</Button>}
+          </div>
+        )}
+      </Stage>
+    );
+  }
+
+  const figures = <Character who={who} mood={step.type === "intro" ? "happy" : mood} />;
+  if (step.type === "intro" || step.type === "explain")
+    return (
+      <Talk bar={bar} art={art} figures={figures}>
+        <Speech who={who} title={step.title}>
+          <p>{step.text}</p>
+          {"points" in step && step.points ? <ul className="mt-2 grid gap-1">{step.points.map((p) => <li key={p} className="flex gap-2"><Sign name="check" className="mt-0.5 text-[#1f7a4d]" /><span>{p}</span></li>)}</ul> : null}
+        </Speech>
+        <div className="flex gap-2">{onBack ? <Button className="w-24" onClick={onBack}>Back</Button> : null}<div className="grid flex-1">{on}</div></div>
+      </Talk>
+    );
+
+  const choices = step.type === "true-false" ? ["True", "False"] : step.choices;
+  const correct = step.type === "true-false" ? (step.answer ? 0 : 1) : step.correctIndex;
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-3 w-full rounded-full" />
-      <Skeleton className="h-9 w-3/4" />
-      <Skeleton className="mx-auto aspect-square w-full max-w-[340px]" />
-      <Skeleton className="h-24 w-full" />
+    <Talk bar={bar} art={art} figures={figures}>
+      <Speech who={who}><p className={step.prompt.length > 90 ? "" : "text-m"}>{step.prompt}</p></Speech>
+      <Choices choices={choices} done={done} misses={misses} onPick={(i) => answer(String(i), i === correct)} />
+      {done ? <Note tone="good" title="Right" action={on}>{step.successText}</Note> : (
+        <div className="flex min-h-11 items-center gap-3">{back}<p role="status" className={misses.length ? "box caption !text-bad" : ""}>{misses.length ? "Not quite. Try another answer." : null}</p></div>
+      )}
+    </Talk>
+  );
+}
+
+/** Answers to choose from. What was wrong stays crossed out. */
+export function Choices({ choices, done, misses, onPick }: { choices: string[]; done: string | null; misses: string[]; onPick: (i: number) => void }) {
+  return (
+    <div className="grid gap-1">
+      {choices.map((c, i) => {
+        const right = done === String(i);
+        const wrong = misses.includes(String(i));
+        return (
+          <Button key={c} small className={`!justify-start !text-left ${right ? "box-good" : wrong ? "box-bad" : ""}`} disabled={Boolean(done) || wrong} onClick={() => onPick(i)}>
+            <span className="grid w-[calc(12*var(--px))] shrink-0 place-items-center text-soft">{right ? <Sign name="check" className="text-good" label="Right" /> : wrong ? <Sign name="close" className="text-bad" label="Wrong" /> : "ABCDE"[i]}</span>
+            <span className="flex-1">{c}</span>
+          </Button>
+        );
+      })}
     </div>
   );
 }
 
-export default function LessonScreen({ lessonId }: { lessonId: string }) {
-  const router = useRouter();
-  const completed = useProfileStore((s) => s.completed);
-  const bossClearedMap = useProfileStore((s) => s.bossCleared);
-  const hydrated = useProfileStore((s) => s.hydrated);
-  const completeLesson = useProfileStore((s) => s.completeLesson);
-
-  const lesson = useMemo(() => lessonById(lessonId), [lessonId]);
-  const steps = useMemo(() => (lesson ? lessonSteps(lesson) : []), [lesson]);
-
-  const [idx, setIdx] = useState(0);
-  const [solved, setSolved] = useState(false);
-  const [mcPicked, setMcPicked] = useState<number | null>(null);
-  const [tfPicked, setTfPicked] = useState<boolean | null>(null);
-  const [stepWrong, setStepWrong] = useState(false);
-  const [showHint, setShowHint] = useState(false);
-  const [boardKey, setBoardKey] = useState(0);
-  const [anyWrong, setAnyWrong] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const [justEarned, setJustEarned] = useState<number | null>(null);
-
-  if (!lesson) {
-    return (
-      <div className="py-12 text-center">
-        <h1 className="px-title text-[1rem] text-cream">Lesson not found</h1>
-        <Link href="/academy" className="mt-3 inline-block text-brass">
-          Back to Academy
-        </Link>
-      </div>
-    );
-  }
-
-  if (!hydrated) return <LessonLoading />;
-
-  const state = academyStateFrom(completed, bossClearedMap);
-  if (lessonStatus(lesson, state) === "locked") {
-    return (
-      <div className="py-12 text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-line bg-panel2 text-muted2">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="5" y="11" width="14" height="9" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg>
-        </div>
-        <h1 className="px-title text-[1rem] text-cream">Locked</h1>
-        <p className="mt-2 text-sm text-muted">Finish the earlier lessons first.</p>
-        <Link href="/academy" className="mt-3 inline-block text-brass">
-          Back to Academy
-        </Link>
-      </div>
-    );
-  }
-
-  const tierTitle = tierMeta(lesson.tier)?.title ?? "Academy";
-  const alreadyDone = Boolean(completed[lesson.id]);
-  const nextSeq = nextLessonInTier(lesson);
-  const bossNext = !nextSeq && lesson.tier === 0;
+function Done({ lesson, stars }: { lesson: Lesson; stars: number }) {
+  const { completed, bossCleared, completeLesson } = useProfileStore();
+  const [first] = useState(!completed[lesson.id]);
+  const hero = useHero();
+  useEffect(() => {
+    fx.win();
+    if (first) void completeLesson(lesson.id, lesson.xpReward, stars);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the lesson ends
+  }, []);
+  const next = nextRecommended(academyStateFrom({ ...completed, [lesson.id]: completed[lesson.id] ?? { stars } }, bossCleared));
   const theme = lesson.relatedPuzzleTheme;
-
-  const step = steps[idx];
-  const isLast = idx === steps.length - 1;
-  const interactive = isInteractive(step);
-  const canAdvance =
-    step.type === "multiple-choice"
-      ? mcPicked === step.correctIndex
-      : step.type === "true-false"
-        ? tfPicked === step.answer
-        : step.type === "tap-square" || step.type === "tap-piece" || step.type === "make-move"
-          ? solved
-          : true;
-
-  const stepGuide = "guide" in step ? step.guide : undefined;
-  const guide = stepGuide ?? lesson.guide ?? "bishop";
-
-  function resetStepState() {
-    setSolved(false);
-    setMcPicked(null);
-    setTfPicked(null);
-    setStepWrong(false);
-    setShowHint(false);
-    setBoardKey(0);
-  }
-
-  /** Reset the current board step so the player can try again from scratch. */
-  function retryBoard() {
-    setStepWrong(false);
-    setShowHint(false);
-    setBoardKey((k) => k + 1);
-  }
-  /** Re-enable all answers on a multiple-choice step. */
-  function retryChoice() {
-    setMcPicked(null);
-  }
-
-  async function finish() {
-    setFinished(true);
-    if (!lesson || alreadyDone) return;
-    const stars = anyWrong ? 2 : 3;
-    const ok = await completeLesson(lesson.id, lesson.xpReward, stars);
-    if (ok) setJustEarned(lesson.xpReward);
-  }
-
-  function goNext() {
-    if (!canAdvance) return;
-    if (isLast) {
-      void finish();
-      return;
-    }
-    setIdx((i) => i + 1);
-    resetStepState();
-  }
-
-  function goBack() {
-    if (idx === 0) return;
-    setIdx((i) => i - 1);
-    resetStepState();
-  }
-
-  function handleBoardResult(correct: boolean) {
-    if (correct) {
-      setSolved(true);
-      setStepWrong(false);
-      fx.correct();
-    } else {
-      setStepWrong(true);
-      setAnyWrong(true);
-      fx.wrong();
-    }
-  }
-
-  function pickChoice(i: number) {
-    if (step.type !== "multiple-choice" || mcPicked === step.correctIndex) return;
-    fx[i === step.correctIndex ? "correct" : "wrong"]();
-    setMcPicked(i);
-    if (i !== step.correctIndex) setAnyWrong(true);
-  }
-
-  function pickTrueFalse(v: boolean) {
-    if (step.type !== "true-false" || tfPicked === step.answer) return;
-    setTfPicked(v);
-    if (v !== step.answer) setAnyWrong(true);
-  }
-
-  /* ---------- Reward stage ---------- */
-  if (finished) {
-    const stars = completed[lesson.id]?.stars ?? (anyWrong ? 2 : 3);
-    return (
-      <div className="space-y-4 pb-4">
-        <TopProgress value={1} exitHref="/academy" trailing="Done" />
-        <RewardPanel
-          title="Lesson mastered!"
-          xp={justEarned}
-          tone="brass"
-          piece={guide}
-          subtitle={`${stars}★ earned${alreadyDone && justEarned === null ? " · already completed" : ""}`}
-        >
-          {nextSeq ? (
-            <div className="mb-3 flex items-center justify-center gap-2 text-xs text-muted2">
-              <span>Unlocks next</span>
-              <span className="rounded-full border border-line bg-ink2 px-2 py-0.5 text-cream">{nextSeq.title}</span>
-            </div>
-          ) : bossNext ? (
-            <div className="mb-3 text-center text-xs text-muted2">Tier 0 complete — the Trial awaits!</div>
-          ) : null}
-
-          {theme ? (
-            <Link
-              href={`/puzzles?theme=${theme}`}
-              className="mb-2 flex items-center gap-2.5 rounded-2xl border border-lav/40 bg-surf-lav p-3 transition-transform active:scale-[0.99]"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-lav/40 bg-panel text-xl text-lavdeep">
-                ✦
-              </span>
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-sm font-semibold text-cream">Practice {THEME_LABELS[theme]}</span>
-                <span className="block text-[11px] text-muted2">Try it in the Tactics Arena</span>
-              </span>
-              <span className="shrink-0 text-lavdeep">›</span>
-            </Link>
-          ) : null}
-
-          <div className="flex gap-2">
-            <ActionButton href="/academy" variant="secondary">
-              Path
-            </ActionButton>
-            {nextSeq ? (
-              <ActionButton onClick={() => router.push(`/academy/${nextSeq.id}`)}>Continue ›</ActionButton>
-            ) : bossNext ? (
-              <ActionButton onClick={() => router.push(`/academy/boss/${TIER0_BOSS.id}`)}>Take Trial ›</ActionButton>
-            ) : (
-              <ActionButton href="/academy">Finish ✓</ActionButton>
-            )}
-          </div>
-        </RewardPanel>
-      </div>
-    );
-  }
-
-  /* ---------- Active stage ---------- */
-  const kind = stepKind(step);
-
   return (
-    <div className="space-y-4 pb-4">
-      <TopProgress value={(idx + 1) / steps.length} exitHref="/academy" trailing={`${idx + 1}/${steps.length}`} />
-
-      {/* step rail */}
-      <div className="flex items-center gap-1.5">
-        {steps.map((s, i) => (
-          <span
-            key={i}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${
-              i < idx ? "bg-good" : i === idx ? "bg-brass" : "bg-line"
-            }`}
-          />
-        ))}
-      </div>
-
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="px-label text-[0.5rem] text-brass">{tierTitle} · Stage {lesson.order}</p>
-          <h1 className="truncate px-title text-[0.92rem] leading-tight text-cream">{lesson.title}</h1>
-        </div>
-        <span className="px-inset shrink-0 px-2 py-1 text-[0.52rem] font-bold text-brass">+{lesson.xpReward} XP</span>
-      </header>
-
-      {/* stage card */}
-      <GameCard variant={interactive ? "accent" : "default"} glow={interactive} className="p-4">
-        <div className="mb-3 flex items-center gap-2.5">
-          <div className="tab-bob flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line bg-surf-blue">
-            <ChessBuddy piece={guide} size={38} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brass">
-              {kind} · {BUDDIES[guide].name}
-            </p>
-            <p className="text-sm font-semibold leading-snug text-cream">
-              {step.type === "intro"
-                ? step.title
-                : step.type === "explain"
-                  ? step.title ?? "Let's learn"
-                  : "prompt" in step
-                    ? step.prompt
-                    : ""}
-            </p>
-          </div>
-        </div>
-
-        {step.type === "intro" ? <p className="text-sm leading-relaxed text-muted">{step.text}</p> : null}
-
-        {step.type === "explain" ? (
-          <div className="space-y-2.5">
-            <p className="text-sm leading-relaxed text-muted">{step.text}</p>
-            {step.points ? (
-              <ul className="space-y-1.5">
-                {step.points.map((p, i) => (
-                  <li key={i} className="flex gap-2 text-sm text-muted">
-                    <span className="text-brass">•</span>
-                    <span>{p}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-
-        {hasBoard(step) ? (
-          <div className="space-y-2">
-            <div className="px-board-frame mx-auto w-full max-w-[340px]">
-              <div className="overflow-hidden rounded-[4px]">
-                <LessonInteractiveBoard key={`${idx}-${boardKey}`} step={step} solved={solved} onResult={handleBoardResult} showHint={showHint} />
-              </div>
-            </div>
-            {step.type === "board-demo" && step.caption ? (
-              <p className="text-center text-xs text-muted2">{step.caption}</p>
-            ) : null}
-
-            {interactive ? (
-              solved ? (
-                <p className="rounded-xl border border-good/40 bg-good/10 px-3 py-2 text-center text-sm font-semibold text-gooddeep">
-                  {"successText" in step ? step.successText : "Correct!"}
-                </p>
-              ) : stepWrong ? (
-                <div className="rounded-xl border border-warn/40 bg-surf-sun px-3 py-2">
-                  <p className="text-center text-xs font-medium text-warn">
-                    {("failureText" in step && step.failureText) || "Not quite — try again!"}
-                  </p>
-                  <div className="mt-2 flex justify-center gap-2">
-                    <PixelButton onClick={retryBoard} tone="gold" size="sm" className="!w-auto">↺ Retry</PixelButton>
-                    {"hint" in step && step.hint ? (
-                      <PixelButton onClick={() => setShowHint(true)} variant="secondary" size="sm" className="!w-auto">Hint</PixelButton>
-                    ) : null}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-center text-xs text-muted2">👆 {step.type === "make-move" ? "Make your move on the board" : "Tap the board to answer"}</p>
-              )
-            ) : null}
-
-            {showHint && "hint" in step && step.hint && !solved ? (
-              <p className="text-center text-[11px] text-brass">💡 {step.hint}</p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* multiple choice */}
-        {step.type === "multiple-choice" ? (
-          <div className="mt-1 space-y-2.5">
-            {step.choices.map((c, i) => {
-              const isPicked = mcPicked === i;
-              const showCorrect = mcPicked !== null && i === step.correctIndex;
-              const showWrong = isPicked && i !== step.correctIndex;
-              return (
-                <button
-                  key={i}
-                  onClick={() => pickChoice(i)}
-                  disabled={canAdvance}
-                  className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left text-sm transition-transform active:translate-y-0.5 disabled:cursor-default ${
-                    showCorrect
-                      ? "border-good/60 bg-good/15 text-cream"
-                      : showWrong
-                        ? "border-bad/60 bg-bad/15 text-cream"
-                        : "border-line bg-panel text-cream shadow-[0_3px_0_0_var(--color-line)] hover:border-brass/50"
-                  }`}
-                >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      showCorrect ? "bg-good/20 text-gooddeep" : showWrong ? "bg-bad/20 text-bad" : "bg-ink2 text-muted"
-                    }`}
-                  >
-                    {LETTERS[i]}
-                  </span>
-                  <span className="flex-1">{c}</span>
-                  {showCorrect ? <span className="text-good">✓</span> : null}
-                  {showWrong ? <span className="text-bad">✗</span> : null}
-                </button>
-              );
-            })}
-            {canAdvance ? (
-              <p className="text-center text-sm font-semibold text-gooddeep">{step.successText ?? "Correct!"}</p>
-            ) : mcPicked !== null ? (
-              <div className="flex flex-col items-center gap-1.5">
-                <p className="text-center text-xs text-warn">Not quite — try another answer.</p>
-                <PixelButton onClick={retryChoice} tone="gold" size="sm" className="!w-auto">↺ Retry</PixelButton>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* true / false */}
-        {step.type === "true-false" ? (
-          <div className="mt-1 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
-              {[true, false].map((v) => {
-                const isPicked = tfPicked === v;
-                const correct = canAdvance && v === step.answer;
-                const wrong = isPicked && v !== step.answer;
-                return (
-                  <button
-                    key={String(v)}
-                    onClick={() => pickTrueFalse(v)}
-                    disabled={tfPicked === step.answer}
-                    className={`flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border text-sm font-bold transition-transform active:translate-y-0.5 ${
-                      correct
-                        ? "border-good/60 bg-good/15 text-gooddeep"
-                        : wrong
-                          ? "border-bad/60 bg-bad/15 text-bad"
-                          : "border-line bg-panel text-cream shadow-[0_3px_0_0_var(--color-line)]"
-                    }`}
-                  >
-                    {v ? "✓ True" : "✗ False"}
-                  </button>
-                );
-              })}
-            </div>
-            {canAdvance ? (
-              <p className="text-center text-sm font-semibold text-gooddeep">{step.successText ?? "Correct!"}</p>
-            ) : tfPicked !== null ? (
-              <p className="text-center text-xs text-warn">Not quite — think again!</p>
-            ) : null}
-          </div>
-        ) : null}
-      </GameCard>
-
-      {/* nav */}
-      <div className="flex gap-2.5">
-        {idx > 0 ? (
-          <ActionButton onClick={goBack} variant="secondary" className="max-w-[110px]">
-            ‹ Back
-          </ActionButton>
+    <Talk
+      bar={<StageBar exit="/academy" exitLabel="Leave the lesson"><h1>{lesson.title}</h1></StageBar>}
+      art={`world-${worldOf(lesson.tier).art}`}
+      figures={<><Character who={CAST[lesson.guide ?? "bishop"]} mood="happy" className="cheer" /><Hero {...hero} mood="happy" className="cheer" style={{ animationDelay: "0.15s" }} /><Burst /></>}
+    >
+      <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
+        <h2 className="text-l">Lesson mastered</h2>
+        <p className="mt-2 flex justify-center gap-2" role="img" aria-label={`${stars} of 3 stars`}>
+          {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "arrive" : "unlit"} style={{ animationDelay: `${n * 0.18}s` }}><Icon name="star" size={24} /></span>)}
+        </p>
+        {first ? (
+          <p className="mt-3 flex justify-center gap-6 text-m"><span>+{lesson.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" label="Coins" />+10</span></p>
         ) : (
-          <ActionButton href="/academy" variant="secondary" className="max-w-[110px]">
-            Exit
-          </ActionButton>
+          <p className="mt-3 text-soft">You have earned this one before.</p>
         )}
-        <ActionButton onClick={goNext} disabled={!canAdvance}>
-          {isLast ? `Finish (+${lesson.xpReward} XP) ✓` : interactive ? (canAdvance ? "Continue ›" : "Solve to continue") : "Continue ›"}
-        </ActionButton>
+      </section>
+      <div className="grid gap-2">
+        <LinkButton tone="gold" href={next.href} className="flex-col !gap-0">Continue<small className="text-s font-s">{next.cta}</small></LinkButton>
+        <div className="evenly gap-2">
+          <LinkButton small href="/academy">Map</LinkButton>
+          {theme ? <LinkButton small href={`/puzzles?theme=${theme}`}>Practise: {THEME_LABELS[theme]}</LinkButton> : null}
+        </div>
       </div>
-    </div>
+      <Moments />
+    </Talk>
   );
 }

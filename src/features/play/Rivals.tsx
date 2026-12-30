@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+import atlas from "@/art/atlas.json";
+import { nameOf } from "@/content/guides";
+import { OPPONENTS, opponentById } from "@/content/opponents";
+import type { SideChoice } from "@/domain/chess/side";
+import { MATCH_COINS, useProfileStore } from "@/state/profileStore";
+import { useGameStore } from "@/state/gameStore";
+import { usePieceSet } from "@/lib/pieceSet";
+import { fx } from "@/lib/feedback";
+import { Character, Face, Icon, PieceSprite, scenery, Sign } from "@/components/ui/art";
+import { TopBar } from "@/components/ui/bars";
+import { Button, Segments } from "@/components/ui/controls";
+
+/** Choose a rival and a colour, then play. The next one still to be beaten stands ready. */
+export default function Rivals() {
+  const { matches } = useProfileStore();
+  const { startMatch, startPractice } = useGameStore();
+  const set = usePieceSet();
+  const beaten = new Set(matches.filter((m) => m.result === "win").map((m) => m.opponentId));
+  const [picked, setPicked] = useState<string | null>(null);
+  const [side, setSide] = useState<SideChoice>("w");
+  const rival = opponentById(picked) ?? OPPONENTS.find((o) => !beaten.has(o.id)) ?? OPPONENTS[OPPONENTS.length - 1];
+  const man = (s: "w" | "b") => <span className="-mt-3 [--px:1px]"><PieceSprite kind="p" side={s} set={set} /></span>;
+  return (
+    <div className="page page-fill page-wide">
+      <TopBar />
+      <h1 className="sr-only">Play a match</h1>
+      <section key={rival.id} aria-live="polite" {...scenery(rival.home, "mt-3 flex items-end gap-4 px-2 pt-8")}>
+        <Character who={rival.id} mood="idle" />
+        <p className="box box-paper bubble bubble-long mb-6 flex-1">{rival.says.hello}</p>
+      </section>
+      <div className="wide:mt-3">
+        <section className="box flex items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-m">{rival.name}</h2>
+            <p className="text-soft">{rival.level}, strength {rival.rating}</p>
+          </div>
+          <p className="grid justify-items-end"><span>+{rival.xpReward} XP</span><span className="flex items-center gap-1"><Icon name="coin" size={12} label="Coins" />+{MATCH_COINS.win}</span></p>
+        </section>
+        <div role="radiogroup" aria-label="Your rival" className="mt-1 grid grid-cols-6 gap-1">
+          {OPPONENTS.map((o) => (
+            <Button key={o.id} small role="radio" aria-checked={o.id === rival.id} aria-label={`${o.name}, strength ${o.rating}${beaten.has(o.id) ? ", beaten" : ""}`} className="!min-w-0 flex-col !gap-0 !px-0" onClick={() => setPicked(o.id)}>
+              <span className="max-[359px]:[--px:1.5px]"><Face sheet="cast" row={atlas.cast.indexOf(o.id)} /></span>
+              <span className="max-[359px]:hidden">{nameOf(o.id)}</span>
+              {beaten.has(o.id) ? <Sign name="check" className="absolute right-0 top-0 text-good drop-shadow-[0_2px_0_#0a0720]" /> : null}
+            </Button>
+          ))}
+        </div>
+        <div className="mt-2">
+          <Segments label="Your colour" value={side} onChange={setSide} options={[{ value: "w", label: <>{man("w")}White</> }, { value: "b", label: <>{man("b")}Black</> }, { value: "random", label: "Either" }]} />
+        </div>
+        <Button tone="gold" className="mt-2 w-[calc(100%-2*var(--px))] !min-h-16" onClick={() => { fx.move(); startMatch(rival.id, side); }}>Play {nameOf(rival.id)}</Button>
+        <Button small className="mt-2 w-[calc(100%-2*var(--px))]" onClick={startPractice}>Practice board: move both sides yourself</Button>
+      </div>
+    </div>
+  );
+}

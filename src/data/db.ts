@@ -44,7 +44,7 @@ export interface MatchRow {
   opponentId: string;
   opponentName: string;
   result: MatchResult;
-  reason: string; // checkmate / stalemate / draw / resignation
+  reason: string; // checkmate, resignation, stalemate, material, repetition, fifty; "draw" in older rows
   userColor: "w" | "b";
   moves: number;
   pgn: string;
