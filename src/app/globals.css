@@ -245,7 +245,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .sq:focus-visible { z-index: 40; outline-offset: calc(-1 * var(--px)); }
   /* The numbers lie on top of the pieces, or the rooks would hide the 1 and the 8. */
   .rank { position: absolute; z-index: 60; left: 0; top: calc(var(--r) * var(--sq)); padding-inline: var(--px); font: 400 var(--fixed)/calc(var(--fixed) * 0.857) var(--font-jersey-10); background: var(--ground); color: var(--ink); pointer-events: none; }
-  .board[data-mate] .rank { background: none; color: var(--color-cream); animation: ground var(--travel); }
+  /* Colours start on another thread than the travelling piece, so they get a little longer than it. */
+  .board[data-mate] .rank { background: none; color: var(--color-cream); animation: ground calc(var(--travel) + 60ms); }
   .mark { position: absolute; inset: 0; display: grid; place-items: center; }
   /* A check shows when the piece that gives it has landed. */
   .sq[data-mark="check"] > .mark { animation: appear 1ms steps(1) var(--travel) backwards; }
