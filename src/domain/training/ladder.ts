@@ -60,15 +60,22 @@ export function ratingTier(rating: number): TierInfo {
 /** How far below the player each puzzle of a set lies: a gentle start, one hard nut near the end, and a last one that comes easily. About eight in ten go right. */
 const AIMS = [-300, -280, -250, -220, -200, -170, -140, -70, -220, -300];
 
-/** Ten puzzles for this player: for every step of the climb the nearest one never tried. Only when none is left, old ones again. */
+/** A puzzle this far away from what suits the player still does. */
+const NEAR = 150;
+
+/**
+ * Ten puzzles for this player: for every step of the climb the nearest one never tried. When no new one suits, an old
+ * one that does, the longest unseen first. `attempted` has the last one tried in front.
+ */
 export function climbSet(puzzles: Puzzle[], rating: number, attempted: Record<string, unknown>): Puzzle[] {
+  const easiest = Math.min(...puzzles.map((p) => p.rating));
+  const byId = new Map(puzzles.map((p) => [p.id, p]));
   const fresh = puzzles.filter((p) => !attempted[p.id]);
-  const old = puzzles.filter((p) => attempted[p.id]);
+  const old = Object.keys(attempted).reverse().flatMap((id) => byId.get(id) ?? []);
   return AIMS.flatMap((aim) => {
-    const from = fresh.length ? fresh : old;
-    if (!from.length) return [];
-    let best = 0;
-    from.forEach((p, i) => { if (Math.abs(p.rating - rating - aim) < Math.abs(from[best].rating - rating - aim)) best = i; });
-    return from.splice(best, 1);
+    const off = (p: Puzzle) => Math.abs(p.rating - Math.max(easiest, rating + aim));
+    const best = fresh.reduce((b, p, i) => (off(p) < off(fresh[b]) ? i : b), 0);
+    const again = old.findIndex((p) => off(p) <= NEAR);
+    return fresh.length && (again < 0 || off(fresh[best]) <= NEAR) ? fresh.splice(best, 1) : old.splice(Math.max(again, 0), 1);
   });
 }

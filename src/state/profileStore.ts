@@ -87,6 +87,7 @@ interface ProfileState {
   /** Peak puzzle rating ever reached (Sprint 24). */
   bestPuzzleRating: number;
   solvedPuzzleIds: IdSet;
+  /** In the order of the last try, the newest first. */
   attemptedPuzzleIds: IdSet;
   /** When missed puzzles and learned skills come back. */
   cards: Record<string, ReviewCard>;
@@ -394,7 +395,7 @@ export const useProfileStore = create<ProfileState>((set, get) => {
         ...(xpAwarded ? { streak: bumpStreak(s.lastActiveDate, s.streak, today), lastActiveDate: today } : {}),
         puzzleRating: ratingAfter,
         bestPuzzleRating: Math.max(s.bestPuzzleRating, ratingAfter),
-        attemptedPuzzleIds: { ...s.attemptedPuzzleIds, [puzzle.id]: true },
+        attemptedPuzzleIds: { [puzzle.id]: true, ...s.attemptedPuzzleIds },
         ...(solved ? { solvedPuzzleIds: { ...s.solvedPuzzleIds, [puzzle.id]: true } } : {}),
         ...(card ? { cards: { ...s.cards, [puzzle.id]: card } } : {}),
       });

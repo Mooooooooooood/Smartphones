@@ -41,6 +41,7 @@ function fault({ fen, line, last, theme, rating }: Puzzle): string | undefined {
 const faults = all.flatMap((p) => { try { const f = fault(p); return f ? [`${p.id}: ${f}`] : []; } catch (e) { return [`${p.id}: ${String(e)}`]; } });
 for (const f of faults.slice(0, 20)) console.error("✗", f);
 ok("every puzzle is legal to its end, possible, and does what its theme says", !faults.length, `${faults.length} faults`);
+ok("no id looks like a number: the order of the tries is the order of the keys", all.every((p) => !/^[1-9]\d*$/.test(p.id)));
 ok("every id is there once and finds its puzzle", new Set(all.map((p) => p.id)).size === all.length && all.every((p) => find(p.id) === p));
 ok("no position is asked twice", new Set(all.map((p) => p.fen.split(" ").slice(0, 2).join(" "))).size === all.length, all.length - new Set(all.map((p) => p.fen.split(" ").slice(0, 2).join(" "))).size);
 

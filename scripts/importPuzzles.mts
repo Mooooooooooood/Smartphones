@@ -15,7 +15,9 @@ import { play, whyRight } from "../src/domain/puzzles/explain.ts";
 import { withStockfish } from "./stockfish.mts";
 import { clearlyBest, QUICK } from "./answers.mts";
 
-const PER_BAND = 340, DAILY = 400;
+const DAILY = 400;
+/** For each hundred points. Beginners stay below 800 for months, so there are twice as many for them (test:day30). */
+const perBand = (band: number) => (band < 8 ? 700 : 340);
 /** Stockfish 17 sees a second answer or a better one here, version 16 doesn't: an answer shouldn't be a matter of opinion. */
 const DOUBTED = "r2sGa AXqIZ J0hxX WCdJK 22gns 55zwa DLLsr eEKk9 jGn9t 8N85Y HcWwm JXZOR 0jMUi UhEpP".split(" ");
 const SPARE = 1.35; // candidates per place, because Stockfish turns some down
@@ -69,7 +71,7 @@ function mixed(all: Candidate[]): Candidate[] {
   const lists = Object.keys(byTheme).sort().map((t) => byTheme[t]);
   return Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i]).filter(Boolean)).flat();
 }
-const wanted = (band: number) => PER_BAND + (band >= 5 && band <= 8 ? DAILY / 4 : 0);
+const wanted = (band: number) => perBand(band) + (band >= 5 && band <= 8 ? DAILY / 4 : 0);
 const picked = Object.keys(bands).map(Number).flatMap((band) => mixed(bands[band]).slice(0, Math.ceil(wanted(band) * SPARE)));
 for (const c of picked) {
   const game = new Chess(c.fen);
@@ -97,7 +99,7 @@ for (const band of Object.keys(bands).map(Number)) {
   const all = sure.filter((c) => Math.floor(c.rating / 100) === band);
   const days = band >= 5 && band <= 8 ? all.filter((_, i) => i % 5 === 4).slice(0, DAILY / 4) : [];
   daily.push(...days);
-  puzzles.push(...all.filter((c) => !days.includes(c)).slice(0, PER_BAND));
+  puzzles.push(...all.filter((c) => !days.includes(c)).slice(0, perBand(band)));
 }
 daily.sort((a, b) => shuffle(`day ${a.id}`) - shuffle(`day ${b.id}`)); // easy and hard days mixed
 puzzles.sort((a, b) => a.rating - b.rating || (a.id < b.id ? -1 : 1));
