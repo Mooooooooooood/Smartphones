@@ -9,6 +9,7 @@
  *   npx tsx scripts/uiAudit.mts --shots <folder>        also one image per state, all widths side by side
  *   npx tsx scripts/uiAudit.mts --list                  every problem instead of examples
  *   npx tsx scripts/uiAudit.mts --text 200              with the phone's text size set to 200 %
+ *   npx tsx scripts/uiAudit.mts --plain                 with the plain letters of the settings instead of the pixel ones
  *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; raise it only when states are added
  *
  * Needs an export first (`npm run build:static`). Exits 1 when it finds a problem.
@@ -28,6 +29,7 @@ const shots = arg("shots");
 const listAll = process.argv.includes("--list");
 const max = Number(arg("max") ?? 0);
 const textSize = Number(arg("text") ?? 100);
+const letters = process.argv.includes("--plain") ? "plain" : undefined;
 
 export const MIN_TEXT = 11; // Apple's minimum for iOS and iPadOS text, in points
 const MIN_TAP = 44;
@@ -326,7 +328,12 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
     for (const view of VIEWS) {
       await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: view.safe });
       await resize(page, view.width, view.height);
-      await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
+      await page.evaluate(({ time, size, letters }) => {
+        const html = document.documentElement;
+        html.dataset.time = time;
+        html.style.fontSize = size;
+        if (letters) html.dataset.font = letters;
+      }, { time: state.time ?? (view.night ? "night" : "day"), size: textSize === 100 ? "" : `${textSize}%`, letters });
       await page.waitForTimeout(200);
       const next = await page.evaluate(lead, { way: state.way, sight: textSize === 100 && view.width > 320 });
       const { whole, ...found } = await audit(page, view.names); // leaves the window as tall as the page, where that is possible
@@ -368,7 +375,7 @@ await browser.close();
 close();
 
 const totals: Record<string, number> = {};
-console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})${textSize === 100 ? "" : `, text at ${textSize} %`}\n`);
+console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})${textSize === 100 ? "" : `, text at ${textSize} %`}${letters ? ", plain letters" : ""}\n`);
 for (const [i, { name: state }] of states.entries()) {
   const kinds: Record<string, string[]> = {};
   for (const [k, view] of VIEWS.entries())

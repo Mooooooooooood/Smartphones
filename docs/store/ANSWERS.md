@@ -36,7 +36,7 @@ Apple allows a label only when people can do everything common in the app that w
 | Sufficient Contrast | Yes | `npm run check:ui`: at least 4.5 to 1 for text on every screen, by day and by night |
 | Differentiate Without Color Alone | Yes | Marks on the board differ in shape, results have a sign and a word |
 | Reduced Motion | Yes | With the setting on, everything stands still and nothing is missing; the iPhone test plays that way |
-| Larger Text | After a look at a real iPhone | `npm run check:text`: every screen at 150 and 200 % without cut or covered text, in a desktop browser |
+| Larger Text | After a look at a real iPhone | `npm run check:text`: every screen at 150 and 200 %, in pixel letters and in plain ones, without cut or covered text, in a desktop browser |
 | VoiceOver | Not yet | Every square and button has a name, Apple's own audit ran in the Simulator, and `check:voice` plays lessons, a puzzle and a whole match by names alone. Nobody has done that yet with VoiceOver on a phone |
 | Voice Control | Not yet | Names are there, nobody has tried it |
 | Captions, Audio Descriptions | Don't apply | There is no video and no speech |

@@ -24,7 +24,7 @@ export default function Rivals() {
   const [picked, setPicked] = useState<string | null>(null);
   const [side, setSide] = useState<SideChoice>("w");
   const rival = opponentById(picked) ?? OPPONENTS.find((o) => !beaten.has(o.id)) ?? OPPONENTS[OPPONENTS.length - 1];
-  const man = (s: "w" | "b") => <span className="-mt-3 [--px:1px]"><PieceSprite kind="p" side={s} set={set} /></span>;
+  const man = (s: "w" | "b") => <span className="-mt-2.5 [--px:1px]"><PieceSprite kind="p" side={s} set={set} /></span>;
   return (
     <div className="page page-fill page-wide">
       <TopBar />
