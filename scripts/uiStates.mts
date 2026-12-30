@@ -312,7 +312,7 @@ export const STATES: State[] = [
   { name: "puzzle-hint", path: "/puzzles/?daily=1", ...player, go: (p) => button(p, /^Hint/) },
   { name: "puzzle-solved", path: "/puzzles/?daily=1", ...player, go: async (p) => { await solve(p, daily.line); await p.getByText("Climb on").waitFor(); } },
   { name: "puzzle-climb", path: "/puzzles/?climb=1", ...player },
-  { name: "puzzle-set", path: "/puzzles/?review=1", ...missed(daily), way: "stop or go on, side by side", go: async (p) => { await solve(p, daily.line); await button(p, "How did it go?"); } },
+  { name: "puzzle-set", path: "/puzzles/?review=1", ...missed(daily), way: "stop or go on, side by side", go: async (p) => { await solve(p, daily.line); await button(p, "How did it go?"); await button(p, "Take the coins"); } }, // the gift of the third day lies on top
   { name: "puzzles-none-due", path: "/puzzles/?review=1" },
   { name: "play-new", path: "/play/" },
   { name: "play", path: "/play/", ...player },

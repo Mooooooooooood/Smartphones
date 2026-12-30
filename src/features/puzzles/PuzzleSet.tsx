@@ -138,7 +138,7 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{right} of {tries.length} at first sight</h2>
         <Lamps label={`${right} right, ${tries.length - right} not`} states={tries.map(lamp)} />
-        <p className="mt-2 text-soft">{tries.includes(false) ? "What you missed comes back tomorrow, in Your mistakes." : right < tries.length ? "What you left out can come up again in another set." : mode === "review" ? "Not one miss. Next time they wait longer before they come back." : "Not one miss. The next ones are harder."}</p>
+        <p className="mt-2 text-soft">{tries.includes(false) ? "What you missed comes back tomorrow, in Your mistakes." : right < tries.length ? "What you left out can come up again in another set." : mode === "review" ? "Not one miss. The next look can wait longer." : "Not one miss. The next ones are harder."}</p>
         {daily?.paid?.puzzle === PAID_A_DAY.puzzle ? <p className="mt-1 text-soft">Today&apos;s puzzles have paid all their coins. XP and strength go on.</p> : null}
       </section>
       <Standing change={puzzleRating - from} />
