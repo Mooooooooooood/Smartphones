@@ -36,7 +36,14 @@
   "snow",
   "diamond",
   "lava",
-  "void"
+  "void",
+  "rose",
+  "moss",
+  "pumpkin",
+  "mint",
+  "ash",
+  "orchid",
+  "silver"
  ],
  "objects": [
   "coin",
@@ -64,7 +71,8 @@
   "chest",
   "chestOpen",
   "key",
-  "capsule"
+  "capsule",
+  "token"
  ],
  "marks": [
   "from",
@@ -124,6 +132,56 @@
   "queen": "M1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM4 3h4v1h-4zM9 3h2v1h-2zM1 4h10v1h-10zM2 5h8v1h-8zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM3 9h6v1h-6zM2 10h8v1h-8z",
   "king": "M5 0h2v1h-2zM3 1h6v1h-6zM5 2h2v1h-2zM2 3h2v1h-2zM5 3h2v1h-2zM8 3h2v1h-2zM1 4h10v1h-10zM1 5h10v1h-10zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8z"
  },
+ "friends": [
+  "chick",
+  "hare",
+  "hedgehog",
+  "fox",
+  "snail",
+  "owl",
+  "penguin",
+  "bear",
+  "golem",
+  "dragon",
+  "bat",
+  "unicorn",
+  "mouse",
+  "cat"
+ ],
+ "things": [
+  "sunflowers",
+  "beehive",
+  "mushroom",
+  "campfire",
+  "pumpkins",
+  "scarecrow",
+  "snowman",
+  "igloo",
+  "forge",
+  "cauldron",
+  "fountain",
+  "well",
+  "statue",
+  "telescope"
+ ],
+ "skies": [
+  "kite",
+  "lanterns",
+  "balloon",
+  "cablecar",
+  "airship",
+  "island",
+  "comet"
+ ],
+ "bursts": [
+  "petals",
+  "fireflies",
+  "leaves",
+  "snowflakes",
+  "sparks",
+  "crystals",
+  "stars"
+ ],
  "sets": {
   "classic": {
    "w": [
@@ -208,6 +266,90 @@
     "#1e3a70",
     "#ff86cc"
    ]
+  },
+  "daisy": {
+   "w": [
+    "#ffffff",
+    "#cfdaf0",
+    "#fff0a8"
+   ],
+   "b": [
+    "#88bc5c",
+    "#235c2d",
+    "#fff0a8"
+   ]
+  },
+  "acorn": {
+   "w": [
+    "#ffecc6",
+    "#dba271",
+    "#97cf65"
+   ],
+   "b": [
+    "#b0755a",
+    "#623a42",
+    "#ffd25a"
+   ]
+  },
+  "maple": {
+   "w": [
+    "#fffbe6",
+    "#ffdf70",
+    "#ff9279"
+   ],
+   "b": [
+    "#f07c68",
+    "#8e1a36",
+    "#fff0a8"
+   ]
+  },
+  "gingerbread": {
+   "w": [
+    "#fff7de",
+    "#dfb98f",
+    "#ff9fae"
+   ],
+   "b": [
+    "#c07e4a",
+    "#673218",
+    "#eaf2fc"
+   ]
+  },
+  "volcano": {
+   "w": [
+    "#ffdf9e",
+    "#f4882c",
+    "#ffd25a"
+   ],
+   "b": [
+    "#7770a0",
+    "#322c4d",
+    "#ff9279"
+   ]
+  },
+  "wisteria": {
+   "w": [
+    "#faf6ff",
+    "#d6c6f9",
+    "#c97ae6"
+   ],
+   "b": [
+    "#b080e0",
+    "#552884",
+    "#8cf0ee"
+   ]
+  },
+  "starlight": {
+   "w": [
+    "#dcecfb",
+    "#7f94c8",
+    "#fff0a8"
+   ],
+   "b": [
+    "#6f80bd",
+    "#2b3466",
+    "#fff0a8"
+   ]
   }
  },
  "boards": {
@@ -278,6 +420,76 @@
    ],
    [
     "#7867b8",
+    "#ffffff"
+   ]
+  ],
+  "picnic": [
+   [
+    "#fbeee2",
+    "#0a0720"
+   ],
+   [
+    "#d6766f",
+    "#0a0720"
+   ]
+  ],
+  "mossy": [
+   [
+    "#d8dfcd",
+    "#0a0720"
+   ],
+   [
+    "#6e907d",
+    "#0a0720"
+   ]
+  ],
+  "harvest": [
+   [
+    "#fae2b2",
+    "#0a0720"
+   ],
+   [
+    "#cb8449",
+    "#0a0720"
+   ]
+  ],
+  "icing": [
+   [
+    "#fff3ec",
+    "#0a0720"
+   ],
+   [
+    "#b58372",
+    "#0a0720"
+   ]
+  ],
+  "basalt": [
+   [
+    "#cbc1cf",
+    "#0a0720"
+   ],
+   [
+    "#73677f",
+    "#ffffff"
+   ]
+  ],
+  "quartz": [
+   [
+    "#f8e2f2",
+    "#0a0720"
+   ],
+   [
+    "#b480b8",
+    "#0a0720"
+   ]
+  ],
+  "midnight": [
+   [
+    "#d6dbef",
+    "#0a0720"
+   ],
+   [
+    "#5a6ca8",
     "#ffffff"
    ]
   ]

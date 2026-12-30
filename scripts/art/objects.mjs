@@ -46,14 +46,8 @@ OBJECTS.book = OBJECTS.book.filter((p) => p.shape);
 /** A capsule: a coloured cup under a clear dome, held by a gold ring. The rarer the prize, the rarer the cup. */
 export const capsule = (ramp) => [m(ramp, (x, y, z) => Math.max(ellipsoid(0, 11, 0, 8.6, 9.6, 8.6)(x, y, z), y - 9.6)), m("glass", (x, y, z) => Math.max(ellipsoid(0, 11, 0, 8.2, 11.2, 8.2)(x, y, z), 10.6 - y)), m("gold", lathe([[8.8, 9.4], [8.8, 10.8]], 0.4))];
 OBJECTS.capsule = capsule("violet");
-/** The capsule machine, in a box of 40 units: a glass globe full of capsules on a painted stand. */
-export const MACHINE = [
-  m("coral", lathe([[13, 0.6], [13, 2.4], [11, 3.6], [10.4, 17], [12, 18.6]], 0.6)), m("gold", lathe([[13.4, 2], [13.4, 3]], 0.5)), m("gold", lathe([[12.6, 18], [12.6, 20]], 0.6)),
-  m("coal", union(box(0, 5.8, 10, 4.6, 3, 2.4, 0.5))), m("gold", (x, y, z) => disc(3.4, 1.2, 13, 11)(x, y, z)), m("bronze", box(0, 13, 12.4, 0.8, 3.2, 0.6, 0.2)), m("gold", box(7.4, 13.4, 8, 1.4, 2.2, 1.6, 0.3)),
-  ...[["violet", -6, 24, 6], ["cyan", 1, 23.4, 9.4], ["gold", 7, 24.4, 5.4], ["jade", -2.4, 28.6, 8], ["coral", 4.6, 29, 7], ["snow", -8, 29.4, 2.6], ["lilac", 9, 29.6, 0.4], ["gold", -4.8, 33.4, 5.4], ["violet", 2, 34, 5.6], ["cyan", -8.4, 24.8, -1]].map(([ramp, x, y, z]) => m(ramp, sphere(x, y, z, 3.1))),
-  m("night", sphere(0, 29.4, -4, 10.6)), m("glass", (x, y, z) => Math.max(Math.abs(sphere(0, 29.4, 0, 12.2)(x, y, z)) - 0.7, Math.min(Math.abs(Math.hypot(x, y - 29.4) - 11.4) - 0.8, Math.max(Math.hypot(x + 6.2, y - 34.6) - 1.9, 0)))),
-  m("gold", union(lathe([[6, 41], [6.6, 43]], 0.5), sphere(0, 46, 0, 2.4))), m("coral", lathe([[5.6, 42.8], [2, 45]], 0.5)),
-];
+/** What opens a capsule: six corners and a star, so that nobody takes it for a coin. */
+OBJECTS.token = [m("violet", slab(Array.from({ length: 6 }, (_, i) => [Math.sin((i * Math.PI) / 3) * 10.6, 12 + Math.cos((i * Math.PI) / 3) * 10.6]), 2.2, 0.8)), m("gold", cut(disc(8, 2.9), disc(6.6, 4))), m("gold", (x, y, z) => slab(starPts(5.4, 2.6), 1, 0.3)(x, y, z - 2.2))];
 
 const CUTS = [0.2, 0.36, 0.5, 0.66, 0.84];
 /** One object as a picture of size × size art pixels, outline included; with `looks` one picture for each, in other colours. */

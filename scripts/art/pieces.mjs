@@ -181,6 +181,8 @@ const fall = (g) => { const big = double(double(double(g))); return [26, 60, 90]
 export const SETS = {
   classic: { w: ["ivory", "gold"], b: ["ebony", "silver"] }, frost: { w: ["snow", "sky"], b: ["navy", "cyan"] }, grove: { w: ["mint", "gold"], b: ["holly", "gold"] }, ember: { w: ["peach", "coral"], b: ["ash", "sun"] },
   royal: { w: ["gold", "snow"], b: ["plum", "gold"] }, candy: { w: ["blush", "lilac"], b: ["berry", "blush"] }, crystal: { w: ["glass", "cyan"], b: ["deep", "magenta"] },
+  daisy: { w: ["snow", "sun"], b: ["leaf", "sun"] }, acorn: { w: ["sand", "moss"], b: ["bark", "gold"] }, maple: { w: ["sun", "coral"], b: ["wine", "sun"] }, gingerbread: { w: ["ivory", "rose"], b: ["cocoa", "snow"] },
+  volcano: { w: ["pumpkin", "gold"], b: ["coal", "coral"] }, wisteria: { w: ["petal", "violet"], b: ["plum", "cyan"] }, starlight: { w: ["silver", "sun"], b: ["night", "sun"] },
 };
 export const PIECES = "pnbrqk";
 /** 6 pieces across; rows: White, White pressed, Black, Black pressed; below them the two falling kings. */
@@ -199,6 +201,13 @@ export const BOARDS = {
   diamond: { l: ["#ffffff", "#d8f3f8", "#c4e8f2", "#98cade", "#ffffff"], d: ["#8fd0e2", "#66adc8", "#589dbb", "#417f9e", "#b4ecf4"], look: "facet" },
   lava: { l: ["#ffd9bc", "#f0b796", "#e3a585", "#bd7c66", "#ffe9c8"], d: ["#c67880", "#aa5b66", "#9b4f5b", "#743646", "#ffb060"], look: "vein" },
   void: { l: ["#dcd2fa", "#beb2ea", "#b0a3e0", "#8d7fc4", "#f4eeff"], d: ["#9484d0", "#7867b8", "#6c5bac", "#52438c", "#e4d8ff"], look: "star" },
+  picnic: { l: ["#ffffff", "#fbeee2", "#f3dccd", "#d8b8a8", "#ffffff"], d: ["#e89a8e", "#d6766f", "#c86862", "#9c4850", "#f3b0a4"], look: "weave" },
+  mossy: { l: ["#eef2e2", "#d8dfcd", "#c8d2b8", "#a4b196", "#b8d890"], d: ["#8dab94", "#6e907d", "#5f8270", "#466453", "#9ccc74"], look: "moss" },
+  harvest: { l: ["#fff3d0", "#fae2b2", "#f0d296", "#cfa86c", "#ea7460"], d: ["#e2a468", "#cb8449", "#bc763f", "#935530", "#f4c060"], look: "leaf" },
+  icing: { l: ["#ffffff", "#fff3ec", "#fbe4da", "#dfc0b6", "#ff9fae"], d: ["#cfa08c", "#b58372", "#a87667", "#80564e", "#8cf0ee"], look: "sprinkle" },
+  basalt: { l: ["#e2dae4", "#cbc1cf", "#bdb2c4", "#978ba2", "#ffb458"], d: ["#8f839c", "#73677f", "#685c74", "#4c4259", "#ff9a48"], look: "vein" },
+  quartz: { l: ["#ffffff", "#f8e2f2", "#efd0e8", "#cfa8ca", "#ffffff"], d: ["#d0a0d0", "#b480b8", "#a672ac", "#7e5088", "#eec4ea"], look: "facet" },
+  midnight: { l: ["#eef0fa", "#d6dbef", "#c8cfe8", "#a0a9d0", "#fff0a8"], d: ["#7a8cc4", "#5a6ca8", "#50619c", "#3c4a7e", "#ffd25a"], look: "star" },
 };
 /** Eight squares of 27 × 27 for one board: four light, four dark, so that no two neighbours look stamped. */
 export function boardSheet(id, seed = 5) {
@@ -212,6 +221,10 @@ export function boardSheet(id, seed = 5) {
     if (look === "speck") for (let k = 0; k < 5; k++) { const x = 2 + Math.floor(r() * 18), y = 2 + Math.floor(r() * 18), w = 1 + Math.floor(r() * 4); for (let q = 0; q < w; q++) put(x + q, y, k ? c[2] : c[0]); }
     if (look === "blade") for (let k = 0; k < 16; k++) { const x = 1 + Math.floor(r() * 23), y = 2 + Math.floor(r() * 21); put(x, y, k % 7 === 0 ? "#ffd25a" : c[0]); if (k % 7) put(x, y + 1, c[2]); }
     if (look === "crack") for (let k = 0; k < 2; k++) { let x = 3 + r() * 18, y = 2 + r() * 8; for (let q = 0; q < 11; q++) { put(Math.round(x), Math.round(y), q % 5 ? c[2] : c[0]); x += r() * 2 - 0.8; y += r() * 1.2; } }
+    if (look === "weave") for (let y = 1; y < 27; y++) for (let x = 1; x < 27; x++) { const a = (x - 1) % 13 < 4, b = (y - 1) % 13 < 4; if (a || b) put(x, y, a && b ? c[0] : (x + y) % 2 ? c[2] : c[1]); }
+    if (look === "moss") for (let k = 0; k < 3; k++) { const x = 3 + r() * 20, y = 3 + r() * 20, q = 1.6 + r() * 2.4; for (let j = -4; j < 5; j++) for (let h = -5; h < 6; h++) if (Math.hypot(h * 0.8, j) + v((x + h) / 2, (y + j) / 2) * 1.6 < q) put(Math.round(x + h), Math.round(y + j), (h + j) % 3 ? c[2] : c[4]); }
+    if (look === "leaf") for (let k = 0; k < 3; k++) { const x = 4 + Math.floor(r() * 18), y = 4 + Math.floor(r() * 18), q = k ? c[2] : c[4]; for (const [h, j] of [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]]) put(x + h, y + j, h === 0 && j > -1 ? c[3] : q); }
+    if (look === "sprinkle") for (let k = 0; k < 9; k++) { const x = 2 + Math.floor(r() * 21), y = 2 + Math.floor(r() * 21), q = ["#ff9fae", "#8cf0ee", "#ffd25a", "#c4b2fa"][k % 4], up = r() > 0.5; put(x, y, q); put(x + (up ? 0 : 1), y + (up ? 1 : 0), q); }
     if (look === "star") for (let k = 0; k < 6; k++) put(2 + Math.floor(r() * 22), 2 + Math.floor(r() * 22), k < 2 ? c[4] : c[0]);
   }
   for (let i = 0; i < 8; i++) { const c = i < 4 ? l : d; for (let k = 0; k < 27; k++) { g[0][i * 27 + k] = c[0]; g[k][i * 27] = c[0]; } }

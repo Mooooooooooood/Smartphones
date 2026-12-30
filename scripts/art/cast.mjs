@@ -98,6 +98,7 @@ const DRESS = {
 export const COLOURS = {
   gold: ["gold", "ivory", "coral"], red: ["coral", "gold", "sky"], blue: ["sky", "gold", "coral"], green: ["jade", "gold", "violet"], purple: ["lilac", "gold", "rose"],
   snow: ["snow", "silver", "sky"], diamond: ["cyan", "silver", "lilac"], lava: ["blood", "gold", "coal"], void: ["coal", "silver", "violet"],
+  rose: ["rose", "ivory", "moss"], moss: ["moss", "gold", "bark"], pumpkin: ["pumpkin", "moss", "bark"], mint: ["mint", "snow", "coral"], ash: ["ash", "pumpkin", "coal"], orchid: ["magenta", "silver", "sky"], silver: ["silver", "gold", "night"],
 };
 
 // 16 wide, centred on the head. x ink, w white, k cheek, m mouth, t tongue, d tear or sweat, e glow, E bright glow

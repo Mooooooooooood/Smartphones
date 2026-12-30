@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { canvas, crop, stamp, trim, writeIco, writePng } from "./lib.mjs";
+import { canvas, crop, stamp, writeIco, writePng } from "./lib.mjs";
 import { RAMPS } from "./palettes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), ROOT = join(here, "../.."), OUT = join(ROOT, "src/art");
@@ -27,14 +27,14 @@ function stylesheet(edges) {
 const commonest = (row) => Object.entries(row.reduce((n, c) => ({ ...n, [c]: (n[c] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][0];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [{ castSheet, CHARACTERS, COLOURS, FORMS, heroSheets, MOODS }, { BOARDS, boardSheet, crest, RANKS, SETS, setSheet }, { capsule, draw, gate, MACHINE, OBJECTS, picture, stone }, { glyphs }, { cloud, home, TIMES }, W, { BADGES, MARKS }, { homes }] = await Promise.all(["cast", "pieces", "objects", "glyphs", "scenes", "worlds", "marks", "homes"].map((f) => import(`./${f}.mjs`)));
+  const [{ castSheet, CHARACTERS, COLOURS, FORMS, heroSheets, MOODS }, { BOARDS, boardSheet, crest, RANKS, SETS, setSheet }, { gate, OBJECTS, picture, stone }, { glyphs }, { cloud, home, TIMES }, W, { BADGES, MARKS }, { homes }, { NAMES, sheets }] = await Promise.all(["cast", "pieces", "objects", "glyphs", "scenes", "worlds", "marks", "homes", "prizes"].map((f) => import(`./${f}.mjs`)));
   const only = process.argv[2];
   mkdirSync(OUT, { recursive: true });
   if (!only) for (const f of readdirSync(OUT)) if (f.endsWith(".png")) rmSync(join(OUT, f));
   let total = 0; const save = (name, art) => { const n = writePng(join(OUT, `${name}.png`), art).length; total += n; console.log(`${name}.png ${art[0].length}×${art.length} ${(n / 1024).toFixed(1)} KB`); };
   const row = (items) => { const h = Math.max(...items.map((g) => g.length)), g = canvas(items.reduce((a, i) => a + i[0].length, 0), h); let x = 0; for (const i of items) { stamp(g, i, x, h - i.length); x += i[0].length; } return g; };
   const stack = (items) => { const g = canvas(items[0][0].length, items.reduce((a, i) => a + i.length, 0)); let y = 0; for (const i of items) { stamp(g, i, 0, y); y += i.length; } return g; };
-  const meta = { moods: MOODS, cast: CHARACTERS, forms: FORMS, colours: Object.keys(COLOURS), objects: Object.keys(OBJECTS), marks: Object.keys(MARKS), badges: Object.keys(BADGES), glyphs: glyphs(),
+  const meta = { moods: MOODS, cast: CHARACTERS, forms: FORMS, colours: Object.keys(COLOURS), objects: Object.keys(OBJECTS), marks: Object.keys(MARKS), badges: Object.keys(BADGES), glyphs: glyphs(), ...NAMES,
     // The splinters of a taken piece; for a board's light and dark squares the plain ground under a digit and the ink that reads best on it.
     sets: Object.fromEntries(Object.entries(SETS).map(([id, s]) => [id, Object.fromEntries(Object.entries(s).map(([side, [body, trim]]) => [side, [RAMPS[body][5], RAMPS[body][3], RAMPS[trim][4]]]))])),
     boards: Object.fromEntries(Object.entries(BOARDS).map(([id, b]) => [id, [b.l[1], b.d[1]].map((c) => [c, ["#0a0720", "#ffffff"].sort((p, q) => contrast(q, c) - contrast(p, c))[0]])])), home: {}, worlds: {} };
@@ -47,10 +47,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const size of [12, 16, 24]) save(`objects-${size}`, row(Object.keys(OBJECTS).map((k) => picture(k, size))));
     save("marks", stack([row(Object.values(MARKS)), row([...Object.values(BADGES), canvas(24 * Object.keys(MARKS).length - 26, 13)])]));
     save("crests", row(RANKS.map((r) => crest(r))));
-    save("capsules", row(["sky", "jade", "violet", "gold"].map((r) => draw(capsule(r), 32))));
-    const scale = 2.04; save("machine", trim(draw(MACHINE.map((p) => ({ ...p, shape: (a, b, c) => p.shape(a * scale, b * scale, c * scale) / scale })), 72, { tilt: 10 })));
     save("stones", row([stone("silver"), stone("gold"), stone("jade")])); save("gates", row([gate("silver", "coal"), gate("ivory", "sun")]));
   }
+  if (!only || only === "prizes") for (const [name, art] of Object.entries(sheets())) save(name, art);
   if (!only || only === "homes") for (const [name, size] of [["homes", 48], ["homes-big", 96]]) save(name, stack(homes(size).map(row)));
   if (!only || only === "home") {
     const skies = [], edges = {};
