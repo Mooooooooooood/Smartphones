@@ -1,16 +1,18 @@
 /**
  * What a player goes through with the game over several days: the first minutes, a missed puzzle that comes back, a camp
  * that grows into a house, a trial that opens the next world, an opening learned, a whole match with help, a match and a
- * lesson that are closed in the middle, the capsules that all this opens. Each in a browser of its own, with the calendar moved on, and every promise on
- * the screen compared with what is stored.
+ * lesson that are closed in the middle, the capsules that all this opens, and every way that the notes for Apple's reviewer describe.
+ * Each in a browser of its own, with the calendar moved on, and every promise on the screen compared with what is stored.
  *
- *   npm run build:static && npm run check:journey
+ *   npm run build:static && npm run check:journey [-- <part of a journey's name>]
  */
+import { readFileSync } from "node:fs";
 import type { BrowserContextOptions, Page } from "playwright";
 import { BOSSES, lessonById, lessonsForTier } from "@/content/academy";
 import { MACHINES } from "@/content/capsules";
 import { WORLDS } from "@/content/academy/worlds";
-import type { Puzzle } from "@/content/puzzles";
+import { OPENINGS } from "@/content/openings";
+import { HANDMADE, type Puzzle } from "@/content/puzzles";
 import { DEFAULT_PUZZLE_RATING } from "@/domain/progression/rating";
 import { searchBestMove } from "@/domain/chess/search";
 import { climbSet } from "@/domain/training/ladder";
@@ -29,7 +31,9 @@ function check(what: string, ok: boolean, seen: unknown = "") {
 
 const server = await serveOut();
 const browser = await launch();
+const only = process.argv[2] ?? "";
 async function journey(name: string, state: Omit<State, "name">, run: (page: Page) => Promise<void>, options: BrowserContextOptions = {}) {
+  if (!name.includes(only)) return;
   const page = await newPage(browser, { name, ...state }, options);
   const errors: string[] = [], away: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -217,6 +221,14 @@ async function puzzles(page: Page) {
   await page.goto(`${server.url}/puzzles/?review=1`);
   await page.getByRole("heading", { name: "Nothing waiting" }).waitFor();
 }
+/** Two that wait: one is left out, the other solved. */
+async function skipping(page: Page) {
+  await button(page, /^Skip/);
+  await solve(page, HANDMADE[1].line);
+  await button(page, "How did it go?");
+  const { me, cards } = await saved(page);
+  check("a puzzle left out costs a skip, makes no card, and nobody says that it comes back tomorrow", me.consumables["consumable-skip"] === 2 && !cards[HANDMADE[0].id] && /1 of 2 at first sight/.test(await says(page)) && !/tomorrow|not one miss/i.test(await says(page)), [me.consumables, cards, await says(page)]);
+}
 
 /* ---------- from the first lesson to a house ---------- */
 
@@ -312,6 +324,27 @@ async function opening(page: Page) {
   await playLine(page, oneLine, "Line complete");
   const { me, local } = await saved(page);
   check("without one it is, for 40 coins", /Not one wrong move/.test(await says(page)) && me.coins === 40 && local["rang-openings-learned"].includes(oneLine.id), [me, local["rang-openings-learned"]]);
+}
+/** The rival can go two ways. */
+const fork = OPENINGS.find((o) => o.id === "caro-kann")!;
+async function twoLines(page: Page) {
+  const line = (n: number, end: string) => playLine(page, { ...fork, lines: [fork.lines[n]] }, end);
+  const learned = async () => fork.id in JSON.parse((await stored(page)).local["rang-openings-learned"] ?? "{}");
+  await line(0, "That is the line");
+  await button(page, "Now from memory");
+  await line(0, "Line complete");
+  check("one line of two: the opening isn't learned yet", !(await learned()) && !(await saved(page)).tables.profile.length && /another way/.test(await says(page)), await says(page));
+  await page.reload();
+  check("the second one is shown before it is asked, also after a break", /Follow the lights/.test(await page.getByText("Follow the lights.").waitFor().then(() => says(page))));
+  await line(1, "That is the line");
+  await button(page, "Now from memory");
+  await line(1, "Line complete");
+  check("with both it is, for 40 coins", (await learned()) && (await saved(page)).me.coins === 40, await says(page));
+  for (const n of [0, 1]) {
+    await button(page, "Play another line");
+    await line(n, "Line complete");
+  }
+  check("another line is never the one just played", true);
 }
 
 /* ---------- a whole match, to checkmate ---------- */
@@ -419,9 +452,82 @@ async function shows(page: Page, calm: boolean) {
   check(`a tap shows the prize at once (${quick} ms after the token)`, quick < 1100, quick);
 }
 
+/* ---------- what Apple's reviewer is told ---------- */
+
+/** Goes every way of the review notes once. What a note names has to be there, and what is looked for has to stand in the note. */
+async function reviewNotes(page: Page) {
+  const notes = readFileSync("docs/store/LISTING.md", "utf8").split("## Review notes")[1].match(/^\d\. .+$/gm)!;
+  const tab = (name: string) => page.locator(".tabbar").getByRole("link", { name }).click();
+  const there = async (...found: Promise<number>[]) => (await Promise.all(found)).every(Boolean);
+  const lessons = lessonsForTier(0);
+  const WAYS: [names: string[], go: () => Promise<boolean>][] = [
+    [["Welcome", "Skip"], async () => { await button(page, "Skip"); await page.locator(".tabbar").waitFor(); return true; }],
+    [["Academy", "Vera's trial", "ten tasks", "eight right"], async () => {
+      await tab("Academy");
+      await page.getByRole("link", { name: lessons[0].title }).first().waitFor();
+      return TRIAL.tasks === 10 && TRIAL.pass === 8 && there(...lessons.map((l) => page.getByRole("link", { name: l.title }).count()), page.getByRole("link", { name: /^Vera's trial/ }).count());
+    }],
+    [["Openings", "Academy"], async () => {
+      await page.getByRole("link", { name: "Openings" }).click();
+      return there(...OPENINGS.map((o) => page.getByRole("link", { name: o.name }).first().waitFor().then(() => 1)));
+    }],
+    [["Puzzles", "Climb", "set of ten", "single move", "puzzle of the day"], async () => {
+      await tab("Puzzles");
+      const daily = await page.getByRole("link", { name: /^Puzzle of the day/ }).count();
+      await page.getByRole("link", { name: /^Climb/ }).first().click();
+      await page.getByRole("img", { name: "Puzzle 1 of 10" }).waitFor();
+      return daily === 1 && climbSet(book.puzzles, DEFAULT_PUZZLE_RATING, {}).slice(0, 3).every((p) => p.line.length === 1);
+    }],
+    [["Play", "Hint", "Resign", "Look through the game"], async () => {
+      await button(page, "Leave the puzzles").catch(() => page.getByRole("link", { name: "Leave the puzzles" }).click());
+      await tab("Play");
+      await startMatch(page);
+      await button(page, "Hint");
+      await page.getByRole("dialog").getByRole("button", { name: "Help me" }).click();
+      await page.getByRole("button", { name: "Thanks" }).click();
+      await resign(page);
+      await button(page, "Continue");
+      await page.getByRole("link", { name: "Look through the game" }).click();
+      await page.waitForURL(/review/);
+      return true;
+    }],
+    [["Shop", "coins at the top", "pieces, boards, colours, titles", "hints and skips"], async () => {
+      await page.goto(server.url);
+      await button(page, "Open shop");
+      return there(...["Boards", "Pieces", "Heroes", "Titles", "Items"].map((name) => page.getByRole("radio", { name }).count()));
+    }],
+    [["Capsule machine", "Home", "first lesson", "first token"], async () => {
+      await page.goto(server.url);
+      await page.locator(".tabbar").waitFor();
+      const before = await page.getByRole("link", { name: /^Capsule machine/ }).count();
+      await page.goto(`${server.url}/academy/${lessons[0].id}/`);
+      await playLesson(page, lessons[0].id);
+      await page.getByRole("heading", { name: "Camp built" }).waitFor();
+      await page.goto(server.url);
+      await page.getByRole("link", { name: "Capsule machine, 1 token" }).click();
+      await page.getByRole("button", { name: "Use a token" }).waitFor();
+      return !before && there(page.getByRole("list", { name: "Capsules left" }).count());
+    }],
+    [["Settings", "Home", "sounds", "vibration", "letters", "export and import", "privacy policy", "reset"], async () => {
+      await page.goto(server.url);
+      await button(page, "Settings");
+      const at = page.getByRole("dialog", { name: "Settings" });
+      return there(...["Sounds", "Vibration"].map((name) => at.getByRole("switch", { name }).count()), at.getByRole("radiogroup", { name: "Letters" }).count(), ...["Export", "Import", /^Reset/].map((name) => at.getByRole("button", { name }).count()), at.getByRole("link", { name: "Privacy" }).count());
+    }],
+  ];
+  check("review notes: as many ways as are walked here", notes.length === WAYS.length, notes);
+  for (const [i, [names, go]] of WAYS.entries()) {
+    const missing = names.filter((n) => !notes[i]?.toLowerCase().includes(n.toLowerCase()));
+    check(`review notes, way ${i + 1}: ${names[0]}`, (await go().catch((e) => String(e).split("\n")[0])) === true && !missing.length, [missing, notes[i]]);
+  }
+}
+
 const started = Date.now();
 await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
+  journey("a puzzle left out", { path: "/puzzles/?review=1", seed: { puzzleAttempts: HANDMADE.slice(0, 2).map((p, i) => ({ puzzleId: p.id, theme: p.theme, correct: false, attemptedMove: "a1a2", correctMove: p.line[0], ratingBefore: 400, ratingAfter: 390, xpAwarded: 0, attemptedAt: 2 - i })) } }, skipping),
+  journey("an opening with two lines", { path: `/openings/${fork.id}/` }, twoLines),
+  journey("the review notes", { path: "/", firstLaunch: true }, reviewNotes),
   journey("a building", { path: "/academy/" }, building),
   // By somebody who knows the rules and has not done a single lesson.
   journey("the trial", { path: "/academy/" }, async (page) => { await page.getByRole("link", { name: /^Vera's trial/ }).click(); await examination(page); }),

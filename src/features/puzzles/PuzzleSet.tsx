@@ -23,6 +23,7 @@ const TITLES: Record<PuzzleMode, string> = { climb: "Climb", daily: "Puzzle of t
 const ART = "world-autumn";
 const SET = 10; // about five minutes, then a natural place to stop
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const lamp = (right: boolean | null) => (right === null ? "next" : right ? "good" : "bad");
 
 /** Beginners are told what to look for, others only in a set about one idea. */
 const question = ({ fen, line, last, theme, rating }: Puzzle, named: boolean): Task => {
@@ -35,7 +36,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
   const { consumables, consumeItem, puzzleRating, recordPuzzle, addCoins } = useProfileStore();
   const [set, setSet] = useState<{ puzzles: Puzzle[]; rating: number } | null>(null);
   const [index, setIndex] = useState(0);
-  const [tries, setTries] = useState<boolean[]>([]); // right at the first try, for every puzzle so far
+  const [tries, setTries] = useState<(boolean | null)[]>([]); // right at the first try, for every puzzle so far; null: left out
   const [result, setResult] = useState<PuzzleResult & { bonus: number } | null>(null);
   const [noSkip, setNoSkip] = useState(false);
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
     void recordPuzzle(puzzle, { solved, clean, move }).then((r) => { if (solved) setResult({ ...r, bonus }); });
   };
   const next = () => {
-    if (tries.length === index) setTries([...tries, false]); // skipped: its lamp stays dark
+    if (tries.length === index) setTries([...tries, null]);
     setIndex(index + 1);
     setResult(null);
     setNoSkip(false);
@@ -91,7 +92,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
         bar={
           <StageBar exit="/puzzles" exitLabel="Leave the puzzles" right={<Count icon="trophy" what={`Strength ${puzzleRating}`} className="gap-1 pr-2">{puzzleRating}</Count>}>
             <h1>{title}</h1>
-            {puzzles.length > 1 ? <Lamps label={`Puzzle ${index + 1} of ${puzzles.length}`} states={puzzles.map((_, i) => (i < tries.length ? (tries[i] ? "good" : "bad") : i === index ? "now" : "next"))} /> : null}
+            {puzzles.length > 1 ? <Lamps label={`Puzzle ${index + 1} of ${puzzles.length}`} states={puzzles.map((_, i) => (i < tries.length ? lamp(tries[i]) : i === index ? "now" : "next"))} /> : null}
           </StageBar>
         }
         gains={result ? (
@@ -124,7 +125,7 @@ function NothingDue() {
 }
 
 /** The end of a set: what it brought, and a free choice to go on or stop. */
-function Rest({ title, mode, tries, from, again }: { title: string; mode: PuzzleMode; tries: boolean[]; from: number; again: () => void }) {
+function Rest({ title, mode, tries, from, again }: { title: string; mode: PuzzleMode; tries: (boolean | null)[]; from: number; again: () => void }) {
   const { puzzleRating, cards, attemptedPuzzleIds, solvedPuzzleIds, daily } = useProfileStore();
   const hero = useHero();
   const right = tries.filter(Boolean).length;
@@ -139,8 +140,8 @@ function Rest({ title, mode, tries, from, again }: { title: string; mode: Puzzle
     >
       <section id={SAYS} tabIndex={-1} className="box p-4 text-center">
         <h2 className="text-l">{right} of {tries.length} at first sight</h2>
-        <Lamps label={`${right} right, ${tries.length - right} wrong`} states={tries.map((t) => (t ? "good" : "bad"))} />
-        <p className="mt-2 text-soft">{right < tries.length ? "What you missed comes back tomorrow, in Your mistakes." : mode === "review" ? "Not one miss. Next time they wait longer before they come back." : "Not one miss. The next ones are harder."}</p>
+        <Lamps label={`${right} right, ${tries.length - right} not`} states={tries.map(lamp)} />
+        <p className="mt-2 text-soft">{tries.includes(false) ? "What you missed comes back tomorrow, in Your mistakes." : right < tries.length ? "What you left out can come up again in another set." : mode === "review" ? "Not one miss. Next time they wait longer before they come back." : "Not one miss. The next ones are harder."}</p>
         {daily?.paid?.puzzle === PAID_A_DAY.puzzle ? <p className="mt-1 text-soft">Today&apos;s puzzles have paid all their coins. XP and strength go on.</p> : null}
       </section>
       <Standing change={puzzleRating - from} />
