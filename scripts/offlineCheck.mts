@@ -85,14 +85,17 @@ async function visitHome(context: BrowserContext) {
 async function journey(browser: Browser, name: string, server: { url: string; close: () => unknown }) {
   // What each page says online, read by somebody whose browser keeps no offline copy.
   const online = await player(browser, server.url, { serviceWorkers: "block" });
-  const said = new Map<string, string>();
+  const said = new Map<string, string>(), titled = new Map<string, string[]>();
   await each(PAGES, 4, async (path) => {
     const tab = await online.newPage();
     await tab.goto(path);
     said.set(path, await text(tab));
+    const title = await tab.title();
+    titled.set(title, [...(titled.get(title) ?? []), path]);
     await tab.close();
   });
   await online.close();
+  check(`${name}: each of the ${PAGES.length} pages has a title of its own, which VoiceOver says when it comes`, titled.size === PAGES.length, [...titled].filter(([, paths]) => paths.length > 1));
 
   const [context, reader] = await Promise.all([player(browser, server.url), player(browser, server.url)]);
   const [{ page, size }] = await Promise.all([visitHome(context), visitHome(reader)]);

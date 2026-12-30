@@ -249,7 +249,7 @@ async function resize(page: Page, width: number, height: number) {
 
 const onStage = (page: Page) => page.evaluate(() => Boolean(document.querySelector(".stage")) && !document.querySelector("dialog[open]"));
 
-async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]; square?: number }> {
+async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]; square?: number; whole?: boolean }> {
   // Tall enough to hold the whole page; an iPad on its side only as tall as it is wide, because then it would stand up. The rest is scrolled into view.
   const view = page.viewportSize()!;
   const scroll = (to: number) => page.evaluate((to) => {
@@ -259,32 +259,36 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
     return Math.max(document.documentElement.scrollHeight, ...windows.map((d) => d.scrollHeight + 24));
   }, to);
   const need = await scroll(0);
-  const tall = Math.max(view.height, Math.min(need, view.width > view.height ? view.width - 1 : 4000));
+  let tall = Math.max(view.height, Math.min(need, view.width > view.height ? view.width - 1 : 4000));
   const problems: Problem[] = [];
   if (textSize === 100 && view.width > 320 && need > view.height + 1 && (await onStage(page))) problems.push({ kind: "board doesn't fit on the screen", what: `${need - view.height} px too tall`, detail: "" });
   await resize(page, view.width, tall);
-  let runs: ReturnType<typeof inspect>["runs"] = [], square: number | undefined;
+  // A landscape that fills the window, with more below it, would grow for ever: such a page is looked through at its own height.
+  if ((await scroll(0)) > need + 1) await resize(page, view.width, (tall = view.height));
+  let square: number | undefined;
   for (let y = 0, height = await scroll(0); ; y += tall - 160) {
     if (y) await scroll(y);
     const end = y + tall >= height;
-    const part = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP, end });
-    problems.push(...part.problems.filter((p) => !problems.some((q) => q.kind === p.kind && q.what === p.what && q.detail === p.detail)));
-    ({ runs, square } = part);
+    const { runs, ...part } = await page.evaluate(inspect, { minText: MIN_TEXT, minTap: MIN_TAP, end });
+    const pale = async () => {
+      const style = await page.addStyleTag({ content: HIDE_TEXT });
+      const png = (await page.screenshot()).toString("base64");
+      await style.evaluate((el) => (el as Element).remove());
+      return page.evaluate(contrast, { png, runs });
+    };
+    // On a busy machine the picture can still show the window in its last size. What is really too pale is so the second time, too.
+    let faint = await pale();
+    if (faint.length) {
+      await page.waitForTimeout(500);
+      faint = await pale();
+    }
+    problems.push(...[...part.problems, ...faint].filter((p) => !problems.some((q) => q.kind === p.kind && q.what === p.what && q.detail === p.detail)));
+    square = part.square;
     if (end) break;
   }
-  const pale = async () => {
-    const style = await page.addStyleTag({ content: HIDE_TEXT });
-    const png = (await page.screenshot()).toString("base64");
-    await style.evaluate((el) => (el as Element).remove());
-    return page.evaluate(contrast, { png, runs });
-  };
-  // On a busy machine the picture can still show the window in its last size. What is really too pale is so the second time, too.
-  if ((await pale()).length) {
-    await page.waitForTimeout(500);
-    problems.push(...(await pale()));
-  }
   await scroll(0);
-  if (!names) return { problems, square };
+  const whole = tall >= need;
+  if (!names) return { problems, square, whole };
   await page.evaluate(axe);
   const violations = await page.evaluate(async () => {
     const result = await (window as never as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run(document, {
@@ -293,7 +297,7 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
     });
     return result.violations.flatMap((v) => v.nodes.map((n) => ({ kind: `axe: ${v.id}`, what: n.html.slice(0, 70), detail: "" })));
   });
-  return { problems: [...problems, ...violations], square };
+  return { problems: [...problems, ...violations], square, whole };
 }
 
 interface Result { problems: Problem[]; square?: number; shot?: Buffer }
@@ -315,11 +319,11 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
       await page.evaluate(([time, size]) => { document.documentElement.dataset.time = time; document.documentElement.style.fontSize = size; }, [state.time ?? (view.night ? "night" : "day"), textSize === 100 ? "" : `${textSize}%`]);
       await page.waitForTimeout(200);
       const next = await page.evaluate(lead, { way: state.way, sight: textSize === 100 && view.width > 320 });
-      const found = await audit(page, view.names); // leaves the window as tall as the page
+      const { whole, ...found } = await audit(page, view.names); // leaves the window as tall as the page, where that is possible
       found.problems.push(...next);
       const board = await onStage(page);
       if (board) await resize(page, view.width, view.height); // the landscape above a board grows with the window
-      results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board }) : undefined });
+      results.push({ ...found, shot: shots && !view.quiet ? await page.screenshot({ fullPage: board || !whole }) : undefined });
     }
   } catch (e) {
     loading.push({ kind: "could not reach", what: (e as Error).message.split("\n")[0].slice(0, 140), detail: "" });
