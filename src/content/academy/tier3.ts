@@ -34,7 +34,7 @@ export const TIER3_LESSONS: Lesson[] = [
     steps: [
       { type: "intro", guide: "king", title: "Time to lead", text: "Cassius here. In the endgame I stop hiding and start fighting. Bring your king out — it's one of your strongest pieces now." },
       { type: "board-demo", fen: "8/4k3/8/8/8/8/4K3/8 w - - 0 1", highlights: ["e2", "e4", "e5"], prompt: "Almost nothing left on the board.", caption: "No danger to the king — so march it up toward the centre.", guide: "king" },
-      { type: "make-move", fen: "8/4k3/8/8/8/8/4K3/8 w - - 0 1", correctUci: "e2e3", prompt: "Step the king toward the centre.", successText: "The king strides forward — exactly right in an endgame.", failureText: "Advance your king up the board (e2 to e3).", hint: "King e2 to e3.", guide: "king" },
+      { type: "make-move", fen: "8/4k3/8/8/8/8/4K3/8 w - - 0 1", correctUci: ["e2e3", "e2d3", "e2f3"], prompt: "Step the king toward the centre.", successText: "The king strides forward — exactly right in an endgame.", failureText: "Go up the board, not along the edge.", hint: "King e2 to e3.", guide: "king" },
       { type: "multiple-choice", prompt: "How should you use your king in an endgame?", choices: ["Centralise it and use it to fight", "Keep it in the corner", "Never move it", "Trade it off"], correctIndex: 0, successText: "An active king wins endgames.", guide: "king" },
     ],
   },
@@ -62,8 +62,8 @@ export const TIER3_LESSONS: Lesson[] = [
     guide: "king",
     steps: [
       { type: "intro", guide: "king", title: "A staring contest", text: "Cassius again. Endgame kings duel by standing one square apart. Whoever does NOT have to move wins the stand-off — that's the opposition." },
-      { type: "board-demo", fen: "8/3k4/8/8/8/3K4/8/8 w - - 0 1", highlights: ["d7", "d3", "d5"], prompt: "The kings are far apart on the d-file.", caption: "Advance to d4 to face the enemy king one square away.", guide: "king" },
-      { type: "tap-square", fen: "8/3k4/8/8/8/3K4/8/8 w - - 0 1", prompt: "Tap the square to march your king toward to grab the opposition.", targets: ["d4"], successText: "d4 — stepping up to face the enemy king.", hint: "Advance straight up the d-file to d4.", guide: "king" },
+      { type: "board-demo", fen: "8/8/3k4/8/8/3K4/8/8 w - - 0 1", highlights: ["d6", "d3", "d4", "d5"], prompt: "Two squares lie between the kings on the d-file.", caption: "One step more and only d5 lies between them, with Black to move.", guide: "king" },
+      { type: "tap-square", fen: "8/8/3k4/8/8/3K4/8/8 w - - 0 1", prompt: "Which square takes the opposition? Tap it.", targets: ["d4"], successText: "One square between them, and Black has to step aside.", hint: "Leave exactly one square between the kings.", guide: "king" },
       { type: "multiple-choice", prompt: "You 'have the opposition' when…", choices: ["Your king is on the edge", "The kings are one square apart and it's your opponent to move", "You have more pawns", "Your king is in check"], correctIndex: 1, successText: "Right — the other side must give way.", guide: "king" },
     ],
   },
@@ -120,8 +120,8 @@ export const TIER3_LESSONS: Lesson[] = [
     guide: "king",
     steps: [
       { type: "intro", guide: "king", title: "Kings lead, pawns follow", text: "Cassius here. An extra pawn wins — if I go first. Keep your king ahead of the pawn to bulldoze a path to promotion." },
-      { type: "board-demo", fen: "8/8/8/3k4/8/3P4/3K4/8 w - - 0 1", highlights: ["d2", "d3", "d4"], prompt: "Don't shove the pawn yet.", caption: "Lead with the king to d4-side so the pawn has a clear road.", guide: "king" },
-      { type: "tap-square", fen: "8/8/8/3k4/8/3P4/3K4/8 w - - 0 1", prompt: "Tap a square that puts your king in FRONT of its pawn.", targets: ["c3", "e3"], successText: "Yes — the king steps up beside and ahead of the pawn to lead it.", hint: "Move the king up and to the side of the d3 pawn (c3 or e3).", guide: "king" },
+      { type: "board-demo", fen: "8/8/3k4/8/8/4K3/3P4/8 w - - 0 1", highlights: ["d2", "d3", "d4"], prompt: "Don't push the pawn yet.", caption: "The king goes first, so that the pawn finds a clear road.", guide: "king" },
+      { type: "tap-square", fen: "8/8/3k4/8/8/4K3/3P4/8 w - - 0 1", prompt: "Where does the king lead its pawn and face the enemy king? Tap the square.", targets: ["d4"], successText: "In front of the pawn, eye to eye with the other king. This wins.", hint: "On the pawn's file, one square away from the enemy king.", guide: "king" },
       { type: "multiple-choice", prompt: "In a king-and-pawn ending, your king should be…", choices: ["Behind the pawn", "In front of the pawn, leading it", "In the corner", "Anywhere — it doesn't matter"], correctIndex: 1, successText: "King first — every time.", guide: "king" },
     ],
   },
@@ -206,7 +206,7 @@ export const TIER3_LESSONS: Lesson[] = [
     boardCaption: "Ra8# — the king on g6 covers g7 and h7 while the rook mates.",
     guide: "rook",
     steps: [
-      { type: "intro", guide: "rook", title: "The ladder mate", text: "Bramble here. King and rook is a team effort: my king takes away the escapes, then the rook slams down for mate along the edge." },
+      { type: "intro", guide: "rook", title: "Rook and king together", text: "Bramble here. King and rook is a team effort: my king takes away the escapes, then the rook slams down for mate along the edge." },
       { type: "board-demo", fen: "7k/R7/6K1/8/8/8/8/8 w - - 0 1", highlights: ["h8", "g7", "h7"], prompt: "Your king already guards g7 and h7.", caption: "All escapes are covered — the rook delivers mate on the 8th rank.", guide: "rook" },
       { type: "make-move", fen: "7k/R7/6K1/8/8/8/8/8 w - - 0 1", correctUci: "a7a8", prompt: "Deliver mate — rook to the back rank!", successText: "Ra8#! The king has no escape — a clean rook mate.", failureText: "Check along the 8th rank where the king can't escape.", hint: "Rook a7 to a8.", guide: "rook" },
       { type: "multiple-choice", prompt: "Mating with king and rook relies on…", choices: ["Your king controlling the escape squares while the rook checks", "The rook alone", "Endless checks", "A second rook"], correctIndex: 0, successText: "Teamwork — king and rook together.", guide: "rook" },

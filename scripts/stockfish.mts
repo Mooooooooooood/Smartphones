@@ -26,7 +26,7 @@ function start() {
     ask: (fen: string, { best = 2, nodes = 200_000, only = [] as string[] } = {}) => new Promise<Opinion[]>((resolve) => {
       const found: Opinion[] = [];
       const read = (line: string) => {
-        const info = line.match(/ multipv (\d+) score (cp|mate) (-?\d+)(?! (?:lower|upper)bound).* pv (\w+)/);
+        const info = line.match(/ multipv (\d+) score (cp|mate) (-?\d+)\b(?! (?:lower|upper)bound).* pv (\w+)/);
         if (info) {
           const n = Number(info[3]);
           found[Number(info[1]) - 1] = info[2] === "cp" ? { uci: info[4], cp: n } : { uci: info[4], cp: n > 0 ? 30_000 - n : -30_000 - n, mate: n };

@@ -26,6 +26,9 @@ jobs:
       - name: Full output of every command
         if: always()
         run: cat gate-output/gate.txt
+      - name: Stockfish looks at every move the app teaches
+        if: ${{ !cancelled() }}
+        run: sudo apt-get update -q && sudo apt-get install -yq stockfish && npm run check:answers
 
   browser:
     name: Screens, saved progress, offline, touches and timings in a real browser

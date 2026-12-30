@@ -91,8 +91,8 @@ export const TIER2_LESSONS: Lesson[] = [
     guide: "rook",
     steps: [
       { type: "intro", guide: "rook", title: "King to the corner", text: "Bramble here. Once your knight and bishop are out, get the king to safety. Castling does it in a single, satisfying move." },
-      { type: "board-demo", fen: "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", highlights: ["e1", "g1", "h1"], prompt: "The path between king and rook is clear.", caption: "The king goes from e1 to g1, the rook from h1 to f1, all in one move.", guide: "rook" },
-      { type: "make-move", fen: "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", correctUci: "e1g1", prompt: "Castle kingside — king two squares to g1.", successText: "0-0! King safe, rook activated.", failureText: "Castle by moving the king from e1 to g1.", hint: "Tap the king on e1, then g1.", guide: "rook" },
+      { type: "board-demo", fen: "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", highlights: ["e1", "g1", "h1"], prompt: "The path between king and rook is clear.", caption: "The king goes from e1 to g1, the rook from h1 to f1, all in one move.", guide: "rook" },
+      { type: "make-move", fen: "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", correctUci: "e1g1", prompt: "Castle kingside — king two squares to g1.", successText: "0-0! King safe, rook activated.", failureText: "Castle by moving the king from e1 to g1.", hint: "Tap the king on e1, then g1.", guide: "rook" },
       { type: "multiple-choice", prompt: "Why castle early?", choices: ["To win a pawn", "To get the king safe and connect the rooks", "It is the only legal move", "To promote faster"], correctIndex: 1, successText: "Safety first — then attack.", guide: "rook" },
     ],
   },
@@ -120,8 +120,8 @@ export const TIER2_LESSONS: Lesson[] = [
     guide: "rook",
     steps: [
       { type: "intro", guide: "rook", title: "Give your rook a highway", text: "Bramble again. Rooks hate being hemmed in. Find a file with no pawns and slam a rook onto it." },
-      { type: "board-demo", fen: "4r1k1/ppp2ppp/8/8/8/8/PPP2PPP/R5K1 w - - 0 1", highlights: ["e8", "e1"], prompt: "Which file has no pawns at all?", caption: "The e-file is wide open — whoever takes it dominates.", guide: "rook" },
-      { type: "make-move", fen: "4r1k1/ppp2ppp/8/8/8/8/PPP2PPP/R5K1 w - - 0 1", correctUci: "a1e1", prompt: "Seize the open file — bring your rook to e1.", successText: "Re1! Your rook controls the open file.", failureText: "Move your a1 rook onto the open e-file (e1).", hint: "Rook a1 slides to e1.", guide: "rook" },
+      { type: "board-demo", fen: "r5k1/ppp2pp1/7p/3p4/3P4/7P/PPP2PP1/R5K1 w - - 0 1", highlights: ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], prompt: "Which file has no pawns at all?", caption: "The e-file is wide open — whoever takes it dominates.", guide: "rook" },
+      { type: "make-move", fen: "r5k1/ppp2pp1/7p/3p4/3P4/7P/PPP2PP1/R5K1 w - - 0 1", correctUci: "a1e1", prompt: "Seize the open file — bring your rook to e1.", successText: "Re1! Your rook controls the open file.", failureText: "Move your a1 rook onto the open e-file (e1).", hint: "Rook a1 slides to e1.", guide: "rook" },
       { type: "multiple-choice", prompt: "Where is a rook strongest?", choices: ["On an open file", "Behind its own pawns", "In the corner all game", "Next to the king"], correctIndex: 0, successText: "Open files — a rook's natural home.", guide: "rook" },
     ],
   },
@@ -207,8 +207,8 @@ export const TIER2_LESSONS: Lesson[] = [
     guide: "knight",
     steps: [
       { type: "intro", guide: "knight", title: "My favourite square", text: "Gallop! Give me a square your pawn guards that no enemy pawn can ever attack, and I'll plant myself there forever." },
-      { type: "board-demo", fen: "r1bqk2r/ppp2ppp/2n2n2/3p4/3P4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 1", highlights: ["d4", "e5"], prompt: "The d4 pawn guards e5 — and no black pawn can hit it.", caption: "e5 is a perfect outpost for a knight.", guide: "knight" },
-      { type: "make-move", fen: "r1bqk2r/ppp2ppp/2n2n2/3p4/3P4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 1", correctUci: "f3e5", prompt: "Leap your knight onto the e5 outpost.", successText: "Ne5! A protected knight dominating the centre.", failureText: "Jump the f3 knight to the e5 outpost.", hint: "Knight f3 to e5.", guide: "knight" },
+      { type: "board-demo", fen: "rnbq1rk1/pp4pp/2pbpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 8", highlights: ["d4", "e5"], prompt: "The d4 pawn guards e5, and no black pawn can ever attack it.", caption: "e5 is a perfect outpost for a knight.", guide: "knight" },
+      { type: "make-move", fen: "rnbq1rk1/pp4pp/2pbpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 8", correctUci: "f3e5", prompt: "Leap your knight onto the e5 outpost.", successText: "Ne5! A protected knight dominating the centre.", failureText: "Jump the f3 knight to the e5 outpost.", hint: "Knight f3 to e5.", guide: "knight" },
       { type: "multiple-choice", prompt: "What is an outpost?", choices: ["Any central square", "A square your pawn defends that no enemy pawn can attack", "The corner square", "A square with a rook"], correctIndex: 1, successText: "Pawn-protected and pawn-proof — an outpost.", guide: "knight" },
     ],
   },

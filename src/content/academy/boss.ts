@@ -25,7 +25,7 @@ export const TIER0_BOSS: BossChallenge = {
   questions: [
     {
       question: "Which square is always light?",
-      choices: ["a1", "h1", "a8", "d4"],
+      choices: ["a1", "h1", "h8", "d4"],
       correctIndex: 1,
     },
     {
@@ -47,7 +47,7 @@ export const TIER0_BOSS: BossChallenge = {
       question: "Castling is illegal when…",
       choices: [
         "the king has already moved",
-        "it is the first move of the game",
+        "a pawn of yours was taken",
         "you are White",
         "the rook is on its starting square",
       ],
