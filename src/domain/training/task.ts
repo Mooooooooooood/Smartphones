@@ -4,7 +4,7 @@
  */
 import { movesToGo, strongest, toughest } from "@/domain/academy/endgames";
 import { boardOf, PIECE_NAMES } from "@/domain/chess/men";
-import { genMoves, isLegal, uciOf } from "@/domain/chess/search";
+import { genMoves, isLegal, makeMove, uciOf, type SMove } from "@/domain/chess/search";
 import { play, whyNot, type Reason } from "@/domain/puzzles/explain";
 
 interface Asked {
@@ -61,20 +61,22 @@ const stay = (fen: string) => fen.replace(" b ", " w ");
 /** The fewest moves that collect every star with White's only man; nothing when it takes more than `most`. */
 export function shortest(fen: string, stars: string[], most = 9): string[] {
   const seen = new Set<string>();
-  const queue = [{ fen, stars, way: [] as string[], taken: "" }];
+  const queue: { fen: string; move?: SMove; stars: string[]; way: string[]; taken: string }[] = [{ fen, stars, way: [], taken: "" }];
   for (const now of queue) {
     if (!now.stars.length) return now.way;
     if (now.way.length === most) continue;
-    const game = boardOf(now.fen);
+    // A move is made only when its position is looked at: that spares the whole last round.
+    const before = boardOf(now.fen);
+    if (now.move) makeMove(before, now.move);
+    const fen = stay(before.fen());
+    const game = boardOf(fen);
     for (const m of genMoves(game)) {
       const stars = now.stars.filter((s) => s !== m.to);
       const taken = m.captured ? now.taken + m.to : now.taken;
       const key = `${m.to} ${stars} ${taken}`;
       if (seen.has(key) || !isLegal(game, m)) continue;
       seen.add(key);
-      const next = boardOf(now.fen);
-      play(next, uciOf(m));
-      queue.push({ fen: stay(next.fen()), stars, way: [...now.way, uciOf(m)], taken });
+      queue.push({ fen, move: m, stars, way: [...now.way, uciOf(m)], taken });
     }
   }
   return [];
@@ -105,7 +107,7 @@ export function answer(task: Task, stand: Stand, said: string): Verdict {
     const found = task.stars.includes(to) && !stand.found.includes(to) ? [...stand.found, to] : stand.found;
     const now = { ...mine, fen: stay(mine.fen), found, rest: shortest(stay(mine.fen), task.stars.filter((s) => !found.includes(s))) };
     if (found.length === task.stars.length || now.rest.length === rest.length - 1) return { right: true, done: found.length === task.stars.length, stand: now };
-    return { right: false, stand, why: `From ${to} you need ${now.rest.length} more moves. ${rest.length - 1 === 1 ? "1 is" : `${rest.length - 1} are`} enough.` };
+    return { right: false, stand, why: `From there you need ${now.rest.length} more moves. ${rest.length - 1 === 1 ? "1 is" : `${rest.length - 1} are`} enough.` };
   }
   if (task.kind === "win") {
     const reason = whyNot(stand.fen, said, []);

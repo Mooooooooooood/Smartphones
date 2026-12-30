@@ -64,7 +64,7 @@ ok("the first star is collected, and White moves again", one1.right && !one1.don
 ok("what is left is said", underWay(stars, one1.stand) === "1 star to go. 1 move is enough.", underWay(stars, one1.stand));
 ok("the last star ends it", !!answer(stars, one1.stand, "b3c5").done);
 const detour = answer(stars, start, "a1c2");
-ok("a detour is wrong, and the numbers say why", !detour.right && /From c2 you need \d more moves\. 1 is enough\./.test(detour.why ?? ""), detour);
+ok("a detour is wrong, and the numbers say why", !detour.right && /From there you need \d more moves\. 1 is enough\./.test(detour.why ?? ""), detour);
 const wall: Task = { kind: "trail", ask: "", fen: "8/8/8/8/p7/8/8/R7 w - - 0 1", stars: ["a5"] };
 ok("a pawn in the way costs a move", begin(wall).rest.length === 2, begin(wall));
 

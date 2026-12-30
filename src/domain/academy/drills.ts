@@ -32,7 +32,7 @@ const far = (a: string, b: string) => Math.max(Math.abs(file(a) - file(b)), Math
 const other = (side: Color): Color => (side === "w" ? "b" : "w");
 const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 const one = <T,>(random: Random, list: readonly T[]): T => list[Math.floor(random() * list.length)];
-function some<T>(random: Random, list: readonly T[], n = list.length): T[] {
+export function some<T>(random: Random, list: readonly T[], n = list.length): T[] {
   const rest = [...list];
   return Array.from({ length: n }, () => rest.splice(Math.floor(random() * rest.length), 1)[0]);
 }
@@ -390,10 +390,10 @@ const DRILLS: Record<string, Make> = {
     const alone = boardOf(fenOf(black));
     const open = (s: Square) => !alone.attackers(s, "b").length;
     // Nothing to think about where a straight way is free.
-    if (far(king, star) < 3 || !open(king) || straight(king, star, open)) return null;
+    if (![3, 4].includes(far(king, star)) || !open(king) || straight(king, star, open)) return null;
     const fen = fenOf({ [king]: "K", ...black });
     const way = shortest(fen, [star], 5);
-    return way.length > 2 && way.length > far(king, star) && { kind: "trail", ask: `Your king reaches the star in ${way.length} moves. Mind the black men.`, fen, stars: [star] };
+    return way.length > far(king, star) && { kind: "trail", ask: `Your king reaches the star in ${way.length} moves. Mind the black men.`, fen, stars: [star] };
   }),
 
   "t3-opposition": ({ random }) => until(() => {
