@@ -61,7 +61,8 @@ export function ratingDelta(
   return nextRating(playerRating, puzzleRating, correct, k) - playerRating;
 }
 
-export const DEFAULT_PLAY_RATING = 400;
+/** Between the two gentlest rivals. */
+export const DEFAULT_PLAY_RATING = 200;
 
 /**
  * Elo update for a finished match. `score` is 1 (win), 0.5 (draw), or 0 (loss).

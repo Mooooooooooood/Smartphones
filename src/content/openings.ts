@@ -1,4 +1,4 @@
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 
 /**
  * Opening repertoires for the Opening Trainer. Each opening is authored as a set
@@ -26,9 +26,7 @@ interface OpeningSpec {
   name: string;
   /** The colour the learner plays. */
   side: "white" | "black";
-  eco: string;
-  summary: string;
-  /** The big idea, shown on the intro. */
+  /** The plan in one sentence, said at the end. */
   idea: string;
   guide: BuddyPiece;
   /** Authored variations, each a full line from the start (alternating colours). */
@@ -64,27 +62,25 @@ const SPECS: OpeningSpec[] = [
     id: "italian",
     name: "Italian Game",
     side: "white",
-    eco: "C50",
-    summary: "Classic 1.e4 opening — quick development and an eye on f7.",
-    idea: "Develop the bishop to c4 aiming at f7, support the centre with c3/d3, then castle. Fast, principled, and great for beginners.",
+    idea: "The bishop on c4 looks at f7. Hold the centre, then castle.",
     guide: "knight",
     lines: [
-      // Giuoco Piano — Black plays 3...Bc5.
+      // Black's bishop comes out.
       [
-        { san: "e4", note: "Claim the centre and open lines for the bishop and queen." },
+        { san: "e4", note: "A pawn in the centre. Your bishop and your queen can come out." },
         { san: "e5" },
-        { san: "Nf3", note: "Develop with a threat — the knight attacks e5." },
+        { san: "Nf3", note: "The knight comes out and attacks the pawn on e5." },
         { san: "Nc6" },
-        { san: "Bc4", note: "The Italian bishop, aimed straight at the weak f7 square." },
+        { san: "Bc4", note: "The bishop looks at f7. Only the king protects that pawn." },
         { san: "Bc5" },
-        { san: "c3", note: "Prepare d4, building a big pawn centre." },
+        { san: "c3", note: "This pawn keeps Black's pieces out of d4." },
         { san: "Nf6" },
-        { san: "d3", note: "Solidly support e4 and open the dark-squared bishop." },
+        { san: "d3", note: "This pawn protects e4 and lets the other bishop out." },
         { san: "d6" },
-        { san: "O-O", note: "King safety first — castle, then play in the centre." },
+        { san: "O-O", note: "Your king goes to safety, and the rook joins the game." },
         { san: "O-O" },
       ],
-      // Two Knights — Black plays 3...Nf6 instead; keep it quiet with d3.
+      // Black's knight attacks e4.
       [
         { san: "e4" },
         { san: "e5" },
@@ -92,9 +88,9 @@ const SPECS: OpeningSpec[] = [
         { san: "Nc6" },
         { san: "Bc4" },
         { san: "Nf6" },
-        { san: "d3", note: "Quiet and solid — sidestep the sharp Fried Liver and keep an easy game." },
+        { san: "d3", note: "Black attacks e4. This pawn protects it." },
         { san: "Bc5" },
-        { san: "O-O", note: "Castle to safety; you have a comfortable Italian setup." },
+        { san: "O-O", note: "Your king goes to safety, and the rook joins the game." },
         { san: "O-O" },
       ],
     ],
@@ -103,75 +99,71 @@ const SPECS: OpeningSpec[] = [
     id: "london",
     name: "London System",
     side: "white",
-    eco: "D02",
-    summary: "A solid, easy-to-learn 1.d4 system you can play on autopilot.",
-    idea: "Build the same sturdy setup every game: Bf4, e3, Nf3, Bd3, c3. Reliable structure, few traps to memorise.",
+    idea: "The same start every game: bishop to f4, then the pawn to e3 behind it.",
     guide: "bishop",
     lines: [
-      // Main: Black develops with ...Nf6 and ...e6.
+      // Black develops first.
       [
-        { san: "d4", note: "Stake out the centre with the queen's pawn." },
+        { san: "d4", note: "A pawn in the centre, and the bishop on c1 can come out." },
         { san: "d5" },
-        { san: "Bf4", note: "Develop the bishop OUTSIDE the pawn chain — the heart of the London." },
+        { san: "Bf4", note: "The bishop comes out first. A pawn on e3 would shut it in." },
         { san: "Nf6" },
-        { san: "e3", note: "Open the other bishop and make a solid pawn triangle." },
+        { san: "e3", note: "This pawn protects d4 and lets the other bishop out." },
         { san: "e6" },
-        { san: "Nf3", note: "Develop the knight toward the centre." },
+        { san: "Nf3", note: "The knight comes out and protects d4, too." },
         { san: "Bd6" },
-        { san: "Bg3", note: "Keep your strong bishop by sidestepping the trade." },
+        { san: "Bg3", note: "Black wants to trade. Here the h-pawn takes back and frees your rook." },
         { san: "O-O" },
-        { san: "Bd3", note: "Aim the light bishop at Black's kingside." },
+        { san: "Bd3", note: "This bishop looks at h7, right beside Black's king." },
         { san: "Nc6" },
       ],
-      // Black hits the centre early with ...c5.
+      // Black attacks the centre at once.
       [
         { san: "d4" },
         { san: "d5" },
         { san: "Bf4" },
         { san: "c5" },
-        { san: "e3", note: "Stay solid — support d4 before Black pressures it." },
+        { san: "e3", note: "Black attacks d4. This pawn protects it." },
         { san: "Nc6" },
-        { san: "c3", note: "Prop up d4 so your centre holds firm." },
+        { san: "c3", note: "The knight attacks d4 as well. One more pawn protects it." },
         { san: "Nf6" },
-        { san: "Nf3", note: "Develop and defend d4 once more." },
+        { san: "Nf3", note: "The knight comes out and protects d4, too." },
         { san: "e6" },
       ],
     ],
   },
   {
     id: "scandinavian",
-    name: "Scandinavian Defense",
+    name: "Scandinavian Defence",
     side: "black",
-    eco: "B01",
-    summary: "A direct answer to 1.e4 — challenge the centre at once.",
-    idea: "Strike with 1...d5 immediately. After trades the queen comes out, then retreats safely while you develop quickly.",
+    idea: "Attack e4 at once. The queen comes out early, then goes to safety.",
     guide: "queen",
     lines: [
-      // Main: 2.exd5 Qxd5.
+      // White takes.
       [
         { san: "e4" },
-        { san: "d5", note: "Hit the e4 pawn right away and fight for the centre." },
+        { san: "d5", note: "Attack the pawn on e4 at once." },
         { san: "exd5" },
-        { san: "Qxd5", note: "Recapture with the queen — active, but watch for Nc3." },
+        { san: "Qxd5", note: "The queen takes back. She is out early, so look out for attacks." },
         { san: "Nc3" },
-        { san: "Qa5", note: "Retreat to a safe, active square out of the knight's reach." },
+        { san: "Qa5", note: "The knight attacks your queen. On a5 nothing reaches her." },
         { san: "d4" },
-        { san: "Nf6", note: "Develop and prepare to contest the centre." },
+        { san: "Nf6", note: "The knight comes out, towards the centre." },
         { san: "Nf3" },
-        { san: "c6", note: "Give the queen a retreat and prepare ...Bf5." },
+        { san: "c6", note: "This pawn opens a way home for the queen." },
         { san: "Bc4" },
-        { san: "Bf5", note: "Develop the bishop actively before locking it in with ...e6." },
+        { san: "Bf5", note: "The bishop comes out before a pawn on e6 shuts it in." },
       ],
-      // White declines with 2.Nc3 — take the centre pawn.
+      // White protects the pawn.
       [
         { san: "e4" },
         { san: "d5" },
         { san: "Nc3" },
-        { san: "dxe4", note: "Take the centre pawn — after the recapture you develop with tempo." },
+        { san: "dxe4", note: "Take the pawn. The knight takes back, and you can attack it." },
         { san: "Nxe4" },
-        { san: "Bf5", note: "Hit the knight and develop your bishop outside the pawn chain." },
+        { san: "Bf5", note: "The bishop comes out and attacks the knight on e4." },
         { san: "Ng3" },
-        { san: "Bg6", note: "Keep the bishop on its safe, strong diagonal." },
+        { san: "Bg6", note: "The knight attacks your bishop. On g6 two pawns protect it." },
       ],
     ],
   },
@@ -179,25 +171,23 @@ const SPECS: OpeningSpec[] = [
     id: "ruy-lopez",
     name: "Ruy Lopez",
     side: "white",
-    eco: "C70",
-    summary: "The Spanish — pressure Black's knight and the e5 pawn behind it.",
-    idea: "Pin the c6-knight with Bb5, retreat to a4 when challenged, castle, and build with Re1 and Bb3. A timeless, strategic opening.",
+    idea: "Attack the knight on c6, step back when chased, then castle.",
     guide: "bishop",
     lines: [
       [
-        { san: "e4", note: "Open the king's pawn and fight for the centre." },
+        { san: "e4", note: "A pawn in the centre. Your bishop and your queen can come out." },
         { san: "e5" },
-        { san: "Nf3", note: "Develop and attack e5 at once." },
+        { san: "Nf3", note: "The knight comes out and attacks the pawn on e5." },
         { san: "Nc6" },
-        { san: "Bb5", note: "The Spanish bishop — pressure the knight that defends e5." },
+        { san: "Bb5", note: "The bishop attacks the knight that protects e5." },
         { san: "a6" },
-        { san: "Ba4", note: "Keep the pin alive by retreating along the diagonal." },
+        { san: "Ba4", note: "A pawn attacks your bishop. Step back and keep looking at c6." },
         { san: "Nf6" },
-        { san: "O-O", note: "Castle into safety before opening the centre." },
+        { san: "O-O", note: "Your king goes to safety, and the rook joins the game." },
         { san: "Be7" },
-        { san: "Re1", note: "Back up e4 and prepare to meet ...b5 and ...d6." },
+        { san: "Re1", note: "The rook comes to the middle and protects e4." },
         { san: "b5" },
-        { san: "Bb3", note: "Reroute the bishop to its strong a2–g8 diagonal, eyeing f7." },
+        { san: "Bb3", note: "Attacked again. From b3 your bishop looks at f7." },
         { san: "d6" },
       ],
     ],
@@ -206,71 +196,67 @@ const SPECS: OpeningSpec[] = [
     id: "queens-gambit",
     name: "Queen's Gambit",
     side: "white",
-    eco: "D06",
-    summary: "Offer the c-pawn to pull Black's centre aside and seize space.",
-    idea: "Play c4 against d5, develop Nc3 and Bg5 to pressure d5, then e3 and Nf3 for a rock-solid, space-grabbing setup.",
+    idea: "Offer the c-pawn, attack d5 again and again, keep the centre.",
     guide: "queen",
     lines: [
-      // Queen's Gambit Declined.
+      // Black leaves the pawn alone.
       [
-        { san: "d4", note: "Claim the centre with the queen's pawn." },
+        { san: "d4", note: "A pawn in the centre, and the bishop on c1 can come out." },
         { san: "d5" },
-        { san: "c4", note: "The Queen's Gambit — pressure d5 and open lines." },
+        { san: "c4", note: "Offer this pawn. If Black takes it, the centre is yours." },
         { san: "e6" },
-        { san: "Nc3", note: "Develop and add a second attacker to d5." },
+        { san: "Nc3", note: "The knight comes out and attacks d5 a second time." },
         { san: "Nf6" },
-        { san: "Bg5", note: "Pin Black's knight to pile pressure on d5." },
+        { san: "Bg5", note: "If the knight on f6 moves, your bishop can take the queen behind it." },
         { san: "Be7" },
-        { san: "e3", note: "Open your bishop and keep a rock-solid centre." },
+        { san: "e3", note: "This pawn protects d4 and lets the other bishop out." },
         { san: "O-O" },
-        { san: "Nf3", note: "Develop toward the centre and prepare to castle." },
+        { san: "Nf3", note: "The knight comes out. One more piece, and you can castle." },
       ],
-      // Queen's Gambit Accepted — regain the pawn with the bishop.
+      // Black takes it, and the bishop wins it back.
       [
         { san: "d4" },
         { san: "d5" },
         { san: "c4" },
         { san: "dxc4" },
-        { san: "e3", note: "Prepare to win the gambit pawn back with the bishop." },
+        { san: "e3", note: "Now your bishop attacks the pawn on c4." },
         { san: "Nf6" },
-        { san: "Bxc4", note: "Recapture the pawn — you have a strong centre and easy play." },
+        { san: "Bxc4", note: "You have the pawn back, and your bishop is out." },
         { san: "e6" },
-        { san: "Nf3", note: "Develop the knight and head for short castling." },
+        { san: "Nf3", note: "The knight comes out, and now you can castle." },
       ],
     ],
   },
   {
     id: "caro-kann",
-    name: "Caro-Kann Defense",
+    name: "Caro-Kann Defence",
     side: "black",
-    eco: "B12",
-    summary: "A rock-solid answer to 1.e4 with a healthy pawn structure.",
-    idea: "Support ...d5 with ...c6 so your centre never crumbles. Get the light bishop OUTSIDE the chain before ...e6.",
+    idea: "The pawn on c6 holds d5. The bishop comes out before e6.",
     guide: "rook",
     lines: [
-      // Classical: 3.Nc3 dxe4.
+      // White protects e4.
       [
         { san: "e4" },
-        { san: "c6", note: "Prepare ...d5 with a rock-solid pawn chain." },
+        { san: "c6", note: "This pawn will protect the next one, on d5." },
         { san: "d4" },
-        { san: "d5", note: "Challenge the centre — your structure stays sound." },
+        { san: "d5", note: "Attack e4. If White takes, your c-pawn takes back." },
         { san: "Nc3" },
-        { san: "dxe4", note: "Trade in the centre; the knight must recapture." },
+        { san: "dxe4", note: "Take the pawn. The knight takes back, and you can attack it." },
         { san: "Nxe4" },
-        { san: "Bf5", note: "Develop the bishop OUTSIDE the pawn chain before ...e6." },
+        { san: "Bf5", note: "The bishop comes out and attacks the knight on e4." },
         { san: "Ng3" },
-        { san: "Bg6", note: "Tuck the bishop onto its safe, strong diagonal." },
+        { san: "Bg6", note: "The knight attacks your bishop. On g6 two pawns protect it." },
       ],
-      // Advance Variation: 3.e5 — free the bishop first.
+      // White goes past.
       [
         { san: "e4" },
         { san: "c6" },
         { san: "d4" },
         { san: "d5" },
         { san: "e5" },
-        { san: "Bf5", note: "Get the bishop out before ...e6 traps it — the whole point of the Caro." },
+        { san: "Bf5", note: "The bishop comes out before a pawn on e6 shuts it in." },
         { san: "Nf3" },
-        { san: "e6", note: "Build the chain and prepare to challenge with ...c5." },
+        { san: "e6", note: "This pawn protects d5 and lets the other bishop out." },
       ],
     ],
   },

@@ -1,79 +1,66 @@
-# Packaging Pawnquest as a native app (Capacitor)
+# The iPhone and iPad app
 
-Pawnquest is a fully client-side PWA, so it can be shipped three ways from the
-same codebase:
+The game is a static website. [Capacitor](https://capacitorjs.com/docs) puts its files into an iPhone
+app: nothing is loaded from the internet, there is no browser bar, and the phone's own motor does the
+vibrations. The project lies in `ios/` and belongs to the repository; the game's files are copied into
+it and don't.
 
-1. **Installable PWA** — host the normal server build (`npm run build && npm start`)
-   or any static host; users "Add to Home Screen". Works today.
-2. **iOS app** (App Store / TestFlight) — Capacitor shell around the static export.
-3. **Android app** (Play Store) — same, via Android Studio / Gradle.
+## What a Mac needs
 
-This doc covers 2 and 3. The web layer is identical to the PWA; Capacitor only
-provides the native wrapper, splash, and store presence.
+Checked on 30 December 2026.
 
-## Prerequisites
+- **Xcode 27** or newer, **Node 24** or newer. No CocoaPods: packages come through Swift Package Manager.
+- The app needs iOS 16 or later.
+- Running it in the Simulator needs no Apple account. A real phone needs an Apple ID in Xcode. TestFlight
+  and the App Store need a paid developer account.
 
-- **Both:** Node 20.9+, the repo installed (`npm install` — Capacitor packages
-  are already in `devDependencies`).
-- **iOS:** macOS + Xcode 15+ + CocoaPods (`sudo gem install cocoapods`).
-- **Android:** Android Studio + a JDK (17+) and the Android SDK.
+A Mac that can't run Xcode 27 can use Capacitor 8 with Xcode 26 (`npm install -D @capacitor/{cli,core,ios}@latest-8`).
+That is untested here, and Capacitor 8 is maintained until 30 May 2027.
 
-These native toolchains cannot run in CI/cloud sandboxes — run the platform
-steps on a developer machine.
-
-## 1. Build the web assets
-
-Capacitor serves a **static export**, not a Node server. Produce it with:
+## Run it
 
 ```bash
-npm run build:static      # → BUILD_STATIC=1 next build, emits ./out
+npm ci
+npm run cap:sync -- ios     # builds the game, copies it into ios/, connects the plugins
+npx cap open ios            # opens Xcode: choose a device, press Run
 ```
 
-`out/` is a complete static site (48 pre-rendered pages, the service worker,
-the manifest, and all icons). `next.config.ts` switches to `output: "export"`
-only when `BUILD_STATIC=1`, so the normal `npm run build` / `npm start` PWA
-flow is unchanged.
+`cap:sync` has to run again after every change of the game and after every `npm ci`, because it also
+writes into the plugins under `node_modules`.
 
-## 2. Add the native platforms (one-time)
+For a real phone: in Xcode, target "App", "Signing & Capabilities", choose your team. Do the same for the
+target "Tests" if you want to run the tests there.
+
+## Check it
 
 ```bash
-npx cap add ios
-npx cap add android
+npm run check:iphone              # four devices in the Simulator: smallest and largest iPhone, folding one, iPad
+npm run check:iphone -- offline   # the first two, and a second time with every web address out of reach (asks for the Mac's password)
+npm run check:iphone -- smallest archive   # also builds the app for real iPhones, unsigned: shows that it can be built, installs nothing
 ```
 
-This scaffolds the `ios/` and `android/` projects (both gitignored — they are
-generated, not source). `capacitor.config.ts` already points `webDir` at `out`
-and sets `appId: app.pawnquest`, `appName: Pawnquest`, and the navy background.
+On the smallest iPhone the same run plays the website in Safari, with its server and without.
+GitHub runs all of it on every pull request (`.github/workflows/iphone.yml`, a fresh Mac for each device) and keeps the
+pictures for 30 days. What only a phone in the hand can tell is in [`QA_CHECKLIST.md`](QA_CHECKLIST.md).
 
-## 3. Sync and open
+## Store pictures
 
-Every time the web app changes, rebuild and copy the assets into the native
-projects:
+`npm run shots` takes them from the running game, eight for each size that App Store Connect asks for, into
+[`store/pictures/`](store/pictures/). What stands on them is written in `scripts/storePictures.mts`. Take them again
+after every change that one of them shows; `npm run test:store` compares sizes and texts.
 
-```bash
-npm run cap:sync          # build:static + npx cap sync
-```
+## What was changed in Capacitor's template
 
-Then open the platform IDE to run, sign, and archive:
+| File | Why |
+|---|---|
+| `ios/App/App/CapacitorView.swift` | Every page of the game is a folder with an `index.html`. Capacitor's own router would answer a reload of `/profile/` with the start page. And a small plugin does two things a web view can't: it keeps a copy of the progress in a file of the app's own, because [iOS may empty a web view's storage](https://capacitorjs.com/docs/guides/storage) when the phone runs out of space, and it opens Apple's share sheet for a backup, which the web view refused on every device |
+| `capacitor.config.ts` | The night colour behind the first screen, light figures in the status bar, no previews on long presses |
+| `Assets.xcassets` | Icon and launch picture, painted by `node scripts/art/build.mjs icons` |
+| `ios/App/Tests/PlayTests.swift` | The test that plays the app |
 
-```bash
-npx cap open ios          # Xcode  → run on simulator/device, Archive → App Store
-npx cap open android      # Android Studio → run / generate signed bundle
-```
+`npx cap add ios` must not be run again: it would replace these files.
 
-## 4. Store assets
+## Not done yet
 
-- App icon: reuse `public/icon-512.png` / `public/maskable-icon-512.png`.
-- Screenshots: `public/screenshots/*.png` (regenerate with `npm run shots`).
-- Store copy: `docs/PRESS.md`.
-
-## Notes
-
-- **Offline:** the bundled service worker (`public/sw.js`) still precaches the
-  shell, so the app works offline inside the native wrapper too.
-- **Storage:** all progress lives in IndexedDB (Dexie) on-device — no accounts,
-  no network calls, nothing to migrate.
-- **Deep links / routing:** `trailingSlash: true` is set for the static target
-  so each route resolves as `route/index.html` under the native file server.
-- **Status bar / safe areas:** the layout already honours
-  `env(safe-area-inset-*)`; `contentInset: "always"` is set for iOS.
+- A version for Android. `@capacitor/android` is installed, but there is no `android/` folder, and nobody has tried it. It needs its own `ProgressCopy` plugin (see above): without one, an export, a reset or an import reports a failure.
+- Signing, TestFlight and the store page: they need the owner's Apple account.

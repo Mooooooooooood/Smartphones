@@ -1,12 +1,6 @@
-import { getDb, type MatchRow } from "./db";
+import { getDb, save, type MatchRow } from "./db";
 
-export async function saveMatch(row: MatchRow): Promise<void> {
-  try {
-    await getDb().matches.add(row);
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const saveMatch = (row: MatchRow) => save(() => getDb().matches.add(row));
 
 /** All finished matches, newest first. */
 export async function loadMatches(): Promise<MatchRow[]> {

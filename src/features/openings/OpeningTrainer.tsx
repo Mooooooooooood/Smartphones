@@ -1,158 +1,139 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import { Chess, type Square } from "chess.js";
-import type { Opening, OpeningNode } from "@/content/openings";
-import { isLearnerTurn, candidatesAt, enumeratePaths, variationCount } from "@/content/openings";
+import { useEffect, useState } from "react";
+import { Chess, type PieceSymbol, type Square } from "chess.js";
+import { OPENINGS, candidatesAt, enumeratePaths, isLearnerTurn, type Opening, type OpeningNode } from "@/content/openings";
+import { CAST } from "@/content/guides";
 import { useProfileStore } from "@/state/profileStore";
-import { markOpeningLearned } from "@/lib/openingProgress";
-import { recordOpeningRep } from "@/lib/openingReview";
+import { isOpeningLearned, lineOf, markOpeningLearned } from "@/lib/openingProgress";
+import { recordOpeningRep, useOpeningReviewCards } from "@/lib/openingReview";
+import { offBook } from "@/domain/training/offBook";
 import { fx } from "@/lib/feedback";
-import PixelTopBar from "@/components/pixel/PixelTopBar";
-import PixelPanel from "@/components/pixel/PixelPanel";
-import PixelButton from "@/components/pixel/PixelButton";
-import ChessBuddy from "@/components/characters/ChessBuddy";
-import { BoardSkeleton } from "@/components/ui/Skeleton";
+import { useOnClient } from "@/lib/onClient";
+import { Count, Icon } from "@/components/ui/art";
+import { StageBar } from "@/components/ui/bars";
+import Board, { type Mark } from "@/components/ui/Board";
+import { Button, LinkButton, Meter } from "@/components/ui/controls";
+import { Waiting } from "@/components/ui/Notice";
+import Stage, { Caption, Note } from "@/components/ui/Stage";
+import { Moves } from "@/features/play/Match";
 
-const TrainerBoard = dynamic(() => import("@/components/TrainerBoard"), { ssr: false, loading: () => <BoardSkeleton /> });
-
-const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const REWARD = 40;
 
 export default function OpeningTrainer({ opening }: { opening: Opening }) {
-  const router = useRouter();
-  const [fen, setFen] = useState(START_FEN);
+  return useOnClient() ? <Rounds opening={opening} /> : <Waiting />;
+}
+
+/** Every line of a new opening is played twice: once along the lights, then from memory. A known opening asks for another line each time it comes back. */
+function Rounds({ opening }: { opening: Opening }) {
+  const lines = enumeratePaths(opening.tree);
+  const box = useOpeningReviewCards()[opening.id]?.box ?? 0;
+  const [round, setRound] = useState(() => {
+    const shown = !isOpeningLearned(opening.id);
+    return { n: 0, shown, line: shown ? lines.findIndex((_, i) => !isOpeningLearned(lineOf(opening.id, i))) : box % lines.length };
+  });
+  return <Line key={round.n} opening={opening} shown={round.shown} line={round.line} onAgain={(line, shown = false) => setRound({ n: round.n + 1, shown, line })} />;
+}
+
+function Line({ opening, shown, line, onAgain }: { opening: Opening; shown: boolean; line: number; onAgain: (line: number, shown?: boolean) => void }) {
   const [path, setPath] = useState<OpeningNode[]>([]);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
-  const rewarded = useRef(false);
+  const [misses, setMisses] = useState(0);
+  const [asked, setAsked] = useState(0); // 1: which piece, 2: and where to
+  const [wrong, setWrong] = useState(""); // why the last move isn't the one
+  const [clean, setClean] = useState(true); // no slip and no hint
+  const [first] = useState(() => !isOpeningLearned(opening.id));
+  const lines = enumeratePaths(opening.tree);
+  const [missing] = useState(() => (first ? lines.findIndex((_, i) => i !== line && !isOpeningLearned(lineOf(opening.id, i))) : -1)); // a line still to learn
 
-  const maxLen = useMemo(() => Math.max(...enumeratePaths(opening.tree).map((p) => p.length)), [opening]);
-  const variations = useMemo(() => variationCount(opening), [opening]);
+  const game = new Chess();
+  const last = path.map((n) => game.move(n.san)).at(-1);
+  const options = candidatesAt(opening, path);
+  const done = !options.length;
+  const mine = !done && isLearnerTurn(opening, path.length);
+  const next = mine ? new Chess(game.fen()).move(options[0].san) : null;
+  const help = shown ? 2 : Math.max(asked, misses - 1);
+  const marks: Record<string, Mark> = {};
+  if (next && help > 0) marks[next.from] = "hint";
+  if (next && help > 1) marks[next.to] = "ring";
 
-  const ply = path.length;
-  const candidates = candidatesAt(opening, path);
-  const done = candidates.length === 0;
-  const learnerToMove = !done && isLearnerTurn(opening, ply);
-  const note = learnerToMove ? candidates[0]?.note : undefined;
-
-  function restart() {
-    rewarded.current = false;
-    setFen(START_FEN);
-    setPath([]);
-    setFeedback(null);
-    setLastMove(null);
+  function step(node: OpeningNode) {
+    setPath([...path, node]);
+    setMisses(0);
+    setAsked(0);
+    setWrong("");
   }
-
-  // Auto-play the opponent's book reply — randomly among sound variations.
+  // The reply from the book.
   useEffect(() => {
-    if (done || learnerToMove) return;
-    const t = setTimeout(() => {
-      const replies = candidatesAt(opening, path);
-      const reply = replies[Math.floor(Math.random() * replies.length)];
-      const g = new Chess(fen);
-      const m = g.move(reply.san);
-      if (m) {
-        setFen(g.fen());
-        setLastMove({ from: m.from, to: m.to });
-        setPath((p) => [...p, reply]);
-      }
-    }, 650);
+    if (done || mine) return;
+    const t = setTimeout(() => step(options.find((o) => o.san === lines[line][path.length].san)!), 650);
     return () => clearTimeout(t);
-  }, [done, learnerToMove, opening, path, fen]);
-
-  // Completion: record a spaced-repetition rep; reward the first time learned.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for every position
+  }, [path.length]);
   useEffect(() => {
-    if (!done || rewarded.current) return;
-    rewarded.current = true;
-    recordOpeningRep(opening.id, true);
-    if (markOpeningLearned(opening.id)) {
+    if (!done || shown) return;
+    if (clean) markOpeningLearned(lineOf(opening.id, line));
+    const known = clean && missing < 0;
+    if (known || !first) recordOpeningRep(opening.id, clean);
+    if (known && markOpeningLearned(opening.id)) {
       fx.chest();
       void useProfileStore.getState().addCoins(REWARD);
-    } else {
-      fx.win();
-    }
-  }, [done, opening.id]);
+    } else (clean ? fx.win : fx.correct)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the line is played out
+  }, [done]);
 
-  function onMove(from: Square, to: Square): boolean {
-    if (!learnerToMove) return false;
-    const probe = new Chess(fen);
-    let san: string | null = null;
-    try { san = probe.move({ from, to, promotion: "q" })?.san ?? null; } catch { san = null; }
-    if (!san) return false;
-    const match = candidates.find((c) => c.san === san);
-    if (match) {
-      setFen(probe.fen());
-      setLastMove({ from, to });
-      setPath((p) => [...p, match]);
-      setFeedback(null);
-      fx.correct();
+  function onMove(from: Square, to: Square, promotion?: PieceSymbol) {
+    const { san } = new Chess(game.fen()).move({ from, to, promotion });
+    const node = options.find((o) => o.san === san);
+    if (node) {
+      step(node);
       return true;
     }
-    setFeedback("That is not the book move here — follow the plan and try again.");
     fx.wrong();
+    setWrong(offBook(opening, path, from + to + (promotion ?? "")));
+    setMisses(misses + 1);
+    setClean(false);
     return false;
   }
 
+  const another = OPENINGS.find((o) => !isOpeningLearned(o.id) && o.id !== opening.id);
   return (
-    <div className="space-y-2.5">
-      <PixelTopBar />
-
-      {/* Header */}
-      <PixelPanel hue={opening.side === "white" ? "gold" : "purple"} className="flex items-center gap-2.5 px-2.5 py-2">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-          <ChessBuddy piece={opening.guide} size={38} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="px-label text-[0.5rem] text-brass">Opening Trainer · {opening.eco}</p>
-          <h1 className="truncate px-title text-[0.9rem] text-cream">{opening.name}</h1>
-        </div>
-        <span className="px-label shrink-0 rounded-[5px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)] px-2 py-1 text-[0.5rem] text-cream">{opening.side === "white" ? "♔ White" : "♚ Black"}</span>
-      </PixelPanel>
-
-      {/* Coach / status */}
+    <Stage
+      bar={
+        <StageBar exit="/openings" exitLabel="Leave the trainer">
+          <h1>{opening.name}</h1>
+          <Meter value={path.length / lines[line].length} label="Moves played" className="mx-auto mt-0.5 max-w-40" />
+        </StageBar>
+      }
+      art="world-forest"
+      who={CAST[opening.guide]}
+      mood={done ? "happy" : wrong ? "think" : "idle"}
+      line={done ? opening.idea : mine ? (options[0].note ?? "Your move.") : path.length ? "Watch the reply." : "White goes first. Watch."}
+      board={<Board fen={game.fen()} last={last} flipped={opening.side === "black"} marks={marks} canMove={mine ? next!.color : null} onMove={onMove} label={`${opening.name}, move ${path.length}.`} />}
+    >
       {done ? (
-        <PixelPanel hue="green" glow="reward" className="flex items-center gap-2 px-2.5 py-2.5">
-          <ChessBuddy piece={opening.guide} size={32} className="tab-bob shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="px-label text-[0.56rem] text-good">Line complete! 🎉</p>
-            <p className="text-[0.58rem] text-muted2">
-              {variations > 1
-                ? "Nice — that's one variation. Drill again to see how the opponent's other replies are met."
-                : `You have learned the main line of the ${opening.name}. Play it in your next game!`}
-            </p>
-          </div>
-        </PixelPanel>
+        shown ? (
+          <Note tone="good" title="That is the line" action={<Button tone="gold" onClick={() => onAgain(line)}>Now from memory</Button>}>The same moves once more, without the lights.</Note>
+        ) : (
+          <Note
+            tone="good"
+            title="Line complete"
+            action={!clean ? <Button tone="gold" onClick={() => onAgain(line)}>Once more</Button> : missing >= 0 ? <Button tone="gold" onClick={() => onAgain(missing, true)}>Show me</Button> : <>
+              {another ? <LinkButton tone="gold" href={`/openings/${another.id}`} aria-label={`Next opening: ${another.name}`}>Next opening</LinkButton> : <LinkButton tone="gold" href="/play">Try it in a match</LinkButton>}
+              <Button small onClick={() => onAgain((line + 1) % lines.length)}>{lines.length > 1 ? "Play another line" : "Once more"}</Button>
+            </>}
+          >
+            <span className="flex flex-wrap items-center gap-x-3">
+              {clean ? `Not one wrong move.${missing < 0 ? "" : ` But ${opening.side === "white" ? "Black" : "White"} can go another way, too.`}` : first ? "Once without a slip or a hint, and it is yours." : "It comes back tomorrow."}
+              {clean && first && missing < 0 ? <Count icon="coin" what={`+${REWARD} coins`}>+{REWARD}</Count> : null}
+            </span>
+          </Note>
+        )
       ) : (
-        <PixelPanel hue={feedback ? "red" : "blue"} className="flex items-center gap-2 px-2.5 py-2">
-          <ChessBuddy piece={opening.guide} size={30} className="shrink-0" />
-          <p className="flex-1 text-[0.6rem] leading-tight text-cream">
-            {feedback ?? (learnerToMove ? note ?? "Your move — play the next move of the line." : "Watch the reply…")}
-          </p>
-        </PixelPanel>
+        <>
+          {wrong ? <Note tone="bad" title={shown || !help ? "Not the plan here" : help > 1 ? "Go to the ring" : "Try the lit piece"}>{wrong}</Note> : <Caption className="w-full">{shown ? "Follow the lights." : "From memory. Which move fits the plan?"}{path.length ? <Moves history={path} /> : null}</Caption>}
+          {shown ? null : <Button small aria-disabled={!mine} onClick={() => { if (mine) { setAsked(asked + 1); setClean(false); } }}><Icon name="bulb" size={12} />{asked ? "Show me the square" : "Hint"}</Button>}
+        </>
       )}
-
-      {/* Progress */}
-      <div className="px-inset flex items-center gap-2 px-2.5 py-1.5">
-        <span className="px-label text-[0.46rem] text-muted2">Move {ply}</span>
-        <div className="px-track h-2 flex-1"><div className="px-track-fill" style={{ width: `${Math.round((ply / maxLen) * 100)}%`, "--fill": "var(--color-good)" } as React.CSSProperties} /></div>
-        {learnerToMove ? <span className="px-label text-[0.46rem] text-brass">Your turn</span> : null}
-      </div>
-
-      {/* Board */}
-      <div className="px-board-frame">
-        <div className="tabiya-board-wrap overflow-hidden rounded-[4px]">
-          <TrainerBoard fen={fen} orientation={opening.side} onMove={onMove} disabled={!learnerToMove} lastMove={lastMove} />
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="grid grid-cols-2 gap-2">
-        <PixelButton onClick={restart} variant="secondary" size="sm">{done && variations > 1 ? "↺ Drill again" : "↺ Restart"}</PixelButton>
-        <PixelButton onClick={() => router.push("/openings")} tone={done ? "green" : undefined} variant={done ? "solid" : "secondary"} size="sm">{done ? "More openings →" : "Back"}</PixelButton>
-      </div>
-    </div>
+    </Stage>
   );
 }

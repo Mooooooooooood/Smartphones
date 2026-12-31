@@ -1,294 +1,162 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import atlas from "@/art/atlas.json";
+import { WORLDS, worldOf } from "@/content/academy/worlds";
 import { useProfileStore, academyStateFrom } from "@/state/profileStore";
-import { lessonsForTier, tierMeta } from "@/content/academy";
-import { tierTheme } from "@/content/academy/tierThemes";
-import {
-  lessonStatus,
-  bossStatus,
-  tierProgress,
-  isTierUnlocked,
-  nextRecommended,
-  type AcademyState,
-} from "@/domain/academy/progression";
-import PixelTopBar from "@/components/pixel/PixelTopBar";
-import PixelPanel from "@/components/pixel/PixelPanel";
-import PixelMapNode, { type MapNodeStatus } from "@/components/pixel/PixelMapNode";
-import PixelOrnateChest from "@/components/pixel/PixelOrnateChest";
-import { Bush, Rock, Flower, Mushroom, CastleFar } from "@/components/pixel/MapScenery";
-import { Cloud } from "@/components/world/Scenery";
-import { StarIcon } from "@/components/pixel/PixelIcon";
-import ChessBuddy from "@/components/characters/ChessBuddy";
-import { GUIDES } from "@/content/guides";
-import RewardModal from "@/components/ui/RewardModal";
+import { bossStatus, isTierUnlocked, lessonStatus, nextRecommended, tierProgress } from "@/domain/academy/progression";
+import { training } from "@/domain/training/practice";
+import { dueSkills, SKILL, STAGES, stageOf } from "@/domain/training/srs";
+import { fx } from "@/lib/feedback";
+import { Building, Hero, Icon, Sign, Sprite } from "@/components/ui/art";
+import { TopBar, useHero } from "@/components/ui/bars";
+import { Button, LinkButton, Meter, Row, Sheet } from "@/components/ui/controls";
+import { Waiting } from "@/components/ui/Notice";
+import { Burst } from "@/features/home/Moments";
 
-const MID_REWARD_ID = "tier0-mid";
-const MID_REWARD_XP = 40;
-const TIERS = [0, 1, 2, 3];
+/** A reward on the way: after the fourth lesson of the first world. */
+const CHEST = { tier: 0, after: 4, id: "tier0-mid", xp: 40, at: [212, 304] };
 
-const ANCHORS = [
-  { l: 50, b: 4 }, { l: 27, b: 15 }, { l: 70, b: 24 }, { l: 31, b: 35 },
-  { l: 68, b: 45 }, { l: 35, b: 55 }, { l: 64, b: 64 }, { l: 47, b: 73 },
-];
-
-function PixelTree({ x, b, s = 22 }: { x: number; b: number; s?: number }) {
+/** Lessons and openings share the Academy tab. */
+export function AcademyTabs() {
+  const path = usePathname();
   return (
-    <svg className="px-crisp absolute" style={{ left: `${x}%`, bottom: `${b}%`, width: s, height: s }} viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden>
-      <rect x="4" y="7" width="2" height="3" fill="#6e431d" />
-      <rect x="3" y="1" width="4" height="2" fill="#3f8a4a" />
-      <rect x="2" y="3" width="6" height="2" fill="#347a40" />
-      <rect x="1" y="5" width="8" height="2" fill="#2c6837" />
-      <rect x="3" y="2" width="2" height="1" fill="#5cb368" />
-    </svg>
-  );
-}
-
-function TierWorld({
-  tier,
-  state,
-  onClaimMid,
-  midClaimed,
-}: {
-  tier: number;
-  state: AcademyState;
-  onClaimMid: () => void;
-  midClaimed: boolean;
-}) {
-  const completed = useProfileStore((s) => s.completed);
-  const unlocked = isTierUnlocked(tier, state);
-  const lessons = lessonsForTier(tier).slice(0, ANCHORS.length);
-  const prog = tierProgress(tier, state);
-  const meta = tierMeta(tier);
-  const boss = meta?.boss;
-  const bStatus = boss ? bossStatus(boss.id, state) : "locked";
-  const tierName = (meta?.title ?? `Tier ${tier}`).replace(/^Tier \d+ · /, "");
-
-  const starsEarned = lessons.reduce((sum, l) => sum + (completed[l.id]?.stars ?? 0), 0);
-  const starsTotal = lessons.length * 3;
-
-  const current = lessons.find((l) => lessonStatus(l, state) === "available");
-  const midReady = tier === 0 && prog.done >= 4 && !midClaimed;
-
-  const nodes = lessons.map((lesson, i) => {
-    const st = lessonStatus(lesson, state);
-    const status: MapNodeStatus = st === "completed" ? "completed" : st === "available" ? "current" : "locked";
-    return { lesson, status, stars: completed[lesson.id]?.stars ?? 0, x: ANCHORS[i].l, y: ANCHORS[i].b };
-  });
-  const pts = ANCHORS.slice(0, lessons.length).map((a) => `${a.l} ${100 - a.b}`);
-  const pathD = `M ${pts.join(" L ")}`;
-  const theme = tierTheme(tier);
-
-  return (
-    <div className="w-full shrink-0 space-y-2 px-0.5">
-      {/* Tier summary badge */}
-      <PixelPanel hue="gold" className="flex items-center justify-between gap-2 px-3 py-1.5">
-        <div className="flex items-center gap-1.5">
-          <span aria-hidden>🛡️</span>
-          <div>
-            <div className="px-label text-[0.56rem] text-brass">Tier {tier}</div>
-            <div className="px-label text-[0.5rem] text-muted2">Class Lv. {prog.done + 1}</div>
-          </div>
-        </div>
-        <div className="min-w-0 flex-1 px-2">
-          <div className="px-track h-2.5">
-            <div className="px-track-fill" style={{ width: `${Math.round(prog.pct * 100)}%`, "--fill": "var(--color-good)" } as React.CSSProperties} />
-          </div>
-        </div>
-        <div className="px-inset flex items-center gap-1 px-1.5 py-1">
-          <StarIcon size={11} />
-          <span className="font-display text-[0.52rem] text-cream">{starsEarned}/{starsTotal}</span>
-        </div>
-      </PixelPanel>
-
-      {/* Map */}
-      <PixelPanel hue={unlocked ? "green" : "purple"} className="relative overflow-hidden p-0">
-        <div className={`relative h-[560px] w-full ${unlocked ? "" : "opacity-60 grayscale"}`} style={{ background: theme.sky }}>
-          {/* distant sky decor */}
-          <CastleFar size={86} className="absolute left-1/2 top-2 -translate-x-1/2 opacity-90" />
-          <Cloud className="absolute left-3 top-4 tab-drift" scale={0.8} />
-          <Cloud className="absolute right-4 top-10 tab-drift" scale={1} />
-          {/* foliage */}
-          <PixelTree x={4} b={22} s={30} />
-          <PixelTree x={86} b={58} s={26} />
-          <PixelTree x={8} b={68} s={24} />
-          <PixelTree x={82} b={14} s={26} />
-          <Bush className="absolute" style={{ left: "16%", bottom: "8%" }} size={30} />
-          <Bush className="absolute" style={{ right: "14%", bottom: "20%" }} size={26} />
-          <Bush className="absolute" style={{ left: "70%", bottom: "76%" }} size={24} />
-          <Rock className="absolute" style={{ left: "8%", bottom: "44%" }} size={24} />
-          <Rock className="absolute" style={{ right: "9%", bottom: "70%" }} size={20} />
-          <Mushroom className="absolute" style={{ left: "24%", bottom: "30%" }} size={16} />
-          <Mushroom className="absolute" style={{ right: "26%", bottom: "52%" }} size={15} />
-          <Flower className="absolute" style={{ left: "12%", bottom: "16%" }} size={14} />
-          <Flower className="absolute" style={{ right: "20%", bottom: "12%" }} size={14} petal="#ffd24a" />
-          <Flower className="absolute" style={{ left: "60%", bottom: "8%" }} size={13} petal="#b48cff" />
-          {/* pond */}
-          <div className="absolute" style={{ right: "6%", bottom: "32%", width: 50, height: 26, background: theme.pond, borderRadius: "50%", border: `2px solid ${theme.pondBorder}` }} aria-hidden />
-
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <path d={pathD} fill="none" stroke={theme.pathStroke} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            <path d={pathD} fill="none" stroke={theme.pathDash} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray="0.1 9" vectorEffect="non-scaling-stroke" />
-          </svg>
-
-          {/* Final trial */}
-          <Link href={boss && bStatus !== "locked" ? `/academy/boss/${boss.id}` : "#"} className="absolute left-1/2 -translate-x-1/2" style={{ bottom: "80%" }}>
-            <div className="flex flex-col items-center">
-              <span className="px-label mb-0.5 rounded-[3px] border border-[var(--px-edge)] bg-[var(--color-panel)] px-1 text-[0.5rem] text-brass">Trial</span>
-              <div className={`flex h-12 w-12 items-center justify-center rounded-[7px] border-[3px] font-display text-xl ${
-                bStatus === "completed" ? "border-[var(--px-edge)] bg-brass text-[color:var(--color-on-accent)] tab-glow-reward"
-                : bStatus === "ready" ? "border-brass bg-[#243056] text-brass tab-pulse"
-                : "border-[#243056] bg-[#1a2344] text-muted2"}`} style={{ boxShadow: "0 0 0 2px var(--px-edge)" }}>
-                {bStatus === "completed" ? "✓" : "♛"}
-              </div>
-            </div>
-          </Link>
-
-          {/* Treasure */}
-          <button type="button" onClick={midReady ? onClaimMid : undefined} aria-label={midReady ? "Claim mid-tier treasure reward" : "Mid-tier treasure (locked)"} className="absolute" style={{ right: "8%", bottom: "44%" }}>
-            <div className="flex flex-col items-center">
-              <PixelOrnateChest state={tier === 0 && midClaimed ? "open" : midReady ? "ready" : "locked"} size={44} />
-              <span className="px-label rounded-[3px] border border-[var(--px-edge)] bg-[#5a3a18] px-1 text-[0.5rem] text-[#ffe0a0]">Treasure</span>
-            </div>
-          </button>
-
-          {/* Nodes */}
-          {nodes.map((nd) => {
-            const tappable = nd.status !== "locked";
-            const inner = <PixelMapNode n={nd.lesson.order} status={nd.status} stars={nd.stars} size={42} />;
-            return (
-              <div key={nd.lesson.id} className="absolute -translate-x-1/2 translate-y-1/2" style={{ left: `${nd.x}%`, bottom: `${nd.y}%` }}>
-                {tappable ? <Link href={`/academy/${nd.lesson.id}`} aria-label={nd.lesson.title}>{inner}</Link> : inner}
-              </div>
-            );
-          })}
-
-          {/* Current lesson overlay */}
-          {current ? (
-            <Link href={`/academy/${current.id}`} className="absolute left-1.5 top-1.5 w-[37%]">
-              <PixelPanel hue="blue" className="px-1.5 py-1.5">
-                <p className="px-label text-[0.5rem] text-brass">Current ›</p>
-                <p className="mt-0.5 truncate text-[0.52rem] font-bold text-cream">{current.title}</p>
-                <div className="px-track mt-1 h-1.5">
-                  <div className="px-track-fill" style={{ width: `${Math.round(prog.pct * 100)}%`, "--fill": "var(--color-good)" } as React.CSSProperties} />
-                </div>
-              </PixelPanel>
-            </Link>
-          ) : null}
-
-          {/* Stars overlay */}
-          <div className="absolute right-1.5 top-1.5 w-[37%]">
-            <PixelPanel hue="purple" className="px-1.5 py-1.5">
-              <p className="px-label text-[0.5rem] text-brass">Stars</p>
-              <div className="mt-0.5 flex items-center gap-1">
-                <StarIcon size={12} />
-                <span className="font-display text-[0.6rem] text-cream">{starsEarned}/{starsTotal}</span>
-              </div>
-              <div className="px-track mt-1 h-1.5">
-                <div className="px-track-fill" style={{ width: `${starsTotal ? Math.round((starsEarned / starsTotal) * 100) : 0}%`, "--fill": "var(--color-brass)" } as React.CSSProperties} />
-              </div>
-            </PixelPanel>
-          </div>
-
-          {/* Locked overlay */}
-          {!unlocked ? (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="px-panel px-3 py-2 text-center">
-                <p className="px-label text-[0.5rem] text-brass">🔒 Locked</p>
-                <p className="mt-0.5 text-[0.52rem] text-muted2">Clear the Tier 0 Trial</p>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </PixelPanel>
-
-      {/* Bottom strip */}
-      <PixelPanel hue="gold" className="flex items-center gap-2 px-2.5 py-1.5">
-        <div className="flex shrink-0 items-center gap-1">
-          <ChessBuddy piece={GUIDES.oracle.piece} size={22} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="px-label text-[0.5rem] text-brass">Tier {tier}: {tierName}</p>
-          <p className="truncate text-[0.5rem] text-muted2">{prog.done}/{prog.total} lessons · master the basics.</p>
-        </div>
-        <PixelOrnateChest state={tier === 0 && midClaimed ? "open" : "locked"} size={28} />
-      </PixelPanel>
-    </div>
+    <nav aria-label="Academy" className="mt-3 flex gap-1">
+      {[["/academy", "Lessons"], ["/openings", "Openings"]].map(([href, name]) => <LinkButton key={href} small href={href} className="flex-1" aria-current={path.startsWith(href) ? "page" : undefined}>{name}</LinkButton>)}
+    </nav>
   );
 }
 
 export default function AcademyScreen() {
-  const completed = useProfileStore((s) => s.completed);
-  const bossClearedMap = useProfileStore((s) => s.bossCleared);
-  const claimedRewards = useProfileStore((s) => s.claimedRewards);
-  const claimReward = useProfileStore((s) => s.claimReward);
-  const hydrated = useProfileStore((s) => s.hydrated);
-  const [modal, setModal] = useState<{ open: boolean; xp: number }>({ open: false, xp: 0 });
-  const [tierIdx, setTierIdx] = useState(0);
-  const autoTiered = useRef(false);
-
+  const { completed, bossCleared, cards, claimedRewards, claimReward, hydrated } = useProfileStore();
+  const hero = useHero();
+  const state = academyStateFrom(completed, bossCleared);
+  const next = nextRecommended(state);
+  const frontier = next.lesson?.tier ?? next.boss?.tier ?? WORLDS.length - 1;
+  const [picked, setPicked] = useState<number | null>(null);
+  const [said, setSaid] = useState("");
+  const [chest, setChest] = useState(false);
+  const here = useRef<HTMLLIElement>(null);
+  const world = worldOf(picked ?? frontier);
   useEffect(() => {
-    void useProfileStore.getState().hydrate();
-  }, []);
+    const stop = here.current?.firstElementChild; // the list item itself has no height
+    if (stop && stop.getBoundingClientRect().bottom > innerHeight - 140) stop.scrollIntoView({ block: "center" });
+  }, [hydrated, world.tier]);
+  if (!hydrated) return <Waiting />;
 
-  const state = academyStateFrom(completed, bossClearedMap);
-  const midClaimed = Boolean(claimedRewards[MID_REWARD_ID]);
-
-  // Once progress has loaded, open on the tier the player is currently working
-  // through (the next recommended lesson/boss). One-time, so paging back to
-  // review an earlier tier isn't snapped forward.
-  useEffect(() => {
-    if (!hydrated || autoTiered.current) return;
-    autoTiered.current = true;
-    const step = nextRecommended(state);
-    const target = step.lesson?.tier ?? step.boss?.tier ?? 0;
-    setTierIdx(Math.min(Math.max(target, 0), TIERS.length - 1));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, completed, bossClearedMap]);
-
-  async function claimMidChest() {
-    const got = await claimReward(MID_REWARD_ID, MID_REWARD_XP);
-    if (got > 0) setModal({ open: true, xp: got });
-  }
+  const { stops } = atlas.worlds[world.art as keyof typeof atlas.worlds];
+  const { done, total, pct } = tierProgress(world.tier, state);
+  const due = dueSkills(cards);
+  const stage = (id: string) => stageOf(Boolean(completed[id]), cards[SKILL + id]);
+  const towers = world.lessons.filter((l) => stage(l.id) === 4).length;
+  const open = isTierUnlocked(world.tier, state);
+  const trial = world.boss ? bossStatus(world.boss.id, state) : "locked";
+  const claimed = Boolean(claimedRewards[CHEST.id]);
+  const turn = (by: number) => { fx.tap(); setPicked(world.tier + by); };
 
   return (
-    <div className="space-y-2">
-      <PixelTopBar star />
-
-      {/* Title bar */}
-      <PixelPanel hue="gold" className="flex items-center justify-between gap-2 px-3 py-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-brass" aria-hidden>🌿</span>
-          <div>
-            <h1 className="px-title text-[1.15rem] leading-none">Academy</h1>
-            <p className="px-label mt-0.5 text-[0.52rem] text-muted2">Learn · Practice · Master</p>
+    <div className="academy" onPointerDown={() => setSaid("")}>
+      <div className="page">
+        <TopBar />
+        <AcademyTabs />
+        <h1 className="sr-only">Academy</h1>
+        {due.length ? <div className="mt-3"><Row href="/training" picture={<Icon name="lamp" size={24} />} title="Today's training">{training(due).length} short tasks from your lessons</Row></div> : null}
+        <section aria-label="World" className="box mt-3 flex items-center py-2 wide:hidden">
+          <button type="button" className={`icon-btn ${world.tier ? "" : "hush"}`} aria-label="World before this one" onClick={() => turn(-1)}><Sign name="back" /></button>
+          <div className="min-w-0 flex-1 text-center">
+            <h2 className="text-m big:text-s">{world.name}</h2>
+            <p className="mb-2 text-soft">{open ? <>{done} of {total} lessons{towers ? `, ${towers} tower${towers > 1 ? "s" : ""}` : ""}</> : "Not open yet"}</p>
+            <Meter value={pct} fill="var(--color-good)" />
           </div>
-        </div>
-        {/* tier pager arrows */}
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => setTierIdx((i) => Math.max(0, i - 1))} disabled={tierIdx === 0}
-            className="px-inset flex h-7 w-7 items-center justify-center text-brass disabled:opacity-30 active:translate-y-0.5" aria-label="Previous tier">‹</button>
-          <div className="flex gap-1">
-            {TIERS.map((t, i) => (
-              <span key={t} className={`h-2 w-2 rounded-full border-2 border-[var(--px-edge)] ${i === tierIdx ? "bg-brass" : "bg-[var(--color-ink)]"}`} />
-            ))}
-          </div>
-          <button type="button" onClick={() => setTierIdx((i) => Math.min(TIERS.length - 1, i + 1))} disabled={tierIdx === TIERS.length - 1}
-            className="px-inset flex h-7 w-7 items-center justify-center text-brass disabled:opacity-30 active:translate-y-0.5" aria-label="Next tier">›</button>
-        </div>
-      </PixelPanel>
-
-      {/* Horizontal tier pager */}
-      <div className="overflow-hidden">
-        <div className="flex transition-transform duration-300 ease-out" style={{ transform: `translateX(-${tierIdx * 100}%)` }}>
-          {TIERS.map((t) => (
-            <TierWorld key={t} tier={t} state={state} onClaimMid={claimMidChest} midClaimed={midClaimed} />
-          ))}
-        </div>
+          <button type="button" className={`icon-btn ${world.tier + 1 < WORLDS.length ? "" : "hush"}`} aria-label="World after this one" onClick={() => turn(1)}><Sign name="next" /></button>
+        </section>
+        <ul className="mt-3 hidden gap-2 wide:grid">
+          {WORLDS.map((w) => {
+            const p = tierProgress(w.tier, state);
+            return (
+              <li key={w.tier}>
+                <Button small aria-pressed={w.tier === world.tier} className="w-[calc(100%-2*var(--px))] !flex-col !items-stretch !gap-1 !py-2 !text-left" onClick={() => setPicked(w.tier)}>
+                  <span className="flex justify-between gap-3"><span className="text-m font-m">{w.name}</span>{isTierUnlocked(w.tier, state) ? <span>{p.done} of {p.total}</span> : <Sign name="lock" label="Locked" />}</span>
+                  <Meter value={p.pct} fill="var(--color-good)" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
-      <RewardModal open={modal.open} onClose={() => setModal({ open: false, xp: 0 })} title="Path Reward!" xp={modal.xp} piece="king" subtitle="A treasure for reaching the halfway mark." />
+      <div className="map-frame">
+        <div className={`map a-world-${world.art}`} data-open={open} style={{ "--tall": atlas.worlds[world.art as keyof typeof atlas.worlds].height } as CSSProperties}>
+          <Weather art={world.art} />
+          <ol>
+            {world.lessons.map((l, i) => {
+              const status = lessonStatus(l, state);
+              const now = l === next.lesson;
+              return (
+                <li key={l.id} ref={now ? here : undefined}>
+                  <Stop at={stops[i]} href={status === "locked" ? undefined : `/academy/${l.id}`} onLocked={fx.wrong} picture={status === "completed" ? <Building world={world.tier} stage={stage(l.id)} dark={due.includes(l.id)} /> : <Sprite sheet="stones" x={status === "locked" ? 0 : 36} w={36} h={28} />}>
+                    <span className={status === "locked" ? "text-soft" : ""}>{l.title}</span>
+                    {status === "completed" ? <span className={due.includes(l.id) ? "text-gold" : "text-soft"}><span className="sr-only">, </span>{STAGES[stage(l.id)]}{due.includes(l.id) ? ", dark" : ""}</span> : null}
+                    {now ? <span className="btn btn-gold btn-small">Start</span> : null}
+                  </Stop>
+                  {now ? <Traveller at={stops[i]}><Hero {...hero} /></Traveller> : null}
+                </li>
+              );
+            })}
+            {world.boss ? (
+              <li ref={world.boss === next.boss ? here : undefined}>
+                <Stop at={stops[world.lessons.length]} href={trial === "locked" ? undefined : `/academy/boss/${world.boss.id}`} onLocked={fx.wrong} picture={<Sprite sheet="gates" x={trial === "completed" ? 48 : 0} w={48} h={48} />}>
+                  <span className={trial === "locked" ? "text-soft" : ""}>Vera&apos;s trial</span>
+                  {trial === "completed" ? <span className="flex items-center gap-1 text-good"><Sign name="check" />Passed</span> : null}
+                  {world.boss === next.boss ? <span className="btn btn-gold btn-small">Take the trial</span> : trial === "ready" ? <span className="text-soft">Skip ahead</span> : null}
+                </Stop>
+                {world.boss === next.boss ? <Traveller at={[stops[world.lessons.length][0], stops[world.lessons.length][1] + 14]}><Hero {...hero} /></Traveller> : null}
+              </li>
+            ) : null}
+            {world.tier === CHEST.tier ? (
+              <li>
+                <button type="button" className="chest" style={{ "--x": CHEST.at[0], "--y": CHEST.at[1] } as CSSProperties} aria-label={claimed ? "Chest, already opened" : `Chest with ${CHEST.xp} XP`} onClick={() => {
+                  if (claimed) return setSaid("You have already emptied this chest.");
+                  if (done < CHEST.after) { fx.wrong(); return setSaid(`This chest holds ${CHEST.xp} XP. It opens after ${CHEST.after} lessons.`); }
+                  fx.chest();
+                  setChest(true);
+                  void claimReward(CHEST.id, CHEST.xp);
+                }}>
+                  <Icon name={claimed ? "chestOpen" : "chest"} size={24} className={claimed ? "" : done >= CHEST.after ? "eager" : "dim"} />
+                </button>
+              </li>
+            ) : null}
+          </ol>
+        </div>
+      </div>
+      {open ? <p role="status" className={said ? "toast box box-paper" : "sr-only"}>{said}</p> : (
+        <div className="toast box box-paper grid justify-items-center gap-2 text-center">
+          <p>{world.tier - frontier > 1 ? `${world.tier - frontier} trials lead here. The next one waits` : "The way here leads through Vera's trial"} in {worldOf(frontier).name}.</p>
+          <LinkButton tone="gold" small href={`/academy/boss/${worldOf(frontier).boss.id}`}>Take the trial</LinkButton>
+        </div>
+      )}
+      <Sheet open={chest} onClose={() => setChest(false)} label="Chest" className="moment">
+        <div className="box p-4 text-center">
+          <div className="relative mx-auto grid w-fit place-items-center [--px:4px]"><i className="rays" /><Burst /><Icon name="chestOpen" size={24} className="arrive" /></div>
+          <h2 className="mt-4 text-l">+{CHEST.xp} XP</h2>
+          <p className="mt-1 text-soft">For your first {CHEST.after} lessons.</p>
+          <Button tone="gold" className="mt-4 w-[calc(100%-2*var(--px))]" onClick={() => setChest(false)}>Onward</Button>
+        </div>
+      </Sheet>
     </div>
   );
 }
+
+const spot = ([x, y]: number[]) => ({ "--x": x, "--y": y }) as CSSProperties;
+/** A stone or a gate with its name, on the side of the path that has more room. */
+function Stop({ at, href, onLocked, picture, children }: { at: number[]; href?: string; onLocked: () => void; picture: ReactNode; children: ReactNode }) {
+  const props = { className: "stop", "data-side": at[0] >= 144 ? "left" : "right", style: spot(at) };
+  const inside = <><span className="relative">{picture}{href ? null : <Sign name="lock" label="Locked:" className="stop-lock" />}</span><span className="plate">{children}</span></>;
+  return href ? <Link href={href} {...props} onClick={fx.tap}>{inside}</Link> : <button type="button" {...props} onClick={onLocked}>{inside}</button>;
+}
+const Traveller = ({ at, children }: { at: number[]; children: ReactNode }) => <span className="traveller" style={spot(at)}>{children}</span>;
+
+/** Something in the air of each world: seeds, fireflies, leaves, snow. */
+const Weather = ({ art }: { art: string }) => <span className="weather" data-art={art} aria-hidden>{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 9) % 100}%`, top: `${(i * 23 + 4) % 96}%`, animationDelay: `${-((i * 1.7) % 9)}s` }} />)}</span>;

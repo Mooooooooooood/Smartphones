@@ -1,0 +1,114 @@
+110 states × 7 views (320, SE, 390, 430, iPad 820, iPad 1180, 390 night), text at 150 %
+
+✓ welcome
+✓ home-new
+✓ home
+✓ home-dawn
+✓ home-dusk
+✓ home-guests
+✓ new-hero
+✓ level-up
+✓ gift
+✓ streak
+✓ settings
+✓ settings-erase
+✓ shop-boards
+✓ shop-pieces
+✓ shop-heroes
+✓ shop-titles
+✓ shop-items
+✓ academy-new
+✓ academy
+✓ academy-locked
+✓ academy-chest
+✓ academy-trial
+✓ lesson-talk
+✓ lesson-demo  [board squares 40/44/48/52/78/81/48 px]
+✓ lesson-demo-over  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-tap  [board squares 40/44/48/52/78/78/48 px]
+✓ lesson-tap-wrong  [board squares 40/44/48/52/81/81/48 px]
+✓ lesson-pick  [board squares 40/46/48/52/78/78/48 px]
+✓ lesson-pick-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-move  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-right  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-hint  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-trail  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-win  [board squares 40/44/48/52/78/78/48 px]
+✓ camp-built
+✓ game  [board squares 40/46/48/52/78/81/48 px]
+✓ game-right  [board squares 40/46/48/52/81/81/48 px]
+✓ hut-built
+✓ game-rest
+✓ house-dark
+✓ tower
+✓ lesson-locked
+✓ lesson-nowhere
+✓ trial-locked
+✓ trial-early
+✓ trial-start
+✓ trial  [board squares 40/46/48/52/81/81/48 px]
+✓ trial-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ trial-passed
+✓ trial-failed
+✓ training  [board squares 40/46/48/52/78/78/48 px]
+✓ training-over
+✓ training-none
+✓ puzzles-new
+✓ puzzles
+✓ puzzle  [board squares 40/44/48/52/78/78/48 px]
+✓ puzzle-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-missed  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-way  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-hint  [board squares 40/44/48/52/78/81/48 px]
+✓ puzzle-solved  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-climb  [board squares 40/44/48/52/78/78/48 px]
+✓ puzzle-set
+✓ puzzles-none-due
+✓ play-new
+✓ play
+✓ match  [board squares 40/44/48/52/81/81/48 px]
+✓ match-help  [board squares 40/46/48/52/81/81/48 px]
+✓ match-hint  [board squares 40/46/48/52/81/81/48 px]
+✓ match-warning  [board squares 40/46/48/52/81/81/48 px]
+✓ match-resign  [board squares 40/46/48/52/81/81/48 px]
+✓ match-over  [board squares 40/46/48/52/81/81/48 px]
+✓ match-result
+✓ practice  [board squares 40/44/48/52/78/81/48 px]
+✓ promotion  [board squares 40/44/48/52/81/81/48 px]
+✓ forbidden  [board squares 40/44/48/52/78/81/48 px]
+✓ review  [board squares 40/46/48/52/78/81/48 px]
+✓ review-moment  [board squares 40/46/48/52/78/81/48 px]
+✓ review-wrong  [board squares 40/46/48/52/78/81/48 px]
+✓ review-shown  [board squares 40/46/48/52/81/81/48 px]
+✓ review-working  [board squares 40/44/48/52/78/81/48 px]
+✓ review-missing
+✓ capsules
+✓ capsules-first
+✓ capsules-no-token
+✓ capsules-empty
+✓ capsules-all
+✓ capsule-title
+✓ capsule-color
+✓ capsule-burst
+✓ capsule-board
+✓ capsule-thing
+✓ capsule-sky
+✓ capsule-friend
+✓ capsule-set
+✓ openings
+✓ opening  [board squares 40/44/48/52/78/81/48 px]
+✓ opening-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ opening-recall  [board squares 40/46/48/52/81/81/48 px]
+✓ opening-done  [board squares 40/46/48/52/81/81/48 px]
+✓ profile-new
+✓ profile
+✓ profile-badge
+✓ about
+✓ privacy
+✓ offline
+✓ unsaved
+✓ error
+✓ not-found
+
+PASS  0 problems

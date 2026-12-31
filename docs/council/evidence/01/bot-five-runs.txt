@@ -1,0 +1,13 @@
+Five runs of npm run test:bot, three at the same time, then two. SHA-256 of each output:
+  run 1: a432c4c8074d067e56d4
+  run 2: a432c4c8074d067e56d4
+  run 3: a432c4c8074d067e56d4
+  run 4: a432c4c8074d067e56d4
+  run 5: a432c4c8074d067e56d4
+
+Output of run 5:
+  fingerprint of the 12 games: a2a72b372a46
+  hanging piece taken, out of 80: pip 34, bramble 39, gallop 54, vex 73, sable 80, onyx 80
+  
+  52 passed, 0 failed
+  ✓ All bot checks passed

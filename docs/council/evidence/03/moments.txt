@@ -1,0 +1,34 @@
+PASS  capture: it moves in a way of its own
+      taken; 2 notes; buzz [28]
+PASS  capture: a sound of its own
+PASS  capture: a vibration of its own
+PASS  capture: nothing gives it away before the piece has landed
+PASS  capture, Reduce Motion: nothing moves
+PASS  capture, Reduce Motion: same sound and vibration, and words that say it
+PASS  check: it moves in a way of its own
+      startle; 3 notes; buzz [[14,50,22]]
+PASS  check: a sound of its own
+PASS  check: a vibration of its own
+PASS  check: nothing gives it away before the piece has landed
+PASS  check, Reduce Motion: nothing moves
+PASS  check, Reduce Motion: same sound and vibration, and words that say it
+PASS  checkmate: it moves in a way of its own
+      ground, stay, fall; 5 notes; buzz [[40,60,24,50,24,50,60]]
+PASS  checkmate: a sound of its own
+PASS  checkmate: a vibration of its own
+PASS  checkmate: nothing gives it away before the piece has landed
+PASS  checkmate, Reduce Motion: nothing moves
+PASS  checkmate, Reduce Motion: same sound and vibration, and words that say it
+PASS  a new level: it moves in a way of its own
+      turn, arrive; 7 notes; buzz [8,[12,40,12,40,12,40,50]]
+PASS  a new level: a sound of its own
+PASS  a new level: a vibration of its own
+PASS  a new level, Reduce Motion: nothing moves
+PASS  a new level, Reduce Motion: same sound and vibration, and words that say it
+PASS  a day in a row: it moves in a way of its own
+      kindle, ember, pop; 3 notes; buzz [8,[8,20,12,20,16,20,24]]
+PASS  a day in a row: a sound of its own
+PASS  a day in a row: a vibration of its own
+PASS  a day in a row, Reduce Motion: nothing moves
+PASS  a day in a row, Reduce Motion: same sound and vibration, and words that say it
+PASSED: 28 of 28

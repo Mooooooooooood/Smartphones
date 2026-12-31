@@ -1,0 +1,25 @@
+The phone's text sizes in between, each on every screen and state. First with the letters of this machine (Inter, close to the iPhone's).
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 133 %, three dots to a point
+PASS  0 problems
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 131 %, plain letters
+PASS  0 problems
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 150 %, plain letters
+PASS  0 problems
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 175 %, plain letters
+PASS  0 problems
+
+Then with wider letters like those of GitHub's machine (DejaVu Sans).
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 131 %, plain letters
+PASS  0 problems
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 150 %, plain letters
+PASS  0 problems
+
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 175 %, plain letters
+PASS  0 problems
+

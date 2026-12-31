@@ -1,40 +1,17 @@
-import type { BuddyPiece } from "@/components/characters/ChessBuddy";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 
-/**
- * Pawnquest guide cast — each guide has a colour identity, a home section, and a
- * role, so characters never appear at random. Gold is the player; red is the
- * elite rival. This registry is the single source of truth for "who owns what".
- */
-export type GuideId = "player" | "scholar" | "tactician" | "sentinel" | "oracle" | "rival";
-export type GuideColor = "gold" | "blue" | "green" | "orange" | "purple" | "red";
-export type Section = "profile" | "academy" | "puzzles" | "play" | "academy-gate";
+/** Lessons name their speaker by piece; these are the characters behind the names. */
+export const CAST: Record<BuddyPiece, string> = { pawn: "pip", knight: "gallop", rook: "bramble", bishop: "bea", queen: "vera", king: "cassius" };
+export const nameOf = (who: string) => who[0].toUpperCase() + who.slice(1);
 
-export interface Guide {
-  id: GuideId;
-  name: string;
-  piece: BuddyPiece;
-  color: GuideColor;
-  /** Which section this guide belongs to / hosts. */
-  home: Section;
-  role: string;
-}
-
-export const GUIDES: Record<GuideId, Guide> = {
-  // Gold = the player's own identity.
-  player: { id: "player", name: "You", piece: "king", color: "gold", home: "profile", role: "Your hero" },
-  // Blue = Academy / foundational learning.
-  scholar: { id: "scholar", name: "Pip", piece: "pawn", color: "blue", home: "academy", role: "Academy guide" },
-  // Green = Puzzles / tactics.
-  tactician: { id: "tactician", name: "Gallop", piece: "knight", color: "green", home: "puzzles", role: "Tactics coach" },
-  // Orange = steady practical play coach.
-  sentinel: { id: "sentinel", name: "Bramble", piece: "rook", color: "orange", home: "play", role: "Play coach" },
-  // Purple = advanced gate / tier trials.
-  oracle: { id: "oracle", name: "Vera", piece: "queen", color: "purple", home: "academy-gate", role: "Trial host" },
-  // Red = elite rival / extreme challenger.
-  rival: { id: "rival", name: "Vex", piece: "queen", color: "red", home: "play", role: "Elite rival" },
+/** What a guide says to a right answer. The work is praised, never the talent. */
+const CHEERS: Record<string, string[]> = {
+  pip: ["We did that. Well, you did.", "One step closer to the crown.", "I saw it too. A bit later.", "Small steps count."],
+  gallop: ["Nicely ridden.", "Straight over the fence.", "That is how we ride.", "They never saw it coming."],
+  bramble: ["That holds.", "One stone on the next.", "Solid as my north wall.", "Neat. I like neat."],
+  bea: ["Quietly done.", "You looked at the whole line.", "Calm eyes see more.", "Yes. Along the light."],
+  vera: ["Good. Go on.", "I expected nothing less.", "Not bad. I say that once a year.", "You may keep that one."],
+  cassius: ["Well ruled.", "Slow and right beats quick.", "The old king nods.", "That is how games are won."],
 };
-
-/** The guide that owns a given section (the one allowed to appear there). */
-export function guideForSection(section: Section): Guide {
-  return Object.values(GUIDES).find((g) => g.home === section) ?? GUIDES.player;
-}
+/** The same words for the same position, another time for the next one. */
+export const cheer = (who: string, fen: string) => CHEERS[who][[...fen].reduce((sum, c) => sum + c.charCodeAt(0), 0) % CHEERS[who].length];

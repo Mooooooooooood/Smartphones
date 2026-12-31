@@ -1,0 +1,19 @@
+396,515 wrong moves in puzzles, 1120 in lessons, 0 faults
+68 different sentences, the most frequent:
+  24 %  They's piece takes your piece on #.
+  19 %  Your piece isn't safe on #: They's piece takes it.
+  13 %  That doesn't attack the piece. There is a checkmate here.
+  10 %  That doesn't attack the piece. You can force checkmate here.
+   5 %  They answers with checkmate: piece to #.
+   4 %  On # your piece attacks nothing. They left a piece undefended.
+   4 %  That piece move misses the chance. They left a piece undefended.
+   2 %  On # your piece attacks nothing. A check wins something here.
+   2 %  That piece move misses the chance. A check wins something here.
+   2 %  On # your piece attacks nothing. One move attacks two pieces at once.
+   2 %  That piece move misses the chance. One of your pawns can become a piece.
+   2 %  Check, but They's piece takes your piece.
+   1 %  That piece move misses the chance. One move attacks two pieces at once.
+   1 %  The piece you attack moves away to #. They left a piece undefended.
+
+1173 passed, 0 failed
+✓ Every wrong move gets a true reason

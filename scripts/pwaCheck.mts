@@ -84,9 +84,10 @@ for (const rel of ICON_FILES) {
 }
 
 // ---- Service worker + offline shell ----
-check("service worker file exists", existsSync(join(root, "public/sw.js")), true);
-const sw = existsSync(join(root, "public/sw.js")) ? readFileSync(join(root, "public/sw.js"), "utf8") : "";
-check("service worker precaches /offline", sw.includes('"/offline"'), true);
+// Built from this route; `npm run check:offline` proves in a browser that it works.
+const sw = readFileSync(join(root, "src/app/sw.js/route.ts"), "utf8");
+check("service worker keeps /offline", sw.includes('"/offline"'), true);
+check("no second service worker in public/", existsSync(join(root, "public/sw.js")), false);
 check("offline route exists", existsSync(join(root, "src/app/offline/page.tsx")), true);
 
 // ---- Backup validation ----

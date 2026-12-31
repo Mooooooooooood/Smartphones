@@ -1,0 +1,411 @@
+72 states × 7 views (320, SE, 390, 430, iPad 820, iPad 1180, 390 night)
+
+✗ welcome
+    low contrast: 3
+      320: Pawnquest (1.6:1, needs 3:1)
+      SE: Pawnquest (1.6:1, needs 3:1)
+      iPad 1180: Pawnquest (1.6:1, needs 3:1)
+✗ home-new
+    low contrast: 3
+      320: Pawnquest (1.1:1, needs 3:1)
+      SE: Pawnquest (1.0:1, needs 3:1)
+      iPad 1180: Pawnquest (1.6:1, needs 3:1)
+✗ home
+    low contrast: 3
+      320: Pawnquest (1.1:1, needs 3:1)
+      SE: Pawnquest (1.0:1, needs 3:1)
+      iPad 1180: Pawnquest (1.6:1, needs 3:1)
+✗ home-dawn
+    low contrast: 3
+      320: Pawnquest (1.4:1, needs 3:1)
+      SE: Pawnquest (1.1:1, needs 3:1)
+      iPad 1180: Pawnquest (1.7:1, needs 3:1)
+✗ home-dusk
+    low contrast: 2
+      320: Pawnquest (1.9:1, needs 3:1)
+      SE: Pawnquest (1.2:1, needs 3:1)
+✓ new-hero
+✓ level-up
+✓ streak
+✓ settings
+✓ settings-erase
+✓ shop-boards
+✓ shop-pieces
+✓ shop-heroes
+✓ shop-titles
+✓ shop-items
+✓ academy-new
+✗ academy
+    picture sticks out: 21
+      320: Forks (5 px)
+      320: Forks (5 px)
+      320: Forks (5 px)
+      SE: Forks (5 px)
+      SE: Forks (5 px)
+      SE: Forks (5 px)
+      390: Forks (5 px)
+      390: Forks (5 px)
+      390: Forks (5 px)
+      430: Forks (5 px)
+      430: Forks (5 px)
+      430: Forks (5 px)
+      iPad 820: Forks (7 px)
+      iPad 820: Forks (7 px)
+      iPad 820: Forks (7 px)
+      iPad 1180: Forks (7 px)
+      iPad 1180: Forks (7 px)
+      iPad 1180: Forks (7 px)
+      390 night: Forks (5 px)
+      390 night: Forks (5 px)
+      390 night: Forks (5 px)
+✓ academy-locked
+✓ academy-chest
+✗ academy-trial
+    picture sticks out: 21
+      320: Stalemate (5 px)
+      320: Stalemate (5 px)
+      320: Stalemate (5 px)
+      SE: Stalemate (5 px)
+      SE: Stalemate (5 px)
+      SE: Stalemate (5 px)
+      390: Stalemate (5 px)
+      390: Stalemate (5 px)
+      390: Stalemate (5 px)
+      430: Stalemate (5 px)
+      430: Stalemate (5 px)
+      430: Stalemate (5 px)
+      iPad 820: Stalemate (7 px)
+      iPad 820: Stalemate (7 px)
+      iPad 820: Stalemate (7 px)
+      iPad 1180: Stalemate (7 px)
+      iPad 1180: Stalemate (7 px)
+      iPad 1180: Stalemate (7 px)
+      390 night: Stalemate (5 px)
+      390 night: Stalemate (5 px)
+      390 night: Stalemate (5 px)
+✓ lesson-intro
+✗ lesson-board-demo  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 3 px too tall
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ lesson-tap-square  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ lesson-right  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 3
+      SE: 27 px too tall
+      390: 2 px too tall
+      390 night: 2 px too tall
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ lesson-wrong-move  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 41 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ lesson-hint  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 41 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✓ lesson-wrong-choice
+✓ lesson-true-false
+✓ lesson-done
+✓ lesson-locked
+✓ lesson-nowhere
+✓ trial-locked
+✓ trial-start
+✓ trial
+✓ trial-wrong
+✓ trial-passed
+✓ trial-failed
+✓ puzzles-new
+✓ puzzles
+✗ puzzle  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ puzzle-wrong  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 3
+      SE: 35 px too tall
+      390: 10 px too tall
+      390 night: 10 px too tall
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ puzzle-hint  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 13 px too tall
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ puzzle-solved  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 3
+      SE: 61 px too tall
+      390: 4 px too tall
+      390 night: 4 px too tall
+    low contrast: 2
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ puzzle-climb  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✓ puzzle-set
+✓ puzzles-none-due
+✗ play-new
+    picture sticks out: 7
+      320: Black (4 px)
+      SE: Black (4 px)
+      390: Black (4 px)
+      430: Black (4 px)
+      iPad 820: Black (3 px)
+      iPad 1180: Black (3 px)
+      390 night: Black (4 px)
+✗ play
+    picture sticks out: 7
+      320: Black (4 px)
+      SE: Black (4 px)
+      390: Black (4 px)
+      430: Black (4 px)
+      iPad 820: Black (3 px)
+      iPad 1180: Black (3 px)
+      390 night: Black (4 px)
+✗ match  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ match-hint  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 41 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✓ match-resign  [board squares 40/46/48/52/81/81/48 px]
+✗ match-over  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 3
+      SE: 57 px too tall
+      390: 4 px too tall
+      390 night: 4 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✓ match-result
+✓ practice  [board squares 40/46/48/52/81/81/48 px]
+✗ promotion  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 23 px too tall
+    picture sticks out: 8
+      iPad 820: queen (16 px)
+      iPad 820: knight (16 px)
+      iPad 820: rook (16 px)
+      iPad 820: bishop (16 px)
+      iPad 1180: queen (16 px)
+      iPad 1180: knight (16 px)
+      iPad 1180: rook (16 px)
+      iPad 1180: bishop (16 px)
+✗ review  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 9 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ review-moment  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 1
+      SE: 27 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ review-shown  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 3
+      SE: 11 px too tall
+      390: 2 px too tall
+      390 night: 2 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ review-working  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✓ review-missing
+✓ openings
+✗ opening  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ opening-wrong  [board squares 40/46/48/52/81/81/48 px]
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ opening-done  [board squares 40/46/48/52/81/81/48 px]
+    board doesn't fit on the screen: 4
+      SE: 109 px too tall
+      390: 30 px too tall
+      iPad 820: 32 px too tall
+      390 night: 30 px too tall
+    low contrast: 3
+      SE: 8 (1.0:1, needs 4.5:1)
+      iPad 820: 8 (2.7:1, needs 3:1)
+      iPad 1180: 8 (2.7:1, needs 3:1)
+✗ profile-new
+    picture sticks out: 42
+      320: Recruit (32 px)
+      320: Tactician, locked (32 px)
+      320: Strategist, locked (32 px)
+      320: Sentinel, locked (32 px)
+      320: Vanguard, locked (32 px)
+      320: Grandmaster, locked (32 px)
+      SE: Recruit (32 px)
+      SE: Tactician, locked (32 px)
+      SE: Strategist, locked (32 px)
+      SE: Sentinel, locked (32 px)
+      SE: Vanguard, locked (32 px)
+      SE: Grandmaster, locked (32 px)
+      390: Recruit (32 px)
+      390: Tactician, locked (32 px)
+      390: Strategist, locked (32 px)
+      390: Sentinel, locked (32 px)
+      390: Vanguard, locked (32 px)
+      390: Grandmaster, locked (32 px)
+      430: Recruit (32 px)
+      430: Tactician, locked (32 px)
+      430: Strategist, locked (32 px)
+      430: Sentinel, locked (32 px)
+      430: Vanguard, locked (32 px)
+      430: Grandmaster, locked (32 px)
+      iPad 820: Recruit (52 px)
+      iPad 820: Tactician, locked (52 px)
+      iPad 820: Strategist, locked (52 px)
+      iPad 820: Sentinel, locked (52 px)
+      iPad 820: Vanguard, locked (52 px)
+      iPad 820: Grandmaster, locked (52 px)
+      iPad 1180: Recruit (52 px)
+      iPad 1180: Tactician, locked (52 px)
+      iPad 1180: Strategist, locked (52 px)
+      iPad 1180: Sentinel, locked (52 px)
+      iPad 1180: Vanguard, locked (52 px)
+      iPad 1180: Grandmaster, locked (52 px)
+      390 night: Recruit (32 px)
+      390 night: Tactician, locked (32 px)
+      390 night: Strategist, locked (32 px)
+      390 night: Sentinel, locked (32 px)
+      390 night: Vanguard, locked (32 px)
+      390 night: Grandmaster, locked (32 px)
+✗ profile
+    picture sticks out: 42
+      320: Recruit (32 px)
+      320: Tactician (32 px)
+      320: Strategist (32 px)
+      320: Sentinel (32 px)
+      320: Vanguard (32 px)
+      320: Grandmaster (32 px)
+      SE: Recruit (32 px)
+      SE: Tactician (32 px)
+      SE: Strategist (32 px)
+      SE: Sentinel (32 px)
+      SE: Vanguard (32 px)
+      SE: Grandmaster (32 px)
+      390: Recruit (32 px)
+      390: Tactician (32 px)
+      390: Strategist (32 px)
+      390: Sentinel (32 px)
+      390: Vanguard (32 px)
+      390: Grandmaster (32 px)
+      430: Recruit (32 px)
+      430: Tactician (32 px)
+      430: Strategist (32 px)
+      430: Sentinel (32 px)
+      430: Vanguard (32 px)
+      430: Grandmaster (32 px)
+      iPad 820: Recruit (52 px)
+      iPad 820: Tactician (52 px)
+      iPad 820: Strategist (52 px)
+      iPad 820: Sentinel (52 px)
+      iPad 820: Vanguard (52 px)
+      iPad 820: Grandmaster (52 px)
+      iPad 1180: Recruit (52 px)
+      iPad 1180: Tactician (52 px)
+      iPad 1180: Strategist (52 px)
+      iPad 1180: Sentinel (52 px)
+      iPad 1180: Vanguard (52 px)
+      iPad 1180: Grandmaster (52 px)
+      390 night: Recruit (32 px)
+      390 night: Tactician (32 px)
+      390 night: Strategist (32 px)
+      390 night: Sentinel (32 px)
+      390 night: Vanguard (32 px)
+      390 night: Grandmaster (32 px)
+✗ profile-badge
+    picture sticks out: 42
+      320: Recruit (32 px)
+      320: Tactician (32 px)
+      320: Strategist (32 px)
+      320: Sentinel (32 px)
+      320: Vanguard (32 px)
+      320: Grandmaster (32 px)
+      SE: Recruit (32 px)
+      SE: Tactician (32 px)
+      SE: Strategist (32 px)
+      SE: Sentinel (32 px)
+      SE: Vanguard (32 px)
+      SE: Grandmaster (32 px)
+      390: Recruit (32 px)
+      390: Tactician (32 px)
+      390: Strategist (32 px)
+      390: Sentinel (32 px)
+      390: Vanguard (32 px)
+      390: Grandmaster (32 px)
+      430: Recruit (32 px)
+      430: Tactician (32 px)
+      430: Strategist (32 px)
+      430: Sentinel (32 px)
+      430: Vanguard (32 px)
+      430: Grandmaster (32 px)
+      iPad 820: Recruit (52 px)
+      iPad 820: Tactician (52 px)
+      iPad 820: Strategist (52 px)
+      iPad 820: Sentinel (52 px)
+      iPad 820: Vanguard (52 px)
+      iPad 820: Grandmaster (52 px)
+      iPad 1180: Recruit (52 px)
+      iPad 1180: Tactician (52 px)
+      iPad 1180: Strategist (52 px)
+      iPad 1180: Sentinel (52 px)
+      iPad 1180: Vanguard (52 px)
+      iPad 1180: Grandmaster (52 px)
+      390 night: Recruit (32 px)
+      390 night: Tactician (32 px)
+      390 night: Strategist (32 px)
+      390 night: Sentinel (32 px)
+      390 night: Vanguard (32 px)
+      390 night: Grandmaster (32 px)
+✓ about
+✓ offline
+✗ unsaved
+    low contrast: 3
+      320: Pawnquest (1.6:1, needs 3:1)
+      SE: Pawnquest (2.0:1, needs 3:1)
+      iPad 1180: Pawnquest (2.0:1, needs 3:1)
+✓ error
+✓ not-found
+
+FAIL  287 problems: picture sticks out 190, low contrast 70, board doesn't fit on the screen 27

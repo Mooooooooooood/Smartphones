@@ -1,0 +1,698 @@
+{
+ "moods": [
+  "idle",
+  "blink",
+  "happy",
+  "think",
+  "sad",
+  "shock",
+  "smug"
+ ],
+ "cast": [
+  "pip",
+  "bramble",
+  "gallop",
+  "bea",
+  "vera",
+  "cassius",
+  "vex",
+  "sable",
+  "onyx"
+ ],
+ "forms": [
+  "p",
+  "n",
+  "b",
+  "r",
+  "q",
+  "k"
+ ],
+ "colours": [
+  "gold",
+  "red",
+  "blue",
+  "green",
+  "purple",
+  "snow",
+  "diamond",
+  "lava",
+  "void",
+  "rose",
+  "moss",
+  "pumpkin",
+  "mint",
+  "ash",
+  "orchid",
+  "silver"
+ ],
+ "objects": [
+  "coin",
+  "flame",
+  "star",
+  "home",
+  "book",
+  "puzzle",
+  "swords",
+  "helmet",
+  "bulb",
+  "trophy",
+  "crown",
+  "gem",
+  "shield",
+  "snowflake",
+  "scroll",
+  "heart",
+  "hourglass",
+  "bolt",
+  "lamp",
+  "arrow",
+  "target",
+  "medal",
+  "chest",
+  "chestOpen",
+  "key",
+  "capsule",
+  "token"
+ ],
+ "marks": [
+  "from",
+  "to",
+  "selected",
+  "target",
+  "capture",
+  "check",
+  "hint",
+  "ring",
+  "show"
+ ],
+ "badges": [
+  "good",
+  "bad"
+ ],
+ "glyphs": {
+  "back": "M6 1h2v1h-2zM5 2h2v1h-2zM4 3h2v1h-2zM3 4h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM3 7h2v1h-2zM4 8h2v1h-2zM5 9h2v1h-2zM6 10h2v1h-2z",
+  "next": "M4 1h2v1h-2zM5 2h2v1h-2zM6 3h2v1h-2zM7 4h2v1h-2zM8 5h2v1h-2zM8 6h2v1h-2zM7 7h2v1h-2zM6 8h2v1h-2zM5 9h2v1h-2zM4 10h2v1h-2z",
+  "close": "M1 1h2v1h-2zM9 1h2v1h-2zM1 2h3v1h-3zM8 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM4 6h4v1h-4zM3 7h6v1h-6zM2 8h3v1h-3zM7 8h3v1h-3zM1 9h3v1h-3zM8 9h3v1h-3zM1 10h2v1h-2zM9 10h2v1h-2z",
+  "check": "M10 2h2v1h-2zM9 3h3v1h-3zM8 4h3v1h-3zM1 5h2v1h-2zM7 5h3v1h-3zM1 6h3v1h-3zM6 6h3v1h-3zM2 7h6v1h-6zM3 8h4v1h-4zM4 9h2v1h-2z",
+  "gear": "M5 0h2v1h-2zM2 1h1v1h-1zM5 1h2v1h-2zM9 1h1v1h-1zM1 2h10v1h-10zM2 3h3v1h-3zM7 3h3v1h-3zM2 4h2v1h-2zM8 4h2v1h-2zM0 5h4v1h-4zM8 5h4v1h-4zM0 6h4v1h-4zM8 6h4v1h-4zM2 7h2v1h-2zM8 7h2v1h-2zM2 8h3v1h-3zM7 8h3v1h-3zM1 9h10v1h-10zM2 10h1v1h-1zM5 10h2v1h-2zM9 10h1v1h-1zM5 11h2v1h-2z",
+  "flip": "M3 0h1v1h-1zM8 0h2v1h-2zM2 1h3v1h-3zM8 1h2v1h-2zM1 2h5v1h-5zM8 2h2v1h-2zM3 3h1v1h-1zM8 3h2v1h-2zM3 4h1v1h-1zM8 4h2v1h-2zM3 5h1v1h-1zM8 5h2v1h-2zM2 6h2v1h-2zM8 6h1v1h-1zM2 7h2v1h-2zM8 7h1v1h-1zM2 8h2v1h-2zM8 8h1v1h-1zM2 9h2v1h-2zM6 9h5v1h-5zM2 10h2v1h-2zM7 10h3v1h-3zM2 11h2v1h-2zM8 11h1v1h-1z",
+  "undo": "M3 1h2v1h-2zM2 2h2v1h-2zM1 3h8v1h-8zM1 4h9v1h-9zM2 5h2v1h-2zM8 5h3v1h-3zM3 6h2v1h-2zM9 6h2v1h-2zM9 7h2v1h-2zM8 8h3v1h-3zM3 9h7v1h-7zM3 10h5v1h-5z",
+  "flag": "M1 0h2v1h-2zM1 1h8v1h-8zM1 2h10v1h-10zM1 3h10v1h-10zM1 4h8v1h-8zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h2v1h-2zM1 8h2v1h-2zM1 9h2v1h-2zM1 10h2v1h-2zM0 11h4v1h-4z",
+  "sound": "M5 1h2v1h-2zM10 1h1v1h-1zM4 2h3v1h-3zM8 2h1v1h-1zM11 2h1v1h-1zM1 3h6v1h-6zM9 3h1v1h-1zM11 3h1v1h-1zM1 4h6v1h-6zM9 4h1v1h-1zM11 4h1v1h-1zM1 5h6v1h-6zM9 5h1v1h-1zM11 5h1v1h-1zM1 6h6v1h-6zM9 6h1v1h-1zM11 6h1v1h-1zM4 7h3v1h-3zM8 7h1v1h-1zM11 7h1v1h-1zM5 8h2v1h-2zM10 8h1v1h-1z",
+  "soundOff": "M5 1h2v1h-2zM4 2h3v1h-3zM1 3h6v1h-6zM8 3h1v1h-1zM10 3h1v1h-1zM1 4h6v1h-6zM9 4h1v1h-1zM1 5h6v1h-6zM9 5h1v1h-1zM1 6h6v1h-6zM8 6h1v1h-1zM10 6h1v1h-1zM4 7h3v1h-3zM5 8h2v1h-2z",
+  "music": "M4 0h8v1h-8zM4 1h8v1h-8zM4 2h2v1h-2zM10 2h2v1h-2zM4 3h2v1h-2zM10 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM4 5h2v1h-2zM10 5h2v1h-2zM2 6h4v1h-4zM8 6h4v1h-4zM1 7h5v1h-5zM7 7h5v1h-5zM1 8h4v1h-4zM7 8h4v1h-4zM2 9h2v1h-2zM8 9h2v1h-2z",
+  "lock": "M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h4v1h-4zM1 9h10v1h-10zM1 10h10v1h-10z",
+  "info": "M5 1h2v1h-2zM5 2h2v1h-2zM4 4h3v1h-3zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM4 9h4v1h-4z",
+  "help": "M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM7 4h2v1h-2zM6 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z",
+  "share": "M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM5 3h2v1h-2zM5 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM9 5h2v1h-2zM1 6h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM1 8h2v1h-2zM9 8h2v1h-2zM1 9h10v1h-10zM1 10h10v1h-10z",
+  "download": "M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM3 4h6v1h-6zM4 5h4v1h-4zM5 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM1 8h2v1h-2zM9 8h2v1h-2zM1 9h10v1h-10zM1 10h10v1h-10z",
+  "trash": "M4 0h4v1h-4zM1 1h10v1h-10zM2 3h8v1h-8zM2 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM2 9h8v1h-8zM3 10h6v1h-6z",
+  "pencil": "M9 0h2v1h-2zM8 1h4v1h-4zM7 2h4v1h-4zM6 3h4v1h-4zM5 4h4v1h-4zM4 5h4v1h-4zM3 6h4v1h-4zM2 7h4v1h-4zM1 8h4v1h-4zM1 9h3v1h-3zM1 10h2v1h-2z",
+  "eye": "M3 2h6v1h-6zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM0 5h2v1h-2zM4 5h4v1h-4zM10 5h2v1h-2zM0 6h2v1h-2zM4 6h4v1h-4zM10 6h2v1h-2zM1 7h2v1h-2zM5 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h6v1h-6z",
+  "menu": "M1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM9 5h2v1h-2z",
+  "list": "M1 1h2v1h-2zM4 1h7v1h-7zM1 2h2v1h-2zM4 2h7v1h-7zM1 4h2v1h-2zM4 4h7v1h-7zM1 5h2v1h-2zM4 5h7v1h-7zM1 7h2v1h-2zM4 7h7v1h-7zM1 8h2v1h-2zM4 8h7v1h-7z",
+  "play": "M2 1h2v1h-2zM2 2h4v1h-4zM2 3h6v1h-6zM2 4h8v1h-8zM2 5h9v1h-9zM2 6h9v1h-9zM2 7h8v1h-8zM2 8h6v1h-6zM2 9h4v1h-4zM2 10h2v1h-2z",
+  "pause": "M2 1h3v1h-3zM7 1h3v1h-3zM2 2h3v1h-3zM7 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM2 4h3v1h-3zM7 4h3v1h-3zM2 5h3v1h-3zM7 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h3v1h-3zM7 9h3v1h-3z",
+  "clock": "M3 0h6v1h-6zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM0 3h2v1h-2zM5 3h2v1h-2zM10 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM5 5h4v1h-4zM10 5h2v1h-2zM0 6h2v1h-2zM5 6h4v1h-4zM10 6h2v1h-2zM0 7h2v1h-2zM10 7h2v1h-2zM1 8h2v1h-2zM9 8h2v1h-2zM2 9h2v1h-2zM8 9h2v1h-2zM3 10h6v1h-6z",
+  "sun": "M5 0h2v1h-2zM1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM4 3h4v1h-4zM3 4h6v1h-6zM0 5h2v1h-2zM3 5h6v1h-6zM10 5h2v1h-2zM0 6h2v1h-2zM3 6h6v1h-6zM10 6h2v1h-2zM3 7h6v1h-6zM4 8h4v1h-4zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM10 10h1v1h-1zM5 11h2v1h-2z",
+  "moon": "M4 1h4v1h-4zM3 2h4v1h-4zM2 3h4v1h-4zM2 4h4v1h-4zM2 5h4v1h-4zM2 6h4v1h-4zM2 7h5v1h-5zM10 7h1v1h-1zM3 8h8v1h-8zM4 9h6v1h-6z",
+  "again": "M3 0h5v1h-5zM9 0h2v1h-2zM2 1h2v1h-2zM7 1h4v1h-4zM1 2h2v1h-2zM8 2h3v1h-3zM1 3h2v1h-2zM7 3h4v1h-4zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h2v1h-2zM10 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM1 8h2v1h-2zM9 8h2v1h-2zM2 9h2v1h-2zM8 9h2v1h-2zM3 10h6v1h-6z",
+  "plus": "M5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM5 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z",
+  "minus": "M1 5h10v1h-10zM1 6h10v1h-10z",
+  "buzz": "M3 1h6v1h-6zM0 2h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM3 9h6v1h-6zM11 9h1v1h-1zM3 10h6v1h-6z",
+  "text": "M3 1h2v1h-2zM2 2h4v1h-4zM2 3h4v1h-4zM9 3h1v1h-1zM1 4h2v1h-2zM5 4h2v1h-2zM8 4h3v1h-3zM1 5h2v1h-2zM5 5h2v1h-2zM8 5h1v1h-1zM10 5h1v1h-1zM1 6h6v1h-6zM8 6h3v1h-3zM0 7h2v1h-2zM6 7h3v1h-3zM10 7h1v1h-1zM0 8h2v1h-2zM6 8h3v1h-3zM10 8h1v1h-1z",
+  "calendar": "M2 0h2v1h-2zM8 0h2v1h-2zM1 1h10v1h-10zM1 2h10v1h-10zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM3 4h2v1h-2zM6 4h2v1h-2zM10 4h1v1h-1zM1 5h1v1h-1zM3 5h2v1h-2zM6 5h2v1h-2zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM3 7h2v1h-2zM6 7h2v1h-2zM10 7h1v1h-1zM1 8h1v1h-1zM3 8h2v1h-2zM6 8h2v1h-2zM10 8h1v1h-1zM1 9h10v1h-10z",
+  "down": "M1 4h2v1h-2zM9 4h2v1h-2zM1 5h3v1h-3zM8 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z",
+  "world": "M3 0h6v1h-6zM2 1h1v1h-1zM4 1h2v1h-2zM7 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM4 2h2v1h-2zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h12v1h-12zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM10 5h2v1h-2zM0 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM8 9h1v1h-1zM3 10h6v1h-6z",
+  "bulb": "M3 0h6v1h-6zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM4 4h4v1h-4zM9 4h2v1h-2zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM3 6h1v1h-1zM5 6h2v1h-2zM8 6h1v1h-1zM3 7h6v1h-6zM3 9h6v1h-6zM4 10h4v1h-4z",
+  "pawn": "M5 1h2v1h-2zM4 2h4v1h-4zM4 3h4v1h-4zM5 4h2v1h-2zM4 5h4v1h-4zM5 6h2v1h-2zM4 7h4v1h-4zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "knight": "M3 1h1v1h-1zM5 1h1v1h-1zM3 2h6v1h-6zM2 3h2v1h-2zM5 3h5v1h-5zM1 4h10v1h-10zM1 5h11v1h-11zM1 6h2v1h-2zM5 6h6v1h-6zM4 7h6v1h-6zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8zM2 11h8v1h-8z",
+  "bishop": "M5 0h2v1h-2zM4 1h4v1h-4zM3 2h3v1h-3zM7 2h2v1h-2zM3 3h2v1h-2zM6 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM5 6h2v1h-2zM4 7h4v1h-4zM5 8h2v1h-2zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "rook": "M2 1h2v1h-2zM5 1h2v1h-2zM8 1h2v1h-2zM2 2h2v1h-2zM5 2h2v1h-2zM8 2h2v1h-2zM2 3h8v1h-8zM3 4h6v1h-6zM3 5h6v1h-6zM3 6h6v1h-6zM3 7h6v1h-6zM3 8h6v1h-6zM2 9h8v1h-8zM2 10h8v1h-8z",
+  "queen": "M1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM4 3h4v1h-4zM9 3h2v1h-2zM1 4h10v1h-10zM2 5h8v1h-8zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM3 9h6v1h-6zM2 10h8v1h-8z",
+  "king": "M5 0h2v1h-2zM3 1h6v1h-6zM5 2h2v1h-2zM2 3h2v1h-2zM5 3h2v1h-2zM8 3h2v1h-2zM1 4h10v1h-10zM1 5h10v1h-10zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM3 9h6v1h-6zM2 10h8v1h-8z"
+ },
+ "friends": [
+  "chick",
+  "hare",
+  "hedgehog",
+  "fox",
+  "snail",
+  "owl",
+  "penguin",
+  "bear",
+  "golem",
+  "dragon",
+  "bat",
+  "unicorn",
+  "mouse",
+  "cat"
+ ],
+ "things": [
+  "sunflowers",
+  "beehive",
+  "mushroom",
+  "campfire",
+  "pumpkins",
+  "scarecrow",
+  "snowman",
+  "igloo",
+  "forge",
+  "cauldron",
+  "fountain",
+  "well",
+  "statue",
+  "telescope"
+ ],
+ "skies": [
+  "kite",
+  "lanterns",
+  "balloon",
+  "cablecar",
+  "airship",
+  "island",
+  "comet"
+ ],
+ "bursts": [
+  "petals",
+  "fireflies",
+  "leaves",
+  "snowflakes",
+  "sparks",
+  "crystals",
+  "stars"
+ ],
+ "sets": {
+  "classic": {
+   "w": [
+    "#fff7de",
+    "#dfb98f",
+    "#ffd25a"
+   ],
+   "b": [
+    "#868bc4",
+    "#3d3568",
+    "#aec5e6"
+   ]
+  },
+  "frost": {
+   "w": [
+    "#ffffff",
+    "#cfdaf0",
+    "#7fbdf8"
+   ],
+   "b": [
+    "#6f9ad8",
+    "#24407a",
+    "#8cf0ee"
+   ]
+  },
+  "grove": {
+   "w": [
+    "#f6ffe8",
+    "#c0e6bb",
+    "#ffd25a"
+   ],
+   "b": [
+    "#6bb07a",
+    "#1a5a48",
+    "#ffd25a"
+   ]
+  },
+  "ember": {
+   "w": [
+    "#fff0da",
+    "#f2bd94",
+    "#ff9279"
+   ],
+   "b": [
+    "#b07a68",
+    "#4e303a",
+    "#fff0a8"
+   ]
+  },
+  "royal": {
+   "w": [
+    "#fff0a8",
+    "#eaa234",
+    "#eaf2fc"
+   ],
+   "b": [
+    "#b080e0",
+    "#552884",
+    "#ffd25a"
+   ]
+  },
+  "candy": {
+   "w": [
+    "#fff2f2",
+    "#f8bccb",
+    "#c4b2fa"
+   ],
+   "b": [
+    "#d888bc",
+    "#702a68",
+    "#ffdde2"
+   ]
+  },
+  "crystal": {
+   "w": [
+    "#f4fcff",
+    "#cbe6ff",
+    "#8cf0ee"
+   ],
+   "b": [
+    "#68a0d0",
+    "#1e3a70",
+    "#ff86cc"
+   ]
+  },
+  "daisy": {
+   "w": [
+    "#ffffff",
+    "#cfdaf0",
+    "#fff0a8"
+   ],
+   "b": [
+    "#88bc5c",
+    "#235c2d",
+    "#fff0a8"
+   ]
+  },
+  "acorn": {
+   "w": [
+    "#ffecc6",
+    "#dba271",
+    "#97cf65"
+   ],
+   "b": [
+    "#b0755a",
+    "#623a42",
+    "#ffd25a"
+   ]
+  },
+  "maple": {
+   "w": [
+    "#fffbe6",
+    "#ffdf70",
+    "#ff9279"
+   ],
+   "b": [
+    "#f07c68",
+    "#8e1a36",
+    "#fff0a8"
+   ]
+  },
+  "gingerbread": {
+   "w": [
+    "#fff7de",
+    "#dfb98f",
+    "#ff9fae"
+   ],
+   "b": [
+    "#c07e4a",
+    "#673218",
+    "#eaf2fc"
+   ]
+  },
+  "volcano": {
+   "w": [
+    "#ffdf9e",
+    "#f4882c",
+    "#ffd25a"
+   ],
+   "b": [
+    "#7770a0",
+    "#322c4d",
+    "#ff9279"
+   ]
+  },
+  "wisteria": {
+   "w": [
+    "#faf6ff",
+    "#d6c6f9",
+    "#c97ae6"
+   ],
+   "b": [
+    "#b080e0",
+    "#552884",
+    "#8cf0ee"
+   ]
+  },
+  "starlight": {
+   "w": [
+    "#dcecfb",
+    "#7f94c8",
+    "#fff0a8"
+   ],
+   "b": [
+    "#6f80bd",
+    "#2b3466",
+    "#fff0a8"
+   ]
+  }
+ },
+ "boards": {
+  "classic": [
+   [
+    "#cdd4f0",
+    "#0a0720"
+   ],
+   [
+    "#7681c0",
+    "#0a0720"
+   ]
+  ],
+  "grass": [
+   [
+    "#dbe8bd",
+    "#0a0720"
+   ],
+   [
+    "#64a274",
+    "#0a0720"
+   ]
+  ],
+  "snow": [
+   [
+    "#eaf1fb",
+    "#0a0720"
+   ],
+   [
+    "#8babd4",
+    "#0a0720"
+   ]
+  ],
+  "gold": [
+   [
+    "#f2d59a",
+    "#0a0720"
+   ],
+   [
+    "#b87a3e",
+    "#0a0720"
+   ]
+  ],
+  "diamond": [
+   [
+    "#d8f3f8",
+    "#0a0720"
+   ],
+   [
+    "#66adc8",
+    "#0a0720"
+   ]
+  ],
+  "lava": [
+   [
+    "#f0b796",
+    "#0a0720"
+   ],
+   [
+    "#aa5b66",
+    "#ffffff"
+   ]
+  ],
+  "void": [
+   [
+    "#beb2ea",
+    "#0a0720"
+   ],
+   [
+    "#7867b8",
+    "#ffffff"
+   ]
+  ],
+  "picnic": [
+   [
+    "#fbeee2",
+    "#0a0720"
+   ],
+   [
+    "#d6766f",
+    "#0a0720"
+   ]
+  ],
+  "mossy": [
+   [
+    "#d8dfcd",
+    "#0a0720"
+   ],
+   [
+    "#6e907d",
+    "#0a0720"
+   ]
+  ],
+  "harvest": [
+   [
+    "#fae2b2",
+    "#0a0720"
+   ],
+   [
+    "#cb8449",
+    "#0a0720"
+   ]
+  ],
+  "icing": [
+   [
+    "#fff3ec",
+    "#0a0720"
+   ],
+   [
+    "#b58372",
+    "#0a0720"
+   ]
+  ],
+  "basalt": [
+   [
+    "#cbc1cf",
+    "#0a0720"
+   ],
+   [
+    "#73677f",
+    "#ffffff"
+   ]
+  ],
+  "quartz": [
+   [
+    "#f8e2f2",
+    "#0a0720"
+   ],
+   [
+    "#b480b8",
+    "#0a0720"
+   ]
+  ],
+  "midnight": [
+   [
+    "#d6dbef",
+    "#0a0720"
+   ],
+   [
+    "#5a6ca8",
+    "#ffffff"
+   ]
+  ]
+ },
+ "home": {
+  "size": [
+   400,
+   340
+  ],
+  "water": [
+   223,
+   49
+  ],
+  "flags": [
+   187,
+   133,
+   78,
+   60
+  ],
+  "hero": [
+   152,
+   264
+  ],
+  "lamp": [
+   252,
+   264
+  ],
+  "edges": {
+   "dusk": [
+    "#120d33",
+    "#27394a"
+   ],
+   "night": [
+    "#070920",
+    "#142a3a"
+   ],
+   "day": [
+    "#2f63c9",
+    "#3f8a50"
+   ],
+   "dawn": [
+    "#3b4a9a",
+    "#41706a"
+   ]
+  }
+ },
+ "worlds": {
+  "meadow": {
+   "height": 590,
+   "stops": [
+    [
+     178,
+     136
+    ],
+    [
+     194,
+     184
+    ],
+    [
+     178,
+     232
+    ],
+    [
+     144,
+     280
+    ],
+    [
+     110,
+     328
+    ],
+    [
+     94,
+     376
+    ],
+    [
+     110,
+     424
+    ],
+    [
+     144,
+     472
+    ],
+    [
+     178,
+     520
+    ]
+   ]
+  },
+  "forest": {
+   "height": 590,
+   "stops": [
+    [
+     178,
+     136
+    ],
+    [
+     194,
+     184
+    ],
+    [
+     178,
+     232
+    ],
+    [
+     144,
+     280
+    ],
+    [
+     110,
+     328
+    ],
+    [
+     94,
+     376
+    ],
+    [
+     110,
+     424
+    ],
+    [
+     144,
+     472
+    ],
+    [
+     178,
+     520
+    ]
+   ]
+  },
+  "autumn": {
+   "height": 542,
+   "stops": [
+    [
+     178,
+     136
+    ],
+    [
+     194,
+     184
+    ],
+    [
+     178,
+     232
+    ],
+    [
+     144,
+     280
+    ],
+    [
+     110,
+     328
+    ],
+    [
+     94,
+     376
+    ],
+    [
+     110,
+     424
+    ],
+    [
+     144,
+     472
+    ]
+   ]
+  },
+  "snow": {
+   "height": 542,
+   "stops": [
+    [
+     178,
+     136
+    ],
+    [
+     194,
+     184
+    ],
+    [
+     178,
+     232
+    ],
+    [
+     144,
+     280
+    ],
+    [
+     110,
+     328
+    ],
+    [
+     94,
+     376
+    ],
+    [
+     110,
+     424
+    ],
+    [
+     144,
+     472
+    ]
+   ]
+  }
+ },
+ "stage": 494
+}

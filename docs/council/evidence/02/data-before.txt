@@ -1,0 +1,46 @@
+PASS  /puzzles/?daily=1 opened directly: progress kept, coins +20
+PASS  /academy/t1-pins/ opened directly: progress kept, coins +10
+PASS  /play/ opened directly: progress kept, coins +0
+PASS  /academy/ opened directly: progress kept, coins -25
+PASS  /profile/ opened directly: progress kept, coins -25
+PASS  a sample value for every key in the source code
+FAIL  the backup is called pawnquest-backup
+      "the-rang-backup-2026-12-29.json"
+FAIL  /openings/ruy-lopez/ opened directly: progress kept, coins +40
+      {"id":"me","xp":0,"streak":0,"lastActiveDate":null,"puzzleRating":400,"bestPuzzleRating":400,"playRating":400,"coins":40,"owned":{},"consumables":{},"updatedAt":1798562934862}
+FAIL  /play/review/?id=1: steps ran
+      ["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByRole('listitem').filter({ hasText: 'Hint Tokens' }).getByRole('button')\u001b[22m"]
+FAIL  /openings/: steps ran
+      ["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByRole('listitem').filter({ hasText: 'Hint Tokens' }).getByRole('button')\u001b[22m"]
+PASS  version 2 opens as version 7
+PASS  version 2: every row kept in kv, profile, lessonProgress
+PASS  version 1 opens as version 7
+PASS  version 1: every row kept in kv
+FAIL  phone: closing the share sheet is not reported as saved
+FAIL  phone: the share sheet gets the backup file
+      null
+PASS  version 2: the next reward adds to the old progress
+PASS  version 3 opens as version 7
+PASS  version 3: every row kept in kv, profile, lessonProgress, puzzleAttempts
+PASS  version 4 opens as version 7
+PASS  version 4: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining
+PASS  version 3: the next reward adds to the old progress
+PASS  version 5 opens as version 7
+PASS  version 5: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining, rewardClaims
+FAIL  the player is told that nothing is being saved
+PASS  version 4: the next reward adds to the old progress
+FAIL  the profile can't be read: it is not overwritten
+      {"id":"me","xp":0,"streak":0,"lastActiveDate":null,"puzzleRating":400,"bestPuzzleRating":400,"playRating":400,"coins":40,"owned":{},"consumables":{},"updatedAt":1798562937486}
+FAIL  the profile can be read again: progress kept
+      {"id":"me","xp":0,"streak":0,"lastActiveDate":null,"puzzleRating":400,"bestPuzzleRating":400,"playRating":400,"coins":15,"owned":{},"consumables":{"consumable-hint":3},"updatedAt":1798562938848}
+PASS  the warning goes away
+PASS  version 6 opens as version 7
+PASS  version 6: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining, rewardClaims, matches
+PASS  version 5: the next reward adds to the old progress
+FAIL  backup: steps ran
+      ["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByRole('button', { name: /Skip/ }) to be visible\u001b[22m"]
+PASS  version 6: the next reward adds to the old progress
+FAIL  finished before the database answered: progress kept and the reward added
+      {"id":"me","xp":0,"streak":0,"lastActiveDate":null,"puzzleRating":400,"bestPuzzleRating":400,"playRating":400,"coins":40,"owned":{},"consumables":{},"updatedAt":1798562957338}
+
+FAILED: 11 of 35

@@ -1,4 +1,4 @@
-import type { BuddyPiece } from "@/components/pixel/PixelSprite";
+import type { BuddyPiece } from "@/lib/playerIdentity";
 import type { AcademyState } from "@/domain/academy/progression";
 import { academyProgress, isTierComplete, isBossCleared } from "@/domain/academy/progression";
 
@@ -29,7 +29,7 @@ export const PIECE_UNLOCKS: PieceUnlockDef[] = [
     piece: "bishop",
     title: "Strategist",
     tagline: "You see the long diagonals.",
-    hint: "Complete 3 Academy lessons.",
+    hint: "Finish 3 lessons.",
     progress: (s) => ({ current: Math.min(academyProgress(s.academy).done, 3), target: 3 }),
   },
   { piece: "rook", title: "Sentinel", tagline: "Steady, solid, unmovable.", hint: "Win a match.", progress: (s) => ({ current: Math.min(s.wins, 1), target: 1 }) },
@@ -37,14 +37,14 @@ export const PIECE_UNLOCKS: PieceUnlockDef[] = [
     piece: "queen",
     title: "Vanguard",
     tagline: "The board bows to your reach.",
-    hint: "Pass a Boss Trial.",
+    hint: "Pass a trial.",
     progress: (s) => ({ current: isBossCleared("tier-0", s.academy) || isBossCleared("tier-1", s.academy) ? 1 : 0, target: 1 }),
   },
   {
     piece: "king",
-    title: "Grandmaster",
+    title: "Sovereign",
     tagline: "The whole kingdom is yours.",
-    hint: "Complete all of Tier 0.",
+    hint: "Finish every lesson of the Foundations.",
     progress: (s) => ({ current: isTierComplete(0, s.academy) ? 1 : 0, target: 1 }),
   },
 ];

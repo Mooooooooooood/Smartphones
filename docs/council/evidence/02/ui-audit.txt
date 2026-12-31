@@ -1,0 +1,754 @@
+41 states × 5 views (320, 390, 430, iPad 820, 390 night)
+
+✗ welcome
+    small text: 5
+      320: SKIP ✕ (9.6 px)
+      390: SKIP ✕ (9.6 px)
+    small tap target: 5
+      320: SKIP ✕ (58×16)
+      390: SKIP ✕ (58×16)
+    low contrast: 2
+      390: SKIP ✕ (3.9:1, needs 4.5:1)
+      390 night: SKIP ✕ (3.5:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ welcome-hero
+    small text: 5
+      320: SKIP ✕ (9.6 px)
+      390: SKIP ✕ (9.6 px)
+    small tap target: 5
+      320: SKIP ✕ (58×16)
+      390: SKIP ✕ (58×16)
+    low contrast: 3
+      390: SKIP ✕ (3.9:1, needs 4.5:1)
+      390: Name your hero. You begin as a Pawn — unlock (4.3:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ home-new
+    small text: 345
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 47
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: · YOUR HERO (3.3:1, needs 4.5:1)
+      390: Keep learning, future master! (3.4:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ home
+    small text: 375
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 47
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 41
+      390: · YOUR HERO (3.3:1, needs 4.5:1)
+      390: Keep learning, future master! (3.4:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ settings
+    small text: 160
+      320: APPEARANCE (9.6 px)
+      320: Day arcade or night arcade. (9.6 px)
+    small tap target: 70
+      320: Close (32×32)
+      320: ☀ Light (82×32)
+    low contrast: 1
+      390: Tint your hero avatar. (4.4:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ shop
+    small text: 135
+      320: 365 (9.9 px)
+      320: BOARDS (9.6 px)
+    overlapping text: 5
+      320: CLASSIC BOARD (with "EQUIPPED")
+      320: GOLD (with "LEGENDARY")
+    small tap target: 35
+      320: Close (32×32)
+      320: BOARDS (82×31)
+    low contrast: 1
+      390: Earn coins by playing. Tap to buy, then equi (3.7:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ academy-new
+    sideways scroll: 1
+      320: /academy/ (324 > 320)
+    small text: 175
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 22
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 23
+      390: Academy (3.8:1, needs 4.5:1)
+      390: LEARN · PRACTICE · MASTER (2.8:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <a aria-label="Board Coordinates" href="/academy/coordinates/">
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ academy
+    sideways scroll: 1
+      320: /academy/ (350 > 320)
+    small text: 175
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 42
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 29
+      390: Academy (3.8:1, needs 4.5:1)
+      390: LEARN · PRACTICE · MASTER (2.8:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 10
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <a aria-label="Piece Values and Trades" href="/academy/t1-piece-values
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-intro
+    small text: 75
+      320: 1/5 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 1 (9.6 px)
+    cut-off text: 2
+      320: Board Coordinates (text 253×15, shown 233×15)
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-board-demo  [board squares 29/38/40/40/38 px]
+    small text: 75
+      320: 2/5 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 1 (9.6 px)
+    cut-off text: 2
+      320: Board Coordinates (text 253×15, shown 233×15)
+      320: PROFILE (past the screen edge)
+    overlapping text: 1
+      320: a (with "1")
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 32
+      390: 8 (3.2:1, needs 4.5:1)
+      390: 7 (3.0:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-tap-square  [board squares 29/38/40/40/38 px]
+    small text: 75
+      320: 3/5 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 1 (9.6 px)
+    cut-off text: 2
+      320: Board Coordinates (text 253×15, shown 233×15)
+      320: PROFILE (past the screen edge)
+    overlapping text: 1
+      320: a (with "1")
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 39
+      390: TRY · BEA (3.5:1, needs 4.5:1)
+      390: TRY · BEA (3.5:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-wrong-move  [board squares 29/38/40/40/38 px]
+    small text: 75
+      320: 3/4 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 3 (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 35
+      390: TRY · BRAMBLE (3.4:1, needs 4.5:1)
+      390: TRY · BRAMBLE (3.4:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-wrong-choice
+    small text: 75
+      320: 5/5 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 1 (9.6 px)
+    cut-off text: 2
+      320: Board Coordinates (text 253×15, shown 233×15)
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 10
+      390: CHECKPOINT · BEA (3.4:1, needs 4.5:1)
+      390: CHECKPOINT · BEA (3.3:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-true-false
+    small text: 75
+      320: 4/4 (9.6 px)
+      320: TIER 0 · FOUNDATIONS · STAGE 8 (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 3
+      390: CHECKPOINT · CASSIUS (3.6:1, needs 4.5:1)
+      390: CHECKPOINT · CASSIUS (3.6:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-done
+    small text: 60
+      320: DONE (9.6 px)
+      320: +50 (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 5
+      390: +50 (4.2:1, needs 4.5:1)
+      390: +50 (1.5:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ lesson-locked
+    small text: 25
+      320: HOME (9.6 px)
+      320: ACADEMY (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Back to Academy (132×24)
+      320: HOME (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ trial-locked
+    small text: 55
+      320: VERA (9.6 px)
+      320: A 5-question challenge. Pass 4 of 5 to unloc (10.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ trial
+    small text: 55
+      320: 1/5 (9.6 px)
+      320: BOSS TRIAL · TIER 0 (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 3
+      390: QUESTION 1 (3.8:1, needs 4.5:1)
+      390: QUESTION 1 (3.7:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ trial-passed
+    small text: 60
+      320: 5/5 (9.6 px)
+      320: +150 (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: Exit (32×32)
+      320: HOME (42×50)
+    low contrast: 2
+      390: +150 (3.8:1, needs 4.5:1)
+      390: +150 (3.8:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ puzzle  [board squares 34/43/48/50/43 px]
+    sideways scroll: 1
+      320: /puzzles/ (350 > 320)
+    small text: 137
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 36
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: Force a valuable piece to move and grab what (3.7:1, needs 4.5:1)
+      390: 8 (3.2:1, needs 4.5:1)
+    axe: aria-command-name: 8
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ puzzle-wrong  [board squares 34/43/48/50/43 px]
+    sideways scroll: 1
+      320: /puzzles/ (350 > 320)
+    small text: 112
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 36
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 32
+      390: 8 (3.2:1, needs 4.5:1)
+      390: 7 (3.0:1, needs 4.5:1)
+    axe: aria-command-name: 8
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ puzzle-solved  [board squares 34/43/48/50/43 px]
+    sideways scroll: 1
+      320: /puzzles/ (359 > 320)
+    small text: 35
+      320: +35 (9.6 px)
+      320: +35 (9.6 px)
+    low contrast: 7
+      390: +35 (3.0:1, needs 4.5:1)
+      390: +35 (3.0:1, needs 4.5:1)
+    axe: aria-command-name: 8
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ puzzle-climb  [board squares 34/43/48/50/43 px]
+    sideways scroll: 1
+      320: /puzzles/ (350 > 320)
+    small text: 115
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 2
+      320: Apprentice (text 162×16, shown 136×16)
+      320: PROFILE (past the screen edge)
+    small tap target: 17
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: Move one piece to unleash an attack from ano (3.8:1, needs 4.5:1)
+      390: 8 (1.2:1, needs 4.5:1)
+    axe: aria-command-name: 10
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ play
+    small text: 338
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 8
+      320: Face Gallop the Knight — matched to your lev (text 113×11, shown 63×11)
+      320: PIP THE PAWN (text 122×10, shown 78×10)
+    overlapping text: 3
+      320: PIP THE PAWN (with "START")
+      320: VEX THE RIVAL (with "RIVAL")
+    small tap target: 12
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 14
+      390: Face Gallop the Knight — matched to your lev (2.9:1, needs 4.5:1)
+      390: Face Gallop the Knight — matched to your lev (2.9:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ play-setup
+    small text: 135
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 17
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ match  [board squares 34/43/48/50/43 px]
+    small text: 110
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: PIP THE PAWN (text 122×10, shown 68×10)
+      320: PROFILE (past the screen edge)
+    overlapping text: 2
+      320: PIP THE PAWN (with "~300")
+      320: PIP THE PAWN (with "~300")
+    small tap target: 12
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 46
+      390: · You: White (3.5:1, needs 4.5:1)
+      390: · You: White (3.5:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ match-hint  [board squares 34/43/48/50/43 px]
+    small text: 110
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: PIP THE PAWN (text 122×10, shown 68×10)
+      320: PROFILE (past the screen edge)
+    overlapping text: 2
+      320: PIP THE PAWN (with "~300")
+      320: PIP THE PAWN (with "~300")
+    small tap target: 12
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 46
+      390: · You: White (3.5:1, needs 4.5:1)
+      390: · You: White (3.5:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ match-over  [board squares 34/43/48/50/43 px]
+    small text: 120
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: PIP THE PAWN (text 122×10, shown 68×10)
+      320: PROFILE (past the screen edge)
+    overlapping text: 2
+      320: PIP THE PAWN (with "~300")
+      320: PIP THE PAWN (with "~300")
+    small tap target: 12
+      320: Open shop (68×26)
+      320: Settings (28×28)
+    low contrast: 40
+      390: · You: White (3.5:1, needs 4.5:1)
+      390: · You: White (3.5:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ review  [board squares 34/43/48/50/43 px]
+    small text: 205
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 6
+      320: You won vs Pip the Pawn (text 58×14, shown 35×14)
+      320: PROFILE (past the screen edge)
+    overlapping text: 14
+      320: You won vs Pip the Pawn (with "+40 XP")
+      320: You won vs Pip the Pawn (with "+40 XP")
+    small tap target: 47
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 50
+      390: GAME REVIEW (4.2:1, needs 4.5:1)
+      390: +12 (3.7:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ review-working  [board squares 34/43/48/50/43 px]
+    small text: 205
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 6
+      320: You won vs Pip the Pawn (text 58×14, shown 35×14)
+      320: PROFILE (past the screen edge)
+    overlapping text: 14
+      320: You won vs Pip the Pawn (with "+40 XP")
+      320: You won vs Pip the Pawn (with "+40 XP")
+    small tap target: 47
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 50
+      390: GAME REVIEW (4.2:1, needs 4.5:1)
+      390: +12 (3.7:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+      390: <div role="button" tabindex="0" aria-disabled="true" aria-roledescript
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ openings
+    small text: 275
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 30
+      320: Classic 1.e4 opening — quick development and (text 237×10, shown 107×10)
+      320: A solid, easy-to-learn 1.d4 system you can p (text 249×10, shown 107×10)
+    overlapping text: 12
+      320: · 2 LINES (with "LEARN ›")
+      320: · 2 LINES (with "LEARN ›")
+    small tap target: 12
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 53
+      390: C50 (2.6:1, needs 4.5:1)
+      390: · 2 LINES (2.3:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ opening  [board squares 34/43/48/50/43 px]
+    small text: 85
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: Italian Game (text 174×14, shown 111×14)
+      320: PROFILE (past the screen edge)
+    small tap target: 12
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: OPENING TRAINER · C50 (3.8:1, needs 4.5:1)
+      390: 8 (1.2:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ opening-wrong  [board squares 34/43/48/50/43 px]
+    small text: 85
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: Italian Game (text 174×14, shown 111×14)
+      320: PROFILE (past the screen edge)
+    small tap target: 12
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: OPENING TRAINER · C50 (3.8:1, needs 4.5:1)
+      390: 8 (1.2:1, needs 4.5:1)
+    axe: aria-command-name: 64
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+      390: <div role="button" tabindex="0" aria-disabled="false" aria-roledescrip
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ profile-new
+    sideways scroll: 1
+      320: /profile/ (324 > 320)
+    small text: 455
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 2
+      320: ACADEMY (past the screen edge)
+      320: PROFILE (past the screen edge)
+    small tap target: 22
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 81
+      390: ◆ (3.6:1, needs 4.5:1)
+      390: Keep learning, future master! (3.3:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ profile
+    sideways scroll: 1
+      320: /profile/ (350 > 320)
+    small text: 550
+      320: LV (9.6 px)
+      320: 5 (9.9 px)
+    cut-off text: 2
+      320: ACADEMY (past the screen edge)
+      320: PROFILE (past the screen edge)
+    small tap target: 22
+      320: Open shop (76×26)
+      320: Settings (28×28)
+    low contrast: 79
+      390: ◆ (3.6:1, needs 4.5:1)
+      390: Keep learning, future master! (3.3:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ profile-badge
+    sideways scroll: 1
+      320: /profile/ (350 > 320)
+    small text: 35
+      320: UNLOCKED (9.6 px)
+      320: Win your first match against a guide. (10.6 px)
+    low contrast: 7
+      390: First Win (4.4:1, needs 4.5:1)
+      390: 1 / 1 (3.0:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 2
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390 night: <button type="button" aria-label="Open shop" class="px-inset flex shri
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ about
+    small text: 130
+      320: Learn chess as a pixel quest. (10.6 px)
+      320: A cozy retro chess adventure — lessons, puzz (8.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 7
+      320: ‹ BACK TO THE GAME (183×16)
+      320: HOME (42×50)
+    low contrast: 12
+      390: A cozy retro chess adventure — lessons, puzz (3.4:1, needs 4.5:1)
+      390: Earn coins, climb the ranks, and customise y (4.4:1, needs 4.5:1)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ offline
+    small text: 25
+      320: HOME (9.6 px)
+      320: ACADEMY (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 2
+      320: HOME (42×50)
+      320: PLAY (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ unsaved
+    small text: 345
+      320: LV (9.6 px)
+      320: 1 (9.9 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 47
+      320: Open shop (58×26)
+      320: Settings (28×28)
+    low contrast: 33
+      390: · YOUR HERO (3.3:1, needs 4.5:1)
+      390: Keep learning, future master! (3.4:1, needs 4.5:1)
+    axe: label-content-name-mismatch: 4
+      390: <button type="button" aria-label="Open shop" class="px-inset flex shri
+      390: <button type="button" disabled="" class="shrink-0" aria-label="Daily r
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ error
+    small text: 25
+      320: HOME (9.6 px)
+      320: ACADEMY (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 2
+      320: HOME (42×50)
+      320: PLAY (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+✗ not-found
+    small text: 25
+      320: HOME (9.6 px)
+      320: ACADEMY (9.6 px)
+    cut-off text: 1
+      320: PROFILE (past the screen edge)
+    small tap target: 2
+      320: HOME (42×50)
+      320: PLAY (42×50)
+    axe: meta-viewport: 2
+      390: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+      390 night: <meta name="viewport" content="width=device-width, initial-scale=1, ma
+
+PASS  8281 problems (known until now: 8281): small text 5737, low contrast 944, small tap target 738, axe: aria-command-name 546, cut-off text 93, axe: meta-viewport 82, axe: label-content-name-mismatch 76, overlapping text 56, sideways scroll 9

@@ -1,0 +1,48 @@
+FAIL  dead network: an opening still opens within 6 seconds
+      ["TimeoutError: locator.waitFor: Timeout 6000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"]
+PASS  export: one visit to Home keeps 13 files, 1.6 MB (at most 8)
+FAIL  export, offline: the open tab goes on to the Academy and finishes lesson 1
+      [["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first()\u001b[22m"],"http://127.0.0.1:35335/academy/coordinates/","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  export, offline: a puzzle
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"],"http://127.0.0.1:35335/puzzles","Skip to content\nHomeAcademyPuzzlesPlayProfile"]
+FAIL  export, offline: a match with a hint and a reply from the engine
+      [["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByRole('button', { name: /START MATCH/ })\u001b[22m"],"http://127.0.0.1:35335/play","Skip to content\nLv1\nPawn\n0+0\nPlay a Match\n\n⚔ Quick Match\n\nFace Bramble the Rook — matched to your level (~400)\n\n→\n◆Or pick an opponent\n\nLearners\n\nPip the PawnStart\nNewcomer · +18 XP\n~300›\nBramble the "]
+FAIL  export, offline: the review of that match
+      [["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByText('Pip the Pawn').first()\u001b[22m"],"http://127.0.0.1:35335/profile","Skip to content\nLv1\nPawn\n0+00\nProfile\n◆Player Card\n✦✦\nLv. 1\nPlayer✎\n♟Pawn Recruit\n\nKeep learning, future master!\n\n0/100\n🏆\nWin Rate\n0%\n🧩\nRating\n400\n📖\nAcademy\n0/30\n◆Your Pieces\nTap an unlocked piece "]
+FAIL  export, offline: the first moves of an opening
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"],"http://127.0.0.1:35335/openings/italian","Skip to content\nYou're offline\n\nNo internet right now — but don't worry, all your progress is saved safely on this device.\n\nTry againGo to Home\nHomeAcademyPuzzlesPlayProfile"]
+FAIL  export, offline: the music file, in parts, the way iPhones ask for it
+      [["Error: 200,882044,"],"http://127.0.0.1:35335/openings/italian","Skip to content\nYou're offline\n\nNo internet right now — but don't worry, all your progress is saved safely on this device.\n\nTry againGo to Home\nHomeAcademyPuzzlesPlayProfile"]
+PASS  export, offline: an address that doesn't exist says so
+FAIL  export, offline: all 49 pages open from their address and read as they do online
+      [48,"/about: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✦\nPawn\nquest\n\nLearn chess as a pixel quest.\n\nA cozy retro ch\"","/academy/boss/tier-0: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✕\nVERA\nI am Vera, and this gate is mine to guard. Finish you\"","/: \"Lv1\nPawn\n0+0\n✦✦✦\nPawnquest\nLet's begin!\nPlayer\nRecruit· your \", online \"LV\n1\nPAWN\n0\n+\n0\n✦\n✦\n✦\nPawn\nquest\nLet's begin!\nPLAYER\nRECRUIT\n\"","/academy: \"Lv1\nPawn\n0+00\n🌿\nAcademy\n\nLearn · Practice · Master\n\n‹\n›\n🛡️\n\", online \"LV\n1\nPAWN\n0\n+\n0\n0\n🌿\nAcademy\n\nLEARN · PRACTICE · MASTER\n\n‹\n›\n\"","/academy/boss/tier-2: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✕\nVERA\nI am Vera, and this gate is mine to guard. Finish you\"","/academy/boss/tier-3: \"You're offline\n\nNo internet right now 
+FAIL  export, offline: no picture, font, script or sound is missing
+      ["/about","/","/academy","/academy/boss/tier-0","/_next/static/media/01d67e7cc17e7674-s.p.0m75r3fswdwux.woff2","/_next/static/media/de161955856a921d-s.p.0fxeqrss3ag9h.woff2","/_next/static/chunks/2ij8cl5fsmmlq.css","/_next/static/chunks/06dyr_11dmcq5.js"]
+FAIL  export, offline: no error on any page
+      ["Failed to load chunk /_next/static/chunks/07_9ht318-arl.js from module 48009"]
+FAIL  new release: a player in the middle of the old one stays on it
+FAIL  new release
+      ["Error: never happened: async()=>Boolean((await navigator.serviceWorker.ready).waiting)"]
+PASS  website: one visit to Home keeps 13 files, 1.6 MB (at most 8)
+FAIL  website, offline: the open tab goes on to the Academy and finishes lesson 1
+      [["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first()\u001b[22m"],"http://localhost:44047/academy/coordinates","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: a puzzle
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"],"http://localhost:44047/puzzles","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: a match with a hint and a reply from the engine
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"],"http://localhost:44047/play","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: the review of that match
+      [["TimeoutError: locator.click: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByText('Pip the Pawn').first()\u001b[22m"],"http://localhost:44047/profile","Skip to content\nLV\n1\nPAWN\n0\n+\n0\n0\nProfile\n◆\nPLAYER CARD\n✦\n✦\nLV. 1\nPLAYER\n✎\n♟\nPAWN RECRUIT\n\nKeep learning, future master!\n\n0/100\n🏆\nWIN RATE\n0%\n🧩\nRATING\n400\n📖\nACADEMY\n0/30\n◆\nYOUR PIECES\nTap an unlock"]
+FAIL  website, offline: the first moves of an opening
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for locator('[data-square=\"e4\"]').first() to be visible\u001b[22m"],"http://localhost:44047/openings/italian","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: the music file, in parts, the way iPhones ask for it
+      [["Error: 200,882044,"],"http://localhost:44047/openings/italian","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: an address that doesn't exist says so
+      [["TimeoutError: locator.waitFor: Timeout 8000ms exceeded.","Call log:","\u001b[2m  - waiting for getByText(/no page at this address|offline/i).first() to be visible\u001b[22m"],"http://localhost:44047/nowhere","This page couldn’t load\n\nReload to try again, or go back.\n\nReload\nBack"]
+FAIL  website, offline: all 49 pages open from their address and read as they do online
+      [44,"/about: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✦\nPawn\nquest\n\nLearn chess as a pixel quest.\n\nA cozy retro ch\"","/academy/boss/tier-0: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✕\nVERA\nI am Vera, and this gate is mine to guard. Finish you\"","/academy/boss/tier-1: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✕\nVERA\nI am Vera, and this gate is mine to guard. Finish you\"","/academy/boss/tier-2: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"✕\nVERA\nI am Vera, and this gate is mine to guard. Finish you\"","/academy/captures: \"You're offline\n\nNo internet right now — but don't worry, all\", online \"Locked\n\nFinish the earlier lessons first.\n\nBack to Academy\"","/academy/castling: \"You're offline\n\nNo internet right now — but don't worry
+FAIL  website, offline: no picture, font, script or sound is missing
+      ["/","/about","/academy","/academy/boss/tier-0","/_next/static/chunks/43c4wqh2qc3p1.js","/academy/boss/tier-1","/academy/boss/tier-2","/academy/boss/tier-3"]
+FAIL  website, offline: no error on any page
+      ["Failed to load chunk /_next/static/chunks/07_9ht318-arl.js from module 48009","Failed to load chunk /_next/static/chunks/17tk62m29uhfw.js from module 37704","Failed to load chunk /_next/static/chunks/2zuw27tnfmtr9.js from module 40304","Failed to load chunk /_next/static/chunks/43c4wqh2qc3p1.js from module 64893"]
+
+FAILED: 22 of 25

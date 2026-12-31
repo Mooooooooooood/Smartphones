@@ -1,0 +1,76 @@
+72 states × 7 views (320, SE, 390, 430, iPad 820, iPad 1180, 390 night), text at 200 %
+
+✓ welcome
+✓ home-new
+✓ home
+✓ home-dawn
+✓ home-dusk
+✓ new-hero
+✓ level-up
+✓ streak
+✓ settings
+✓ settings-erase
+✓ shop-boards
+✓ shop-pieces
+✓ shop-heroes
+✓ shop-titles
+✓ shop-items
+✓ academy-new
+✓ academy
+✓ academy-locked
+✓ academy-chest
+✓ academy-trial
+✓ lesson-intro
+✓ lesson-board-demo  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-tap-square  [board squares 40/46/48/52/78/81/48 px]
+✓ lesson-right  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-wrong-move  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-hint  [board squares 40/46/48/52/81/81/48 px]
+✓ lesson-wrong-choice
+✓ lesson-true-false
+✓ lesson-done
+✓ lesson-locked
+✓ lesson-nowhere
+✓ trial-locked
+✓ trial-start
+✓ trial
+✓ trial-wrong
+✓ trial-passed
+✓ trial-failed
+✓ puzzles-new
+✓ puzzles
+✓ puzzle  [board squares 40/46/48/52/78/81/48 px]
+✓ puzzle-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-hint  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-solved  [board squares 40/46/48/52/81/81/48 px]
+✓ puzzle-climb  [board squares 40/46/48/52/78/81/48 px]
+✓ puzzle-set
+✓ puzzles-none-due
+✓ play-new
+✓ play
+✓ match  [board squares 40/46/48/52/81/81/48 px]
+✓ match-hint  [board squares 40/46/48/52/81/81/48 px]
+✓ match-resign  [board squares 40/46/48/52/81/81/48 px]
+✓ match-over  [board squares 40/46/48/52/81/81/48 px]
+✓ match-result
+✓ practice  [board squares 40/46/48/52/81/81/48 px]
+✓ promotion  [board squares 40/46/48/52/81/81/48 px]
+✓ review  [board squares 40/46/48/52/81/81/48 px]
+✓ review-moment  [board squares 40/46/48/52/81/81/48 px]
+✓ review-shown  [board squares 40/46/48/52/81/81/48 px]
+✓ review-working  [board squares 40/46/48/52/81/81/48 px]
+✓ review-missing
+✓ openings
+✓ opening  [board squares 40/46/48/52/81/81/48 px]
+✓ opening-wrong  [board squares 40/46/48/52/81/81/48 px]
+✓ opening-done  [board squares 40/46/48/52/81/81/48 px]
+✓ profile-new
+✓ profile
+✓ profile-badge
+✓ about
+✓ offline
+✓ unsaved
+✓ error
+✓ not-found
+
+PASS  0 problems

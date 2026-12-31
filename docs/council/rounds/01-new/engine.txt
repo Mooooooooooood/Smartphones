@@ -1,0 +1,24 @@
+Commit 024ded8 (the judged state plus the rival's fix), npm run test:engine, 30 Dec 2026
+
+moves played on the board for one review: 441,445
+verdicts that flip between fine and mistake on a slow phone: 1 of 60
+
+40 passed, 0 failed
+✓ All engine checks passed
+
+Fifteen simulated games, a strong rival (depth 3, no slips) against a weak one (depth 1, many slips):
+1 w WON material 20 moves 20
+2 b WON material 17 moves 18
+3 w WON material 24 moves 16
+4 b WON material 19 moves 28
+5 w WON material 21 moves 25
+6 b WON material 20 moves 30
+7 w WON material 31 moves 18
+8 b WON material 12 moves 26
+9 w WON material 24 moves 28
+10 b WON material 8 moves 13
+11 w WON material 17 moves 18
+12 b WON material 18 moves 19
+13 w WON material 17 moves 38
+14 b WON material 32 moves 28
+15 w WON material 17 moves 19

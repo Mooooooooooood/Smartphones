@@ -1,0 +1,79 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Types, lint, builds, security audit and all suites
+    runs-on: ubuntu-24.04 # brings Stockfish 16, with which the puzzles were chosen: every version draws the line a little differently
+    timeout-minutes: 20
+    concurrency:
+      group: gate-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/gate.mjs gate-output
+      - name: Full output of every command
+        if: always()
+        run: cat gate-output/gate.txt
+      - name: Stockfish looks at every move the app teaches
+        if: ${{ !cancelled() }}
+        run: sudo apt-get update -q && sudo apt-get install -yq stockfish && npm run check:answers
+      - name: Stockfish looks at what the Game Review advises
+        if: ${{ !cancelled() }}
+        run: npm run check:advice
+
+  reasons: # the suite takes every 25th puzzle, this takes them all
+    name: A true reason for every wrong move
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: reasons-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:reasons
+
+  browser:
+    name: ${{ matrix.part }} in a real browser
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: "Every screen", checks: "check:ui" }
+          - { part: "Every screen with large letters", checks: "check:text" }
+          - { part: "Every screen with plain letters", checks: "check:plain" }
+          - { part: "Every screen with the letter sizes in between", checks: "check:between" }
+          - { part: "Saved progress, offline, touches, sounds, VoiceOver's names and timings", checks: "check:moments check:data check:journey check:offline check:board check:voice check:perf" }
+    runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium for 26.04, which ubuntu-latest now is
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ matrix.part }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:static && npm run build # the export for the app, then the website that Vercel serves
+      - name: ${{ matrix.checks }}
+        run: |
+          for check in ${{ matrix.checks }}; do npm run $check || failed="$failed $check"; done
+          if [ "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi

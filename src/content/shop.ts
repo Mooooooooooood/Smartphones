@@ -1,4 +1,5 @@
 import { BOARD_SKINS } from "@/lib/boardSkin";
+import { PIECE_SETS } from "@/lib/pieceSet";
 import { PLAYER_COLORS, colorItemId } from "@/lib/playerColor";
 
 /**
@@ -7,7 +8,7 @@ import { PLAYER_COLORS, colorItemId } from "@/lib/playerColor";
  * which are count-based (profileStore.consumables). Board skins keep their
  * original `board-` id shape so the economy tests stay stable.
  */
-export type ShopKind = "board" | "color" | "consumable" | "title";
+export type ShopKind = "board" | "set" | "color" | "consumable" | "title";
 
 export interface ShopItem {
   id: string;
@@ -34,6 +35,15 @@ export function shopItemId(refId: string): string {
   return `board-${refId}`;
 }
 
+// --- Chess sets ---
+export const SET_ITEMS: ShopItem[] = PIECE_SETS.filter((s) => s.price > 0).map((s) => ({
+  id: `pieces-${s.id}`,
+  kind: "set",
+  refId: s.id,
+  label: s.label,
+  price: s.price,
+}));
+
 // --- Premium avatar colours ---
 export const COLOR_ITEMS: ShopItem[] = PLAYER_COLORS.filter((c) => c.price > 0).map((c) => ({
   id: colorItemId(c.id),
@@ -45,9 +55,8 @@ export const COLOR_ITEMS: ShopItem[] = PLAYER_COLORS.filter((c) => c.price > 0).
 
 // --- Consumables (count-based; repeatable; not in the owned set) ---
 export const CONSUMABLE_ITEMS: ShopItem[] = [
-  { id: "consumable-hint", kind: "consumable", refId: "hint", label: "Hint Tokens", price: 25, grant: 3, desc: "Reveal a puzzle hint. ×3" },
-  { id: "consumable-skip", kind: "consumable", refId: "skip", label: "Puzzle Skips", price: 20, grant: 3, desc: "Skip a puzzle without trying. ×3" },
-  { id: "consumable-freeze", kind: "consumable", refId: "freeze", label: "Streak Freeze", price: 70, grant: 1, desc: "Protects your streak if you miss a day." },
+  { id: "consumable-hint", kind: "consumable", refId: "hint", label: "Hints", price: 25, grant: 3, desc: "Three hints for puzzles" },
+  { id: "consumable-skip", kind: "consumable", refId: "skip", label: "Skips", price: 20, grant: 3, desc: "Leave out three puzzles" },
 ];
 
 /** Pure purchase guard for owned-set items (mirrors the store's buyItem). */

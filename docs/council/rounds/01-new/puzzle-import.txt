@@ -1,0 +1,19 @@
+6,217,719 puzzles read; pass the filter: 400: 4835, 500: 10712, 600: 1236, 700: 5102, 800: 11786, 900: 47610, 1000: 41172, 1100: 116385, 1200: 76605, 1300: 97482, 1400: 91249, 1500: 81827, 1600: 75230, 1700: 53779, 1800: 44649, 1900: 41190
+7896 picked, 7563 win something
+500 asked, 34 s
+1000 asked, 102 s
+1500 asked, 159 s
+2000 asked, 217 s
+2500 asked, 273 s
+3000 asked, 335 s
+3500 asked, 399 s
+4000 asked, 469 s
+4500 asked, 538 s
+5000 asked, 609 s
+5500 asked, 679 s
+6000 asked, 756 s
+6500 asked, 823 s
+7000 asked, 893 s
+7500 asked, 962 s
+6878 confirmed; turned down: {"another move is nearly as good":637,"another move is better":48}
+5426 puzzles and 400 for the days written

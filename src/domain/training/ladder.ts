@@ -1,10 +1,6 @@
-import type { Puzzle } from "@/content/puzzles/beginner";
+import type { Puzzle } from "@/content/puzzles";
 
-/**
- * Puzzle rating ladder — pure helpers for the "Rated Climb": tier titles for a
- * rating, and an adaptive queue that serves unsolved puzzles closest to (and
- * gently above) the player's rating so the difficulty tracks their level.
- */
+/** The puzzle rating: its tiers, and which puzzles a player climbs on. */
 
 export type LadderHue = "gray" | "green" | "blue" | "purple" | "gold" | "red";
 
@@ -21,8 +17,8 @@ export const RATING_TIERS: RatingTier[] = [
   { title: "Apprentice", min: 600, hue: "green" },
   { title: "Adept", min: 900, hue: "blue" },
   { title: "Expert", min: 1200, hue: "purple" },
-  { title: "Master", min: 1500, hue: "gold" },
-  { title: "Grandmaster", min: 1800, hue: "red" },
+  { title: "Champion", min: 1500, hue: "gold" },
+  { title: "Legend", min: 1800, hue: "red" },
 ];
 
 export interface TierInfo {
@@ -61,25 +57,25 @@ export function ratingTier(rating: number): TierInfo {
   };
 }
 
-/**
- * Build the climb queue: unsolved puzzles ordered by how well they match the
- * player's rating, with a gentle upward bias (slightly prefers puzzles at or
- * above the rating so the player keeps stretching). Falls back to replaying the
- * nearest puzzles once everything has been solved.
- */
-export function climbQueue(
-  puzzles: Puzzle[],
-  opts: { rating: number; solved: Record<string, unknown> },
-): string[] {
-  const { rating, solved } = opts;
-  const cost = (p: Puzzle) => {
-    const diff = p.rating - rating;
-    // Easier-than-you puzzles are penalised 1.4× so the climb trends upward.
-    return diff >= 0 ? diff : -diff * 1.4;
-  };
-  const sortFn = (a: Puzzle, b: Puzzle) => cost(a) - cost(b) || a.rating - b.rating;
+/** How far below the player each puzzle of a set lies: a gentle start, one hard nut near the end, and a last one that comes easily. About eight in ten go right. */
+const AIMS = [-300, -280, -250, -220, -200, -170, -140, -70, -220, -300];
 
-  const unsolved = puzzles.filter((p) => !solved[p.id]).sort(sortFn);
-  if (unsolved.length > 0) return unsolved.map((p) => p.id);
-  return [...puzzles].sort(sortFn).map((p) => p.id);
+/** A puzzle this far away from what suits the player still does. */
+const NEAR = 150;
+
+/**
+ * Ten puzzles for this player: for every step of the climb the nearest one never tried. When no new one suits, an old
+ * one that does, the longest unseen first. `attempted` has the last one tried in front.
+ */
+export function climbSet(puzzles: Puzzle[], rating: number, attempted: Record<string, unknown>): Puzzle[] {
+  const easiest = Math.min(...puzzles.map((p) => p.rating));
+  const byId = new Map(puzzles.map((p) => [p.id, p]));
+  const fresh = puzzles.filter((p) => !attempted[p.id]);
+  const old = Object.keys(attempted).reverse().flatMap((id) => byId.get(id) ?? []);
+  return AIMS.flatMap((aim) => {
+    const off = (p: Puzzle) => Math.abs(p.rating - Math.max(easiest, rating + aim));
+    const best = fresh.reduce((b, p, i) => (off(p) < off(fresh[b]) ? i : b), 0);
+    const again = old.findIndex((p) => off(p) <= NEAR);
+    return fresh.length && (again < 0 || off(fresh[best]) <= NEAR) ? fresh.splice(best, 1) : old.splice(Math.max(again, 0), 1);
+  });
 }

@@ -1,0 +1,84 @@
+GitHub's checks on commit 860f4b6 (the state that Sprint 4 was closed with), 30 December 2026
+
+Types, lint, builds, security audit and all suites: success, 2026-12-30T10:16:01Z to 2026-12-30T10:20:34Z, https://github.com/Mooooooooooood/Smartphones/actions/runs/52728955749/job/163201754435
+Screens, saved progress, offline, touches and timings in a real browser: success, 2026-12-30T10:16:01Z to 2026-12-30T10:24:11Z, https://github.com/Mooooooooooood/Smartphones/actions/runs/52728955749/job/163201678924
+The app on four devices in Apple's Simulator, and without a network: failure, 2026-12-30T10:31:35Z to 2026-12-30T12:49:08Z, https://github.com/Mooooooooooood/Smartphones/actions/runs/52728955749/job/163201677860
+Vercel Preview Comments: success, 2026-12-30T10:17:28Z to 2026-12-30T10:17:28Z, https://github.com/Mooooooooooood/Smartphones/runs/163194112873
+
+== Types, lint, builds, security audit and all suites (success)
+  success  Set up job
+  success  Run actions/checkout@v6
+  success  Run actions/setup-node@v7
+  success  Run npm ci
+  success  Run node scripts/gate.mjs gate-output
+  success  Full output of every command
+  success  Stockfish looks at every move the app teaches
+  success  Post Run actions/setup-node@v7
+  success  Post Run actions/checkout@v6
+  success  Complete job
+
+== Screens, saved progress, offline, touches and timings in a real browser (success)
+  success  Set up job
+  success  Run actions/checkout@v6
+  success  Run actions/setup-node@v7
+  success  Run npm ci
+  success  Run npx playwright install --with-deps chromium
+  success  Run npm run build:static && npm run build
+  success  Run npm run check:ui
+  success  Run npm run check:text
+  success  Run npm run check:moments
+  success  Run npm run check:data
+  success  Run npm run check:journey
+  success  Run npm run check:offline
+  success  Run npm run check:board
+  success  Run npm run check:perf
+  success  Post Run actions/setup-node@v7
+  success  Post Run actions/checkout@v6
+  success  Complete job
+
+== The app on four devices in Apple's Simulator, and without a network (failure)
+  success  Set up job
+  success  Run actions/checkout@v6
+  success  Run actions/setup-node@v7
+  success  Run npm ci
+  success  Run npm run cap:sync -- ios
+  failure  Smallest iPhone
+  success  Run actions/upload-artifact@v7
+  failure  Largest iPhone
+  failure  Run actions/upload-artifact@v7
+  failure  Folding iPhone
+  success  Run actions/upload-artifact@v7
+  failure  Large iPad
+  success  Run actions/upload-artifact@v7
+  skipped  Post Run actions/setup-node@v7
+  success  Post Run actions/checkout@v6
+  success  Complete job
+
+== From the log of the iPhone job (one Mac with 3 processors for four devices)
+2026-12-30T10:38:49  ready after 399 s, load 445.7 on 3 processors
+2026-12-30T10:43:13  testOffline: FAILED, after 663 s
+2026-12-30T10:43:13      /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -derivedDataPath ios/DerivedData -destinati
+2026-12-30T10:43:13  	/Users/runner/work/Smartphones/Smartphones/iphone-output/iphone-se-3rd-generation/testOffline.xcresult
+2026-12-30T10:43:48  Wrote screenshot to: /Users/runner/work/Smartphones/Smartphones/iphone-output/iphone-se-3rd-generation/testOffline-where-it-ended.png
+2026-12-30T10:44:24  Not done: the app's log. ENOENT: no such file or directory, scandir 'iphone-output/iphone-se-3rd-generation/log-testOffline'
+2026-12-30T10:54:18  Test Case '-[Tests.PlayTests testFirstVisit]' started.
+2026-12-30T10:54:18  Test Case '-[Tests.PlayTests testFirstVisit]' passed (174.658 seconds).
+2026-12-30T10:54:18  testFirstVisit: passed, after 1328 s
+2026-12-30T10:57:46  Test Case '-[Tests.PlayTests testAudit]' started.
+2026-12-30T10:57:46  AUDIT home: Hit area is too small 1
+2026-12-30T10:57:46  AUDIT puzzles: Hit area is too small 1
+2026-12-30T10:57:46  AUDIT profile: Hit area is too small 1
+2026-12-30T10:57:46  AUDIT profile: Hit area is too small 0
+2026-12-30T10:57:46  AUDIT play: Hit area is too small 1
+2026-12-30T10:57:46  AUDIT play: Hit area is too small +
+2026-12-30T10:57:46  AUDIT play: Hit area is too small 15
+2026-12-30T10:57:46  Test Case '-[Tests.PlayTests testAudit]' passed (130.861 seconds).
+2026-12-30T10:57:46  testAudit: passed, after 1536 s
+2026-12-30T11:11:44  ready after 693 s, load 423.4 on 3 processors
+2026-12-30T11:17:09  Test Case '-[Tests.PlayTests testOffline]' started.
+2026-12-30T11:17:09  Test Case '-[Tests.PlayTests testOffline]' passed (192.676 seconds).
+2026-12-30T11:17:09  testOffline: passed, after 1018 s
+
+Read: iPhone SE: the first visit and Apple's audit passed (the audit's finds were lone digits, repaired since); the offline visit never started there (the device wasn't found; it had passed in run 52704162896, see iphone-se.txt).
+iPhone 18 Pro Max: the offline visit passed with every web address refused; then the time was up.
+Folding iPhone and iPad: nothing ran, the Mac was too busy to start them.

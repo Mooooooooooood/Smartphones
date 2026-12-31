@@ -1,21 +1,11 @@
-import { getDb, type LessonProgressRow, type ProfileRow } from "./db";
+import { getDb, save, type LessonProgressRow, type ProfileRow } from "./db";
 
+/** Null for a new player. Rejects when storage can't be read, because the two must not look the same. */
 export async function loadProfile(): Promise<ProfileRow | null> {
-  try {
-    return (await getDb().profile.get("me")) ?? null;
-  } catch {
-    /* storage unavailable */
-    return null;
-  }
+  return (await getDb().profile.get("me")) ?? null;
 }
 
-export async function saveProfile(p: ProfileRow): Promise<void> {
-  try {
-    await getDb().profile.put(p);
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const saveProfile = (row: ProfileRow) => save(() => getDb().profile.put(row));
 
 export async function loadLessonProgress(): Promise<LessonProgressRow[]> {
   try {
@@ -26,10 +16,4 @@ export async function loadLessonProgress(): Promise<LessonProgressRow[]> {
   }
 }
 
-export async function saveLessonProgress(row: LessonProgressRow): Promise<void> {
-  try {
-    await getDb().lessonProgress.put(row);
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const saveLessonProgress = (row: LessonProgressRow) => save(() => getDb().lessonProgress.put(row));

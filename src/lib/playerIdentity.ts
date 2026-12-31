@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { BuddyPiece } from "@/components/pixel/PixelSprite";
+
+/** The six forms a hero, a guide or a rival can have. */
+export type BuddyPiece = "pawn" | "knight" | "bishop" | "rook" | "queen" | "king";
 
 /**
  * Local player identity — name, chosen avatar piece, and side. Device-local
@@ -33,8 +35,8 @@ export function getPlayerName(): string {
   return localStorage.getItem(NAME_KEY) ?? "";
 }
 /** Name for display — falls back to "Player" when unset. */
-export function displayName(): string {
-  const n = getPlayerName().trim();
+export function displayName(name = getPlayerName()): string {
+  const n = name.trim();
   return n.length ? n : "Player";
 }
 export function setPlayerName(name: string): void {
@@ -80,6 +82,16 @@ export function getSeenLevel(): number {
 }
 export function setSeenLevel(n: number): void {
   try { localStorage.setItem(SEEN_LEVEL_KEY, String(n)); } catch { /* ignore */ }
+  emit();
+}
+
+/** The last day whose run of days was celebrated. */
+const SEEN_STREAK_KEY = "rang-seen-streak";
+export function getSeenStreak(): string {
+  return typeof localStorage === "undefined" ? "" : (localStorage.getItem(SEEN_STREAK_KEY) ?? "");
+}
+export function setSeenStreak(day: string): void {
+  try { localStorage.setItem(SEEN_STREAK_KEY, day); } catch { /* ignore */ }
   emit();
 }
 

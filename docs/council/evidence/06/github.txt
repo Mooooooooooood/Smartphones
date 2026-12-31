@@ -1,0 +1,197 @@
+== Checks on commit 3894418: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52951476110
+
+Types, lint, builds, security audit and all suites: success, 2026-12-31T10:52:46Z to 2026-12-31T11:01:00Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run node scripts/gate.mjs gate-output
+  success   Full output of every command
+  success   Stockfish looks at every move the app teaches
+  success   Stockfish looks at what the Game Review advises
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-31T10:52:45Z to 2026-12-31T10:56:58Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:moments check:data check:journey check:offline check:board check:voice check:perf
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+A true reason for every wrong move: success, 2026-12-31T10:52:46Z to 2026-12-31T11:04:01Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run check:reasons
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen in a real browser: success, 2026-12-31T10:52:46Z to 2026-12-31T10:56:20Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:ui
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with the letter sizes in between in a real browser: success, 2026-12-31T10:52:45Z to 2026-12-31T11:02:52Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:between
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with plain letters in a real browser: success, 2026-12-31T10:52:46Z to 2026-12-31T10:58:45Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:plain
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with large letters in a real browser: success, 2026-12-31T10:52:46Z to 2026-12-31T10:59:10Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:text
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+== iPhone on commit 3894418: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52951476019
+
+Smallest iPhone: success, 2026-12-31T12:33:23Z to 2026-12-31T12:58:31Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- smallest offline archive 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Folding iPhone: success, 2026-12-31T13:08:37Z to 2026-12-31T13:23:30Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- folding 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Large iPad: success, 2026-12-31T11:58:52Z to 2026-12-31T12:12:59Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- iPad 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Largest iPhone: success, 2026-12-31T11:42:29Z to 2026-12-31T11:58:49Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- largest offline 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+== What the devices' own logs say (commit 3894418)
+
+iPhone SE (3rd generation), the smallest
+  built with Xcode 27.1
+  safe area top: 20.0, left: 0.0, bottom: 0.0, right: 0.0, in a window of (375.0, 667.0)
+  testOffline passed (173.213 seconds)
+  testWelcome passed (33.405 seconds)
+  testFirstVisit passed (152.630 seconds)
+  testBroughtBack passed (24.676 seconds)
+  testImport passed (41.239 seconds)
+  testAudit passed (126.231 seconds)
+  testWebsite passed (48.879 seconds)
+  testWebsiteOffline passed (32.336 seconds)
+  Skip lies at (306.0, 30.0, 51.0, 44.0) in a window of (375.0, 667.0)
+  the name lies at (32.0, 191.0, 311.0, 48.0), the keyboard at (0.0, 451.0, 375.0, 216.0)
+  home: Apple's audit ran and found 0 faults
+  puzzles: Apple's audit ran and found 0 faults
+  puzzle: Apple's audit ran and found 0 faults
+  profile: Apple's audit ran and found 0 faults
+  settings: Apple's audit ran and found 0 faults
+  shop: Apple's audit ran and found 0 faults
+  capsules: Apple's audit ran and found 0 faults
+  academy: Apple's audit ran and found 0 faults
+  lesson: Apple's audit ran and found 0 faults
+  openings: Apple's audit ran and found 0 faults
+  play: Apple's audit ran and found 0 faults
+  match: Apple's audit ran and found 0 faults
+  The web view's storage is empty now, 6 files of the database are gone
+  app.pawnquest 1.0 (1) for arm64, iOS 16.0 and later, built with iphoneos27.1 and Xcode 2710, 7.7M
+  asked the system for a vibration (Haptics impact): 84
+  1 of 1 devices passed
+
+iPhone 18 Pro Max, the largest
+  built with Xcode 27.1
+  safe area top: 62.0, left: 0.0, bottom: 34.0, right: 0.0, in a window of (440.0, 956.0)
+  testOffline passed (166.854 seconds)
+  testWelcome passed (34.798 seconds)
+  testFirstVisit passed (144.557 seconds)
+  Skip lies at (371.0, 72.0, 51.0, 44.0) in a window of (440.0, 956.0)
+  the name lies at (32.0, 359.0, 376.0, 48.0), the keyboard at (0.0, 653.0, 440.0, 245.0)
+  asked the system for a vibration (Haptics impact): 69
+  1 of 1 devices passed
+
+iPad Pro 13-inch
+  built with Xcode 27.1
+  safe area top: 32.0, left: 0.0, bottom: 20.0, right: 0.0, in a window of (1032.0, 1376.0)
+  testWelcome passed (44.522 seconds)
+  testFirstVisit passed (180.983 seconds)
+  the name lies at (254.0, 798.0, 524.0, 49.0), the keyboard at (0.0, 1028.0, 1032.0, 345.0)
+  Skip lies at (950.0, 43.0, 63.0, 44.0) in a window of (1032.0, 1376.0)
+  asked the system for a vibration (Haptics impact): 37
+  1 of 1 devices passed
+
+iPhone Duo, the folding one, closed
+  built with Xcode 27.1
+  safe area top: 0.0, left: 0.0, bottom: 34.0, right: 84.0, in a window of (466.0, 678.0)
+  testWelcome passed (49.531 seconds)
+  testFirstVisit passed (165.415 seconds)
+  the name lies at (32.0, 129.0, 318.0, 48.0), the keyboard at (0.0, 418.0, 466.0, 245.0)
+  Skip lies at (313.0, 10.0, 51.0, 44.0) in a window of (466.0, 678.0)
+  asked the system for a vibration (Haptics impact): 37
+  1 of 1 devices passed

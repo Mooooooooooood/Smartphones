@@ -1,238 +1,167 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useProfileStore, selectLevel, puzzlesSolvedCount, academyStateFrom } from "@/state/profileStore";
-import { usePuzzleStore, overallAccuracy } from "@/state/puzzleStore";
+import atlas from "@/art/atlas.json";
+import { achievementViews } from "@/content/achievements";
+import { academyProgress, nextRecommended } from "@/domain/academy/progression";
 import { rankForLevel } from "@/domain/progression/rank";
-import { academyProgress } from "@/domain/academy/progression";
-import PixelTopBar from "@/components/pixel/PixelTopBar";
-import PixelPanel from "@/components/pixel/PixelPanel";
-import PixelButton from "@/components/pixel/PixelButton";
-import PixelStatPill from "@/components/pixel/PixelStatPill";
-import ResultBadge from "@/components/pixel/ResultBadge";
-import PieceSelectCard from "@/components/pixel/PieceSelectCard";
-import Toast, { useToast } from "@/components/ui/Toast";
-import { usePlayerTitle } from "@/lib/playerTitle";
-import { titleLabel } from "@/content/titles";
-import PlayerAvatar from "@/components/pixel/PlayerAvatar";
-import PixelSettingsModal from "@/components/pixel/PixelSettingsModal";
-import NameEditModal from "@/components/pixel/NameEditModal";
-import BadgeEmblem from "@/components/ui/BadgeEmblem";
-import AchievementModal from "@/components/pixel/AchievementModal";
-import StreakCalendar from "@/components/pixel/StreakCalendar";
-import { achievementViews, type AchievementView } from "@/content/achievements";
+import { PRIZES } from "@/content/capsules";
+import { nameOf } from "@/content/guides";
 import { pieceViews } from "@/content/pieceUnlocks";
+import { titleLabel } from "@/content/titles";
+import { worldOf } from "@/content/academy/worlds";
+import type { MatchRow } from "@/data/db";
+import { countFirstTries } from "@/data/puzzleRepository";
+import { tokensLeft } from "@/domain/progression/capsules";
+import { DAYS_OFF, GIFTS } from "@/domain/progression/days";
+import { academyStateFrom, bestRun, daysPlayed, puzzlesSolvedCount, runOf, selectLevel, useProfileStore } from "@/state/profileStore";
+import { setPlayerName, setPlayerPiece, usePlayerName, usePlayerPiece, type BuddyPiece } from "@/lib/playerIdentity";
+import { usePlayerTitle } from "@/lib/playerTitle";
 import { fx } from "@/lib/feedback";
-import { type BuddyPiece } from "@/components/characters/ChessBuddy";
-import { usePlayerName, displayName, usePlayerPiece, setPlayerPiece } from "@/lib/playerIdentity";
-import { CoinIcon, GearGlyph } from "@/components/pixel/PixelIcon";
+import { Face, Hero, Icon, scenery, Sign, Tile } from "@/components/ui/art";
+import { FORM, TopBar, useHero } from "@/components/ui/bars";
+import { Button, LinkButton, Meter, Row } from "@/components/ui/controls";
+import { Waiting } from "@/components/ui/Notice";
+import { Week } from "@/features/home/Moments";
 
-type Hue = "gold" | "purple" | "blue" | "red" | "orange" | "green";
-const PIECE_META: Record<BuddyPiece, { name: string; glyph: string; hue: Hue }> = {
-  pawn: { name: "Pawn", glyph: "♟", hue: "blue" },
-  knight: { name: "Knight", glyph: "♞", hue: "green" },
-  bishop: { name: "Bishop", glyph: "♝", hue: "purple" },
-  rook: { name: "Rook", glyph: "♜", hue: "orange" },
-  queen: { name: "Queen", glyph: "♛", hue: "red" },
-  king: { name: "King", glyph: "♚", hue: "gold" },
-};
+/** Each can be looked through again. */
+function Matches({ of }: { of: MatchRow[] }) {
+  return (
+    <ul className="mt-1 grid">
+      {of.map((m, i) => {
+        const change = m.ratingAfter - m.ratingBefore;
+        const moves = Math.ceil((m.sans?.length ?? m.moves) / 2);
+        const again = Boolean(m.id && (m.sans?.length || m.pgn));
+        return (
+          <li key={m.id ?? i}>
+            <Row
+              href={again ? `/play/review?id=${m.id}` : undefined}
+              picture={<Face sheet="cast" row={Math.max(0, atlas.cast.indexOf(m.opponentId))} mood={m.result === "win" ? "sad" : m.result === "loss" ? "happy" : "idle"} />}
+              title={nameOf(m.opponentId)}
+              right={<span className="flex items-center gap-1"><span className={change > 0 ? "text-good" : "text-soft"}>{change > 0 ? "+" : ""}{change}</span>{again ? <Sign name="next" className="text-soft" /> : null}</span>}
+            >
+              {{ win: "You won", loss: "You lost", draw: "A draw" }[m.result]} in {moves} {moves === 1 ? "move" : "moves"}
+            </Row>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function ProfileScreen() {
-  const xp = useProfileStore((s) => s.xp);
-  const streak = useProfileStore((s) => s.streak);
-  const completed = useProfileStore((s) => s.completed);
-  const bossClearedMap = useProfileStore((s) => s.bossCleared);
-  const puzzleRating = useProfileStore((s) => s.puzzleRating);
-  const solvedIds = useProfileStore((s) => s.solvedPuzzleIds);
-  const matches = useProfileStore((s) => s.matches);
-  const attempts = usePuzzleStore((s) => s.attempts);
-  const lastActiveDate = useProfileStore((s) => s.lastActiveDate);
-  const claimedRewards = useProfileStore((s) => s.claimedRewards);
-  const claimReward = useProfileStore((s) => s.claimReward);
-  const addCoins = useProfileStore((s) => s.addCoins);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [nameOpen, setNameOpen] = useState(false);
-  const [openAch, setOpenAch] = useState<AchievementView | null>(null);
-  const { message: toast, show: showToast } = useToast();
+  const state = useProfileStore();
+  const { xp, completed, bossCleared, puzzleRating, playRating, solvedPuzzleIds, matches, claimedRewards, claimReward, hydrated } = state;
+  const [run, best, played, tokens] = [runOf(state), bestRun(state), daysPlayed(state), tokensLeft(state)];
+  const { form, color } = useHero();
+  const name = usePlayerName();
+  const title = usePlayerTitle();
+  const worn = usePlayerPiece();
+  const [heroSeen, lookAtHero] = useState<BuddyPiece | null>(null);
+  const [older, showOlder] = useState(false);
+  const [badgeSeen, lookAtBadge] = useState<{ id: string; coins?: number } | null>(null);
+  const [firstTries, setFirstTries] = useState(0);
+  useEffect(() => { if (hydrated) void countFirstTries().then(setFirstTries); }, [hydrated, solvedPuzzleIds]);
 
-  usePlayerName(); // re-render on name change
-  const myPiece = usePlayerPiece();
-  const equippedTitle = usePlayerTitle();
-
-  useEffect(() => {
-    void usePuzzleStore.getState().hydrate();
-  }, []);
-
-  const lvl = selectLevel(xp);
-  const rank = rankForLevel(lvl.level);
-  const state = academyStateFrom(completed, bossClearedMap);
-  const acad = academyProgress(state);
-  const solved = puzzlesSolvedCount(solvedIds);
-  const acc = overallAccuracy(attempts);
-
+  const level = selectLevel(xp);
+  const academy = academyStateFrom(completed, bossCleared);
+  const lessons = academyProgress(academy);
   const wins = matches.filter((m) => m.result === "win").length;
-  const winRate = matches.length ? Math.round((wins / matches.length) * 100) : 0;
-  const recent = matches.slice(0, 4);
+  const solved = puzzlesSolvedCount(solvedPuzzleIds);
+  const heroes = pieceViews({ solved, wins, academy });
+  const hero = heroes.find((h) => h.piece === (heroSeen ?? worn))!;
+  const badges = achievementViews({ wins, solved, bestRun: best, firstTries, academy }, claimedRewards);
+  const badge = badges.find((b) => b.id === badgeSeen?.id);
+  if (!hydrated) return <Waiting />;
 
-  const achievements = achievementViews({ wins, solved, streak, accGames: acc.total, accPct: acc.pct, academy: state });
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const waits = (b: (typeof badges)[number]) => b.unlocked && !claimedRewards[`ach-${b.id}`];
+  const step = nextRecommended(academy);
+  const nextGift = GIFTS.find((g) => g.days > played);
+  const art = worldOf(step.lesson?.tier ?? step.boss?.tier ?? 3).art;
 
-  const pieces = pieceViews({ solved, wins, academy: state });
-  const pieceUnlockedCount = pieces.filter((p) => p.unlocked).length;
+  function tapBadge(b: (typeof badges)[number]) {
+    lookAtBadge({ id: b.id, coins: waits(b) ? b.coins : undefined });
+    if (!waits(b)) return;
+    fx.chest();
+    void claimReward(`ach-${b.id}`, 0, b.coins);
+  }
 
   return (
-    <div className="space-y-2.5">
-      <PixelTopBar star />
-
-      <h1 className="px-title text-center text-[1.4rem]">Profile</h1>
-
-      {/* Player card */}
-      <PixelPanel hue="blue" label="Player Card" className="flex items-stretch gap-2.5 px-2.5 pb-2.5 pt-3">
-        <div className="flex w-[94px] shrink-0 flex-col items-center gap-1">
-          {/* avatar diorama */}
-          <div className="relative h-[72px] w-full overflow-hidden rounded-[6px] border-2 border-[var(--px-edge)]" style={{ background: "linear-gradient(180deg, var(--scene-sky-1), var(--scene-sky-2) 72%)" }}>
-            <span className="tab-twinkle absolute right-1.5 top-1 text-[0.5rem] text-sun" aria-hidden>✦</span>
-            <span className="tab-twinkle absolute left-2 top-2 text-[0.4rem] text-cream" style={{ animationDelay: "0.8s" }} aria-hidden>✦</span>
-            <div className="absolute inset-x-0 bottom-0 h-3.5" style={{ background: "linear-gradient(var(--scene-ground-1), var(--scene-ground-2))" }} aria-hidden />
-            <div className="absolute bottom-2 left-1/2 h-2 w-12 -translate-x-1/2 rounded-full" style={{ background: "linear-gradient(var(--pedestal-1), var(--pedestal-2))", boxShadow: "0 0 0 2px var(--px-edge)" }} aria-hidden />
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2"><PlayerAvatar size={52} className="tab-bob" /></div>
-          </div>
-          <span className="px-label rounded-[4px] border-2 border-[var(--px-edge)] bg-brass px-1.5 py-0.5 text-[0.54rem] text-[color:var(--color-on-accent)]">Lv. {lvl.level}</span>
+    <div className="page page-wide">
+      <TopBar />
+      <div>
+        <h1 className="sr-only">Profile</h1>
+        <div {...scenery(`world-${art}`, "mt-3 grid h-56 items-end justify-center overflow-clip pb-3 [--px:3px]")}>
+          <Hero form={form} color={color} />
         </div>
-        <div className="min-w-0 flex-1">
-          <button type="button" onClick={() => { fx.tap(); setNameOpen(true); }} className="flex items-center gap-1.5 active:translate-y-0.5">
-            <span className="px-label text-[0.9rem] text-cream">{displayName()}</span>
-            <span className="text-[0.72rem] text-brass" aria-hidden>✎</span>
-          </button>
-          <div className="mt-1 flex items-center gap-1.5">
-            <span className="text-[0.74rem]" aria-hidden>{PIECE_META[myPiece].glyph}</span>
-            <span className="px-label text-[0.6rem] text-good">{equippedTitle !== "none" ? `“${titleLabel(equippedTitle)}”` : rank.title}</span>
-          </div>
-          <p className="mt-1 text-[0.62rem] text-muted2">Keep learning, future master!</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <div className="px-track h-3 flex-1">
-              <div className="px-track-fill" style={{ width: `${Math.round(lvl.progress * 100)}%`, "--fill": "var(--color-good)" } as React.CSSProperties} />
-            </div>
-            <span className="px-label text-[0.52rem] text-muted2">{lvl.intoLevel}/{lvl.span}</span>
-          </div>
-        </div>
-      </PixelPanel>
-
-      {/* Stat pills */}
-      <div className="grid grid-cols-3 gap-2">
-        <PixelStatPill label="Win Rate" value={`${winRate}%`} icon={<span aria-hidden>🏆</span>} tone="good" />
-        <PixelStatPill label="Rating" value={puzzleRating} icon={<span aria-hidden>🧩</span>} tone="purple" />
-        <PixelStatPill label="Academy" value={`${acad.done}/${acad.total}`} icon={<span aria-hidden>📖</span>} tone="blue" />
+        <section className="box p-3">
+          <label className="flex items-center gap-2 text-l">
+            <input value={name} maxLength={14} placeholder="Player" aria-label="Player name" autoComplete="off" className="min-h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-soft" onChange={(e) => setPlayerName(e.target.value)} />
+            <Sign name="pencil" className="text-soft" />
+          </label>
+          <p className="text-gold">{title === "none" ? rankForLevel(level.level).title : titleLabel(title)}</p>
+          <Meter value={level.progress} className="mt-2" />
+          <p className="mt-2 text-soft">{level.span - level.intoLevel} XP to level {level.level + 1}</p>
+          <LinkButton tone="gold" href={step.href} className="mt-3 w-[calc(100%-2*var(--px))]">{step.cta}</LinkButton>
+        </section>
+        <ul className="grid grid-cols-2 text-center">
+          <Tile icon="trophy" value={`${wins}`} what={wins === 1 ? "win" : "wins"} />
+          <Tile icon="book" value={`${lessons.done}/${lessons.total}`} what="lessons" />
+          <Tile icon="puzzle" value={`${puzzleRating}`} what="puzzle strength" />
+          <Tile icon="swords" value={`${playRating}`} what="match strength" />
+        </ul>
+        <Row href="/capsules" picture={<Icon name="capsule" size={24} />} title="Capsule machine">{PRIZES.filter((p) => state.owned[p.id]).length} of {PRIZES.length} found{tokens ? `, ${tokens} ${tokens === 1 ? "token" : "tokens"} to use` : ""}</Row>
+        <section className="box p-3">
+          <h2 className="mb-2 text-m">{run > 1 ? `A run of ${run} days` : "Your week"}</h2>
+          <Week />
+          <p className="mt-2 text-soft">A lesson, a puzzle or a match lights the flame. Up to {DAYS_OFF} days off in a row cost nothing.</p>
+        </section>
+        <section className="box p-3">
+          <h2 className="text-m">{played} {played === 1 ? "day" : "days"} played</h2>
+          <ol className="mt-2 grid grid-cols-[repeat(8,auto)] big:grid-cols-4" aria-hidden>
+            {GIFTS.map((g) => (
+              <li key={g.days} className={`grid justify-items-center gap-1 ${g.days <= played ? "" : "text-soft"}`}><Icon name={g.days <= played ? "chestOpen" : "chest"} className={g.days <= played ? "" : "unlit"} /><span className="px-0.5">{g.days}</span></li>
+            ))}
+          </ol>
+          <p className="mt-2 text-soft">{nextGift ? `The next gift waits at ${nextGift.days} days: ${nextGift.coins} coins. ` : "You have opened every gift. "}{best > 1 ? `Your longest run was ${best} days. ` : ""}Days played never go away.</p>
+        </section>
       </div>
-
-      {/* Your Pieces collection */}
-      <PixelPanel hue="purple" label="Your Pieces" labelHue="purple" className="px-2.5 pb-2.5 pt-3">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[0.56rem] text-muted2">Tap an unlocked piece to wear it.</span>
-          <span className="px-label text-[0.54rem] text-brass">{pieceUnlockedCount}/{pieces.length}</span>
+      <div>
+        <h2 className="mt-5 text-m wide:mt-3">Your hero</h2>
+        <div role="radiogroup" aria-label="Your hero" className="mt-1 grid grid-cols-3 gap-1">
+          {heroes.map((h) => (
+            <Button key={h.piece} small role="radio" aria-checked={h.piece === worn} aria-label={`${h.title}${h.unlocked ? "" : ", locked"}`} className="h-22 !min-w-0 !items-start overflow-hidden !p-0 min-[700px]:h-32" onClick={() => { lookAtHero(h.piece); if (h.unlocked) setPlayerPiece(h.piece); }}>
+              <Hero form={FORM[h.piece]} color={color} mood={h.piece === worn ? "happy" : "idle"} className={h.unlocked ? "" : "unlit"} />
+              {h.unlocked ? null : <Sign name="lock" className="absolute right-1 bottom-1 text-soft" />}
+            </Button>
+          ))}
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {pieces.map((p) => {
-            const meta = PIECE_META[p.piece];
-            return (
-              <PieceSelectCard
-                key={p.piece}
-                piece={p.piece}
-                label={meta.name}
-                unlocked={p.unlocked}
-                selected={myPiece === p.piece}
-                onClick={() => {
-                  if (p.unlocked) {
-                    fx.correct();
-                    setPlayerPiece(p.piece);
-                    showToast(`Now wearing the ${meta.name}!`);
-                  } else {
-                    fx.tap();
-                    setOpenAch({ id: `piece-${p.piece}`, name: meta.name, glyph: meta.glyph, description: p.hint, reward: "Avatar piece", progress: () => ({ current: p.current, target: p.target }), current: p.current, target: p.target, unlocked: false, pct: p.pct, coins: 0 });
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
-      </PixelPanel>
+        <p role="status" className="mt-1 min-h-11 text-soft"><span className="text-cream">The {hero.title}. </span>{hero.unlocked ? hero.tagline : `${hero.hint}${hero.target > 1 ? ` ${hero.current} of ${hero.target}.` : ""}`}</p>
 
-      {/* Streak calendar */}
-      <PixelPanel hue="orange" label="Daily Streak" labelHue="orange" className="px-2.5 pb-2.5 pt-3">
-        <StreakCalendar streak={streak} lastActiveDate={lastActiveDate} />
-      </PixelPanel>
-
-      {/* Achievements */}
-      <PixelPanel hue="gold" label="Achievements" labelHue="gold" diamonds className="px-2.5 pb-2.5 pt-3">
-        <div className="mb-1.5 flex justify-end">
-          <span className="px-label text-[0.54rem] text-brass">{unlockedCount}/{achievements.length}</span>
-        </div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {achievements.map((a) => {
-            const claimable = a.unlocked && a.coins > 0 && !claimedRewards[`ach-${a.id}`];
-            return (
-              <button key={a.id} type="button" onClick={() => { fx.tap(); setOpenAch(a); }} className="relative active:translate-y-0.5">
-                {claimable ? <span className="tab-pulse absolute -right-0.5 -top-0.5 z-10 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-[var(--px-edge)] bg-bad text-[0.5rem] font-bold text-cream">!</span> : null}
-                <BadgeEmblem glyph={a.glyph} label={a.name} unlocked={a.unlocked} />
+        <h2 id="badges" className="mt-4 flex items-baseline justify-between text-m">Badges<span className="text-s font-s text-soft">{badges.filter((b) => b.unlocked).length} of {badges.length}</span></h2>
+        <ul className="mt-1 grid grid-cols-4 gap-1 big:grid-cols-2" aria-labelledby="badges">
+          {badges.map((b) => (
+            <li key={b.id} className="grid">
+              <button type="button" aria-pressed={b.id === badge?.id} className={`box grid min-h-20 justify-items-center content-center gap-1 py-2 ${waits(b) ? "box-gold box-raised" : ""} ${b.id === badge?.id ? "[--edge:#fff]" : ""}`} onClick={() => { fx.tap(); tapBadge(b); }}>
+                <Icon name={b.icon} size={24} className={waits(b) ? "eager" : b.unlocked ? "" : "unlit"} />
+                <span className="sr-only">{b.name}, {waits(b) ? "take" : b.unlocked ? "earned" : "not yet earned"}</span>
+                <span className="flex min-h-6 items-center gap-1">{waits(b) ? <><Icon name="coin" size={12} />{b.coins}<span className="sr-only"> coins</span></> : b.unlocked ? <Sign name="check" className="text-good" /> : <span className="text-soft">{b.target > 1 ? `${b.current}/${b.target}` : ""}</span>}</span>
               </button>
-            );
-          })}
-        </div>
-      </PixelPanel>
+            </li>
+          ))}
+        </ul>
+        <p role="status" className="mt-1 min-h-11 text-soft">{badge ? <><span className="text-cream">{badge.name}. </span>{badge.description}{badge.unlocked ? ` Done${badgeSeen?.coins ? `: ${badge.coins} coins for you` : ""}.` : ""}</> : badges.some(waits) ? "A badge has coins for you. Tap it." : "Tap a badge to see what it takes."}</p>
 
-      {/* Recent activity */}
-      <PixelPanel hue="green" label="Recent Activity" labelHue="green" className="px-2.5 pb-2.5 pt-3">
-        {recent.length === 0 ? (
-          <p className="py-2 text-center text-[0.66rem] text-muted2">Play a match to start your record.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {recent.map((m, i) => {
-              const delta = m.ratingAfter - m.ratingBefore;
-              const replayable = Boolean(m.id && ((m.sans && m.sans.length) || m.pgn));
-              const win = m.result === "win";
-              const row = (
-                <div className="px-inset flex items-center gap-2 px-2 py-1.5">
-                  <ResultBadge result={win ? "win" : m.result === "draw" ? "draw" : "loss"} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[0.64rem] text-cream">{m.opponentName}</div>
-                    <div className="px-label text-[0.46rem] text-muted2">Quick Match</div>
-                  </div>
-                  <span className={`px-label text-[0.54rem] ${win ? "text-good" : "text-bad"}`}>{delta >= 0 ? "+" : ""}{delta}</span>
-                  <span className="flex items-center gap-0.5"><CoinIcon size={11} /><span className="font-display text-[0.52rem] text-brass">{m.xpAwarded}</span></span>
-                  {replayable ? <span className="text-brass">▶</span> : <span className="w-2" />}
-                </div>
-              );
-              return <li key={m.id ?? i}>{replayable ? <Link href={`/play/review?id=${m.id}`}>{row}</Link> : row}</li>;
-            })}
-          </ul>
-        )}
-      </PixelPanel>
-
-      {/* Settings button */}
-      <PixelButton onClick={() => setSettingsOpen(true)} variant="secondary" className="mx-auto !w-[70%] !text-[0.66rem]">
-        <span className="flex items-center justify-center gap-2"><GearGlyph size={14} /> SETTINGS ›</span>
-      </PixelButton>
-
-      <Link href="/about" className="px-label mx-auto block w-fit pt-1 text-[0.5rem] text-muted2">About Pawnquest ›</Link>
-
-      <PixelSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <NameEditModal open={nameOpen} onClose={() => setNameOpen(false)} />
-      <AchievementModal
-        achievement={openAch}
-        claimed={openAch ? Boolean(claimedRewards[`ach-${openAch.id}`]) : false}
-        onClaim={openAch && openAch.unlocked && openAch.coins > 0 ? () => {
-          const a = openAch;
-          fx.chest();
-          void claimReward(`ach-${a.id}`, 0);
-          void addCoins(a.coins);
-          showToast(`+${a.coins} coins claimed!`);
-          setOpenAch(null);
-        } : undefined}
-        onClose={() => setOpenAch(null)}
-      />
-
-      <Toast message={toast} />
+        <h2 className="mt-4 text-m">Your matches</h2>
+        {matches.length ? <Matches of={matches.slice(0, 5)} /> : <p className="mt-1 text-soft">Your matches will stand here, ready to look through again.</p>}
+        {matches.length > 5 ? (
+          <details className="group" onToggle={(e) => showOlder(e.currentTarget.open)}>
+            <summary className="box flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">Older matches<Sign name="next" className="text-soft group-open:rotate-90" /></summary>
+            {older ? <Matches of={matches.slice(5)} /> : null}
+          </details>
+        ) : null}
+        <div className="mt-4"><Row href="/about" picture={<Icon name="scroll" size={24} />} title="About Pawnquest">What it keeps, and who made what</Row></div>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,4 @@
-import { Chess } from "chess.js";
-import type { PieceSymbol, Square } from "chess.js";
+import { Chess, type PieceSymbol, type Square } from "chess.js";
 import { searchRootMoves } from "./search";
 
 /**
@@ -8,8 +7,6 @@ import { searchRootMoves } from "./search";
  * search at the opponent's `depth`, then weakens by `skill` so beginners still
  * get winnable games. Pure + testable — pass a custom `rng` for determinism.
  */
-
-export type BotPersonality = "random" | "cautious" | "tactical";
 
 export interface BotMove {
   from: Square;
@@ -22,6 +19,8 @@ export interface BotStrength {
   depth: number;
   /** 0 = plays near-random, 1 = always the engine's best move. */
   skill: number;
+  /** The piece they love to move. */
+  loves?: PieceSymbol;
 }
 
 function uciToMove(uci: string): BotMove {
@@ -36,10 +35,10 @@ function uciToMove(uci: string): BotMove {
  */
 export function chooseOpponentMove(
   fen: string,
-  { depth, skill }: BotStrength,
+  { depth, skill, loves }: BotStrength,
   rng: () => number = Math.random,
 ): BotMove | null {
-  const { moves } = searchRootMoves(fen, { maxDepth: Math.max(1, depth) });
+  const { moves } = searchRootMoves(fen, { maxDepth: Math.max(1, depth), played: skill === 1 ? "" : undefined });
   if (moves.length === 0) return null;
 
   // Weak bots sometimes just blunder a random legal move.
@@ -49,10 +48,12 @@ export function chooseOpponentMove(
   // Otherwise sample from the top-K, softmax-weighted by score (temperature rises
   // as skill falls). skill = 1 collapses to always-best.
   const k = Math.max(1, Math.min(moves.length, Math.round(1 + (1 - skill) * 5)));
-  const top = moves.slice(0, k);
   const temp = 40 + (1 - skill) * 260; // centipawns
-  const best = top[0].scoreCp;
-  const weights = top.map((m) => Math.exp((m.scoreCp - best) / temp));
+  const best = moves[0].scoreCp;
+  // A move with the piece they love counts three times, and joins the band when it costs a third of a pawn at most.
+  const board = loves && new Chess(fen), loved = (uci: string) => Boolean(board && board.get(uci.slice(0, 2) as Square)?.type === loves);
+  const top = moves.filter((m, i) => i < k || (m.scoreCp >= best - 33 && loved(m.uci)));
+  const weights = top.map((m) => Math.exp((m.scoreCp - best) / temp) * (loved(m.uci) ? 3 : 1));
   const sum = weights.reduce((a, b) => a + b, 0);
   let r = rng() * sum;
   for (let i = 0; i < top.length; i++) {
@@ -60,84 +61,4 @@ export function chooseOpponentMove(
     if (r <= 0) return uciToMove(top[i].uci);
   }
   return uciToMove(top[0].uci);
-}
-
-const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const CENTER = new Set(["d4", "e4", "d5", "e5"]);
-
-interface VMove {
-  from: Square;
-  to: Square;
-  promotion?: PieceSymbol;
-  captured?: PieceSymbol;
-  piece: PieceSymbol;
-  san: string;
-  flags: string;
-}
-
-function pick<T>(arr: T[], rng: () => number): T {
-  return arr[Math.floor(rng() * arr.length)] ?? arr[0];
-}
-
-/** A capture that wins or trades evenly is a "good" capture for a cautious bot. */
-function goodCaptures(moves: VMove[]): VMove[] {
-  return moves.filter((m) => m.captured && VALUE[m.captured] >= VALUE[m.piece]);
-}
-
-function tacticalScore(m: VMove, rng: () => number): number {
-  let s = rng() * 3; // playful jitter
-  if (m.san.endsWith("#")) s += 1000;
-  else if (m.san.includes("+")) s += 25;
-  if (m.captured) s += VALUE[m.captured] * 10;
-  if (m.promotion) s += 80;
-  if (CENTER.has(m.to)) s += 6;
-  // simple development: a minor piece leaving its back rank
-  if ((m.piece === "n" || m.piece === "b") && (m.from[1] === "1" || m.from[1] === "8")) s += 5;
-  return s;
-}
-
-/**
- * Choose a legal move for the side to move, or `null` if the game is over or
- * there are no legal moves.
- */
-export function chooseBotMove(
-  fen: string,
-  personality: BotPersonality,
-  rng: () => number = Math.random,
-): BotMove | null {
-  let game: Chess;
-  try {
-    game = new Chess(fen);
-  } catch {
-    return null;
-  }
-  if (game.isGameOver()) return null;
-
-  const moves = game.moves({ verbose: true }) as unknown as VMove[];
-  if (moves.length === 0) return null;
-
-  let chosen: VMove;
-  if (personality === "tactical") {
-    if (rng() < 0.15) {
-      chosen = pick(moves, rng); // sometimes play tricky/random
-    } else {
-      let best = moves[0];
-      let bestScore = -Infinity;
-      for (const m of moves) {
-        const sc = tacticalScore(m, rng);
-        if (sc > bestScore) {
-          bestScore = sc;
-          best = m;
-        }
-      }
-      chosen = best;
-    }
-  } else if (personality === "cautious") {
-    const good = goodCaptures(moves);
-    chosen = good.length && rng() < 0.6 ? pick(good, rng) : pick(moves, rng);
-  } else {
-    chosen = pick(moves, rng); // random / newcomer
-  }
-
-  return { from: chosen.from, to: chosen.to, promotion: chosen.promotion };
 }

@@ -2,15 +2,12 @@
  * Sprint 17 checks — player identity defaults, piece-unlock logic, and the
  * redrawn piece grids. Run: npx tsx scripts/identityCheck.mts
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
 import { pieceViews, isPieceUnlocked } from "../src/content/pieceUnlocks.ts";
 import { getPlayerPiece, getPlayerSide, displayName } from "../src/lib/playerIdentity.ts";
 import { lessonsForTier } from "../src/content/academy/index.ts";
 import type { AcademyState } from "../src/domain/academy/progression.ts";
+import { PIECES, piece, SETS } from "./art/pieces.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0;
 let fail = 0;
 function ok(name: string, cond: boolean) {
@@ -42,11 +39,11 @@ ok("king unlocks when Tier 0 complete", isPieceUnlocked("king", { solved: 0, win
 ok("king locked before Tier 0 complete", !isPieceUnlocked("king", { solved: 0, wins: 0, academy: lessons3 }));
 ok("every piece view has a progress bar 0..1", pieceViews({ solved: 1, wins: 0, academy: empty }).every((p) => p.pct >= 0 && p.pct <= 1));
 
-// ---- Redrawn piece grids are all 16 wide ----
-const src = readFileSync(join(root, "src/components/pixel/PixelChessPieces.tsx"), "utf8");
-const rows = [...src.matchAll(/"([.OXHS]{2,})"/g)].map((m) => m[1]);
-ok("piece grids found", rows.length >= 60);
-ok("every piece grid row is 16 wide", rows.every((r) => r.length === 16));
+// ---- The six men, drawn by hand in scripts/art, are all 24 wide and stand on the same row ----
+const drawn = [...PIECES].map((k) => piece(k, "w", SETS.classic.w) as (string | null)[][]);
+ok("six men are drawn, 24 wide and 32 high", drawn.length === 6 && drawn.every((g) => g.length === 32 && g.every((r) => r.length === 24)));
+ok("no two of them are the same", new Set(drawn.map((g) => JSON.stringify(g))).size === 6);
+ok("all stand on row 30", drawn.every((g) => g[30].some(Boolean) && !g[31].some(Boolean)));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

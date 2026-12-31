@@ -1,0 +1,229 @@
+GATE PASSED: 17 of 17 commands
+Node v22.24.0
+
+PASS  exit 0  3.2 s  npx tsc --noEmit
+PASS  exit 0  19.0 s  npm run build
+PASS  exit 0  12.9 s  npm run build:static
+PASS  exit 0  14.8 s  npm run lint
+PASS  exit 0  1.0 s  npm run test:a11y
+PASS  exit 0  1.3 s  npm run test:rules
+PASS  exit 0  76.0 s  npm run test:bot
+PASS  exit 0  1.0 s  npm run test:pwa
+PASS  exit 0  1.2 s  npm run test:lessons
+PASS  exit 0  1.1 s  npm run test:polish
+PASS  exit 0  1.5 s  npm run test:content
+PASS  exit 0  1.3 s  npm run test:identity
+PASS  exit 0  0.9 s  npm run test:economy
+PASS  exit 0  0.7 s  npm run test:review
+PASS  exit 0  3.5 s  npm run test:engine
+PASS  exit 0  1.1 s  npm run test:ladder
+PASS  exit 0  6.2 s  npm run test:openings
+
+===== npx tsc --noEmit (exit 0) =====
+
+
+===== npm run build (exit 0) =====
+> tabiya@0.1.0 build
+> next build
+
+▲ Next.js 16.2.7 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 9.9s
+  Running TypeScript ...
+  Finished TypeScript in 6.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/52) ...
+  Generating static pages using 3 workers (13/52) 
+  Generating static pages using 3 workers (26/52) 
+  Generating static pages using 3 workers (39/52) 
+✓ Generating static pages using 3 workers (52/52) in 598ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /about
+├ ○ /academy
+├ ● /academy/[lessonId]
+│ ├ /academy/coordinates
+│ ├ /academy/how-pieces-move
+│ ├ /academy/captures
+│ └ [+27 more paths]
+├ ● /academy/boss/[bossId]
+│ ├ /academy/boss/tier-0
+│ ├ /academy/boss/tier-1
+│ ├ /academy/boss/tier-2
+│ └ /academy/boss/tier-3
+├ ○ /offline
+├ ○ /openings
+├ ● /openings/[id]
+│ ├ /openings/italian
+│ ├ /openings/london
+│ ├ /openings/scandinavian
+│ └ [+3 more paths]
+├ ○ /play
+├ ○ /play/review
+├ ○ /profile
+└ ○ /puzzles
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+===== npm run build:static (exit 0) =====
+> tabiya@0.1.0 build:static
+> BUILD_STATIC=1 next build
+
+▲ Next.js 16.2.7 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.1s
+  Running TypeScript ...
+  Finished TypeScript in 5.8s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/52) ...
+  Generating static pages using 3 workers (13/52) 
+  Generating static pages using 3 workers (26/52) 
+  Generating static pages using 3 workers (39/52) 
+✓ Generating static pages using 3 workers (52/52) in 636ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /about
+├ ○ /academy
+├ ● /academy/[lessonId]
+│ ├ /academy/coordinates
+│ ├ /academy/how-pieces-move
+│ ├ /academy/captures
+│ └ [+27 more paths]
+├ ● /academy/boss/[bossId]
+│ ├ /academy/boss/tier-0
+│ ├ /academy/boss/tier-1
+│ ├ /academy/boss/tier-2
+│ └ /academy/boss/tier-3
+├ ○ /offline
+├ ○ /openings
+├ ● /openings/[id]
+│ ├ /openings/italian
+│ ├ /openings/london
+│ ├ /openings/scandinavian
+│ └ [+3 more paths]
+├ ○ /play
+├ ○ /play/review
+├ ○ /profile
+└ ○ /puzzles
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+===== npm run lint (exit 0) =====
+> tabiya@0.1.0 lint
+> eslint
+
+===== npm run test:a11y (exit 0) =====
+> tabiya@0.1.0 test:a11y
+> npx --yes tsx scripts/a11yCheck.mts
+
+
+25 passed, 0 failed
+✓ All accessibility & packaging checks passed
+
+===== npm run test:rules (exit 0) =====
+> tabiya@0.1.0 test:rules
+> npx --yes tsx scripts/chessRulesCheck.mts
+
+
+36 passed, 0 failed
+✓ All chess rule checks passed
+
+===== npm run test:bot (exit 0) =====
+> tabiya@0.1.0 test:bot
+> npx --yes tsx scripts/botCheck.mts
+
+
+43 passed, 0 failed
+✓ All bot checks passed
+
+===== npm run test:pwa (exit 0) =====
+> tabiya@0.1.0 test:pwa
+> npx --yes tsx scripts/pwaCheck.mts
+
+
+36 passed, 0 failed
+✓ All PWA checks passed
+
+===== npm run test:lessons (exit 0) =====
+> tabiya@0.1.0 test:lessons
+> npx --yes tsx scripts/lessonCheck.mts
+
+
+379 passed, 0 failed
+✓ All lesson checks passed
+
+===== npm run test:polish (exit 0) =====
+> tabiya@0.1.0 test:polish
+> npx --yes tsx scripts/polishCheck.mts
+
+
+8 passed, 0 failed
+✓ All polish checks passed
+
+===== npm run test:content (exit 0) =====
+> tabiya@0.1.0 test:content
+> npx --yes tsx scripts/contentCheck.mts
+
+
+56 passed, 0 failed
+✓ All content checks passed
+
+===== npm run test:identity (exit 0) =====
+> tabiya@0.1.0 test:identity
+> npx --yes tsx scripts/identityCheck.mts
+
+
+16 passed, 0 failed
+✓ All identity checks passed
+
+===== npm run test:economy (exit 0) =====
+> tabiya@0.1.0 test:economy
+> npx --yes tsx scripts/economyCheck.mts
+
+
+29 passed, 0 failed
+✓ All economy checks passed
+
+===== npm run test:review (exit 0) =====
+> tabiya@0.1.0 test:review
+> npx --yes tsx scripts/reviewCheck.mts
+
+
+12 passed, 0 failed
+✓ All review checks passed
+
+===== npm run test:engine (exit 0) =====
+> tabiya@0.1.0 test:engine
+> npx --yes tsx scripts/engineCheck.mts
+
+
+30 passed, 0 failed
+✓ All engine checks passed
+
+===== npm run test:ladder (exit 0) =====
+> tabiya@0.1.0 test:ladder
+> npx --yes tsx scripts/ladderCheck.mts
+
+
+16 passed, 0 failed
+✓ All ladder checks passed
+
+===== npm run test:openings (exit 0) =====
+> tabiya@0.1.0 test:openings
+> npx --yes tsx scripts/openingCheck.mts
+
+
+41 passed, 0 failed
+✓ All opening checks passed

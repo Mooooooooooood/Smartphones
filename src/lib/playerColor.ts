@@ -1,34 +1,38 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Rarity } from "@/lib/boardSkin";
 
 /** The player's chosen avatar tint, persisted in localStorage (no DB migration). */
 export type PlayerColorId =
   | "gold" | "red" | "blue" | "green" | "purple"
-  | "diamond" | "void" | "lava" | "snow";
+  | "diamond" | "void" | "lava" | "snow"
+  | "rose" | "moss" | "pumpkin" | "mint" | "ash" | "orchid" | "silver";
 
 export interface PlayerColorDef {
   id: PlayerColorId;
   label: string;
-  swatch: string;
-  /** Shop price in coins (0 = free, available from the start). */
+  /** Shop price in coins (0 = free, available from the start; Infinity = only from a capsule). */
   price: number;
-  /** Rarity tier for premium tints (shown as a shop badge). */
-  rarity?: Rarity;
 }
 
 export const PLAYER_COLORS: PlayerColorDef[] = [
-  { id: "gold", label: "Gold", swatch: "#ffd24a", price: 0 },
-  { id: "red", label: "Crimson", swatch: "#ff5468", price: 0 },
-  { id: "blue", label: "Azure", swatch: "#4d8dff", price: 0 },
-  { id: "green", label: "Jade", swatch: "#45d36c", price: 0 },
-  { id: "purple", label: "Amethyst", swatch: "#8a6fe0", price: 0 },
+  { id: "gold", label: "Gold", price: 0 },
+  { id: "red", label: "Crimson", price: 0 },
+  { id: "blue", label: "Azure", price: 0 },
+  { id: "green", label: "Jade", price: 0 },
+  { id: "purple", label: "Amethyst", price: 0 },
   // Premium legendary materials — bought + equipped from the Shop.
-  { id: "snow", label: "Snow", swatch: "#cfeeff", price: 180, rarity: "epic" },
-  { id: "diamond", label: "Diamond", swatch: "#9fe6ff", price: 300, rarity: "legendary" },
-  { id: "lava", label: "Lava", swatch: "#ff6a2a", price: 320, rarity: "legendary" },
-  { id: "void", label: "Void", swatch: "#7b54d6", price: 360, rarity: "legendary" },
+  { id: "snow", label: "Snow", price: 180 },
+  { id: "diamond", label: "Diamond", price: 300 },
+  { id: "lava", label: "Lava", price: 320 },
+  { id: "void", label: "Void", price: 360 },
+  { id: "rose", label: "Rose", price: Infinity },
+  { id: "moss", label: "Moss", price: Infinity },
+  { id: "pumpkin", label: "Pumpkin", price: Infinity },
+  { id: "mint", label: "Mint", price: Infinity },
+  { id: "ash", label: "Ash", price: Infinity },
+  { id: "orchid", label: "Orchid", price: Infinity },
+  { id: "silver", label: "Silver", price: Infinity },
 ];
 
 const FREE_IDS = new Set(PLAYER_COLORS.filter((c) => c.price === 0).map((c) => c.id));

@@ -1,23 +1,24 @@
 import { create } from "zustand";
 import type { Chess } from "chess.js";
-import type { Color, Square } from "chess.js";
-import { createGame, legalTargets, snapshot, tryMove } from "@/domain/chess/engine";
-import { chooseOpponentMove } from "@/domain/chess/bot";
+import type { Color, PieceSymbol, Square } from "chess.js";
+import { createGame, snapshot, tryMove } from "@/domain/chess/engine";
+import { createEngine } from "@/domain/chess/engineClient";
 import type { GameSnapshot } from "@/domain/chess/types";
-import { loadActiveGame, saveActiveGame } from "@/data/gameRepository";
+import { loadActiveGame, loadActiveMatch, saveActiveGame, saveActiveMatch } from "@/data/gameRepository";
 import { opponentById } from "@/content/opponents";
+import type { Reason } from "@/domain/puzzles/explain";
 import { resolveSide, type SideChoice } from "@/domain/chess/side";
-import { useProfileStore } from "@/state/profileStore";
+import { coach } from "@/lib/choices";
+import { useProfileStore, type MatchReward } from "@/state/profileStore";
 
 export type PlayMode = "idle" | "practice" | "bot";
 export type MatchOutcome = "win" | "loss" | "draw";
-export interface MatchResultState {
+export interface MatchResultState extends MatchReward {
   outcome: MatchOutcome;
   reason: string;
   moves: number;
-  xpAwarded: number;
-  ratingBefore: number;
-  ratingAfter: number;
+  /** With hints or moves taken back it raises no rating. */
+  helped: boolean;
   /** True until the reward has been computed/persisted. */
   pending: boolean;
 }
@@ -25,49 +26,56 @@ export interface MatchResultState {
 interface GameState {
   game: Chess;
   snap: GameSnapshot;
-  selected: Square | null;
-  targets: Square[];
-  notice: string | null;
-  userMoveCount: number;
   hydrated: boolean;
 
-  // Sprint 7 — match mode
+  /** Engine-suggested move for the side to move (cleared on any board change). */
+  hint: { from: Square; to: Square; why: string } | null;
+  hintThinking: boolean;
+  /** The coach holds the rival's answer back: the player's move gives something away. */
+  warning: Reason | null;
+  /** Hints, and moves taken back, in this match. */
+  helped: number;
+
   mode: PlayMode;
   opponentId: string | null;
   userColor: Color;
   botThinking: boolean;
   result: MatchResultState | null;
   matchStartTime: number | null;
-  matchEndTime: number | null;
   matchSaved: boolean;
 
-  selectSquare: (sq: Square) => void;
-  grab: (sq: Square) => void;
-  move: (from: Square, to: Square) => boolean;
-  clearSelection: () => void;
-  clearNotice: () => void;
+  /** False when it isn't the player's turn or the move isn't legal. */
+  move: (from: Square, to: Square, promotion?: PieceSymbol) => boolean;
+  requestHint: () => Promise<void>;
   reset: () => void;
+  /** In a match only against rivals with a coach, and the rival's answer goes back as well. */
   undo: () => void;
+  /** Let the rival answer in spite of the warning. */
+  playOn: () => void;
+  /** Brings back a match that was closed before its end. */
   hydrate: () => Promise<void>;
 
   startMatch: (opponentId: string, side?: SideChoice) => void;
-  startPractice: () => void;
+  startPractice: () => Promise<void>;
   exitMatch: () => void;
   resignMatch: () => void;
 }
 
 const initialGame = createGame();
 
-/** Pending bot move timer — module-scoped so it survives re-renders. */
-let botTimer: ReturnType<typeof setTimeout> | null = null;
-function clearBotTimer() {
-  if (botTimer) {
-    clearTimeout(botTimer);
-    botTimer = null;
-  }
-}
+/** Thinks for the bot and for hints. Stopped whenever its question no longer matters. */
+const engine = createEngine();
 
 export const useGameStore = create<GameState>((set, get) => {
+  /** What the coach has said already: a move played again, or a danger the player lives with. */
+  let silent = "";
+
+  /** Keeps the position, and in a match all that is needed to go on another day. */
+  function remember() {
+    const { mode, snap: { pgn }, opponentId, userColor, helped, matchStartTime } = get();
+    void (mode === "bot" ? saveActiveMatch({ pgn, opponentId: opponentId!, userColor, helped, startedAt: matchStartTime! }) : saveActiveGame(pgn));
+  }
+
   function botColor(): Color {
     return get().userColor === "w" ? "b" : "w";
   }
@@ -99,22 +107,24 @@ export const useGameStore = create<GameState>((set, get) => {
         reason = "stalemate";
       } else if (g.isDraw()) {
         outcome = "draw";
-        reason = "draw";
+        reason = g.isInsufficientMaterial() ? "material" : g.isThreefoldRepetition() ? "repetition" : "fifty";
       } else {
         return; // not actually over
       }
     }
 
     const moves = s.snap.history.length;
+    const helped = s.helped > 0;
     const before = useProfileStore.getState().playRating;
     // Show the recap immediately; fill in the reward once persisted.
+    engine.stop();
     set({
       matchSaved: true,
-      matchEndTime: Date.now(),
       botThinking: false,
-      selected: null,
-      targets: [],
-      result: { outcome, reason, moves, xpAwarded: 0, ratingBefore: before, ratingAfter: before, pending: true },
+      hint: null,
+      hintThinking: false,
+      warning: null,
+      result: { outcome, reason, moves, helped, xpAwarded: 0, coins: 0, token: false, ratingBefore: before, ratingAfter: before, pending: true },
     });
 
     const opp = opponentById(s.opponentId);
@@ -124,6 +134,7 @@ export const useGameStore = create<GameState>((set, get) => {
       opponentRating: opp?.rating ?? 400,
       xpReward: opp?.xpReward ?? 10,
       outcome,
+      helped,
       reason,
       userColor: s.userColor,
       moves,
@@ -132,84 +143,80 @@ export const useGameStore = create<GameState>((set, get) => {
       startedAt: s.matchStartTime ?? Date.now(),
       finishedAt: Date.now(),
     });
-    set({
-      result: {
-        outcome,
-        reason,
-        moves,
-        xpAwarded: reward.xpAwarded,
-        ratingBefore: reward.ratingBefore,
-        ratingAfter: reward.ratingAfter,
-        pending: false,
-      },
-    });
+    if (get().matchStartTime === s.matchStartTime) void saveActiveMatch(null); // only now: its result is stored
+    set({ result: { outcome, reason, moves, helped, ...reward, pending: false } });
   }
 
-  function playBotMove() {
-    clearBotTimer();
-    const s = get();
-    if (s.mode !== "bot") return;
-    const g = s.game;
-    if (g.isGameOver()) {
+  async function scheduleBot() {
+    const { mode, game, opponentId } = get();
+    if (mode !== "bot") return;
+    if (game.isGameOver()) {
       void finalizeMatch();
       return;
     }
-    if (g.turn() !== botColor()) {
-      set({ botThinking: false });
-      return;
-    }
-    const opp = opponentById(s.opponentId);
-    const mv = chooseOpponentMove(g.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1 });
+    if (game.turn() !== botColor()) return;
+    set({ botThinking: true });
+    const opp = opponentById(opponentId);
+    // The bot thinks while it hesitates, so a strong one takes no longer than it must.
+    const [mv] = await Promise.all([
+      engine.run("move", game.fen(), { depth: opp?.depth ?? 1, skill: opp?.skill ?? 0.1, loves: opp?.loves }),
+      new Promise((r) => setTimeout(r, 420 + Math.random() * 380)),
+    ]);
+    if (get().game !== game || !get().botThinking) return; // left, resigned or restarted meanwhile
     if (!mv) {
       set({ botThinking: false });
       return;
     }
-    tryMove(g, mv.from, mv.to, mv.promotion);
-    const snap = snapshot(g);
-    set({ snap, botThinking: false, selected: null, targets: [] });
-    void saveActiveGame(snap.pgn);
-    if (g.isGameOver()) void finalizeMatch();
+    tryMove(game, mv.from, mv.to, mv.promotion);
+    const snap = snapshot(game);
+    set({ snap, botThinking: false, hint: null });
+    remember();
+    if (game.isGameOver()) void finalizeMatch();
   }
 
-  function scheduleBot() {
-    const s = get();
-    if (s.mode !== "bot") return;
-    if (s.game.isGameOver()) {
-      void finalizeMatch();
-      return;
+  /** Apply a successful user move's side effects (snapshot, persist, coach, bot reply). */
+  async function afterUserMove(fen: string) {
+    engine.stop();
+    const { game, mode, opponentId } = get();
+    const snap = snapshot(game);
+    set({ snap, hint: null, hintThinking: false });
+    remember();
+    if (mode !== "bot") return;
+    const { from, to, promotion = "" } = snap.history.at(-1)!;
+    const uci = from + to + promotion;
+    if (opponentById(opponentId)?.coach && coach.get() !== "off" && uci !== silent && !game.isCheckmate()) {
+      set({ botThinking: true });
+      const warning = await engine.run("warning", fen, uci);
+      if (get().game !== game || !get().botThinking) return; // left or resigned meanwhile
+      if (warning && warning.reply !== silent) return set({ botThinking: false, warning });
     }
-    if (s.game.turn() !== botColor()) return;
-    clearBotTimer();
-    set({ botThinking: true });
-    const delay = 420 + Math.floor(Math.random() * 380);
-    botTimer = setTimeout(playBotMove, delay);
+    void scheduleBot();
   }
 
-  /** Apply a successful user move's side effects (snapshot, persist, bot reply). */
-  function afterUserMove() {
-    const g = get().game;
-    const snap = snapshot(g);
-    set({ snap, selected: null, targets: [], notice: null, userMoveCount: get().userMoveCount + 1 });
-    void saveActiveGame(snap.pgn);
-    if (get().mode === "bot") {
-      if (g.isGameOver()) void finalizeMatch();
-      else scheduleBot();
-    }
+  /** Goes on where a match was closed: the rival owes a move, Bea a word, or the end its result. */
+  function resume() {
+    const { game, userColor } = get();
+    const mine = game.turn() !== userColor && game.undo();
+    if (!mine) return void scheduleBot();
+    const before = game.fen();
+    game.move(mine);
+    void afterUserMove(before);
   }
 
   function freshMatchState() {
     const game = createGame();
-    return { game, snap: snapshot(game), selected: null, targets: [], notice: null };
+    return { game, snap: snapshot(game) };
   }
 
   return {
     game: initialGame,
     snap: snapshot(initialGame),
-    selected: null,
-    targets: [],
-    notice: null,
-    userMoveCount: 0,
     hydrated: false,
+
+    hint: null,
+    hintThinking: false,
+    warning: null,
+    helped: 0,
 
     mode: "idle",
     opponentId: null,
@@ -217,92 +224,75 @@ export const useGameStore = create<GameState>((set, get) => {
     botThinking: false,
     result: null,
     matchStartTime: null,
-    matchEndTime: null,
     matchSaved: false,
 
-    selectSquare: (sq) => {
-      const { game, selected, targets } = get();
-      if (!isUserTurn()) {
-        set({ selected: null, targets: [] });
-        return;
-      }
-
-      if (selected === sq) {
-        set({ selected: null, targets: [] });
-        return;
-      }
-
-      if (selected && targets.includes(sq)) {
-        if (tryMove(game, selected, sq)) {
-          afterUserMove();
-        } else {
-          set({ selected: null, targets: [] });
-        }
-        return;
-      }
-
-      const piece = game.get(sq);
-      if (piece && piece.color === game.turn()) {
-        set({ selected: sq, targets: legalTargets(game, sq) });
-      } else {
-        set({ selected: null, targets: [] });
-      }
+    move: (from, to, promotion) => {
+      const fen = get().game.fen();
+      if (!isUserTurn() || !tryMove(get().game, from, to, promotion)) return false;
+      void afterUserMove(fen);
+      return true;
     },
 
-    grab: (sq) => {
-      const { game } = get();
-      if (!isUserTurn()) return;
-      const piece = game.get(sq);
-      if (piece && piece.color === game.turn()) {
-        set({ selected: sq, targets: legalTargets(game, sq) });
+    requestHint: async () => {
+      const { hint, hintThinking, game } = get();
+      if (hint) {
+        set({ hint: null }); // tap again to dismiss
+        return;
       }
+      if (hintThinking || game.isGameOver() || !isUserTurn()) return;
+      set({ hintThinking: true });
+      const best = await engine.run("hint", game.fen(), { maxDepth: 3, nodeBudget: 120000, timeMs: 700 });
+      if (get().game !== game || !get().hintThinking) return; // the board changed meanwhile
+      set({
+        hintThinking: false,
+        helped: get().helped + 1,
+        hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square, why: best.why } : null,
+      });
+      remember();
     },
-
-    move: (from, to) => {
-      const { game } = get();
-      if (!isUserTurn()) return false;
-      if (tryMove(game, from, to)) {
-        afterUserMove();
-        return true;
-      }
-      set({ selected: null, targets: [], notice: "That move isn't legal." });
-      return false;
-    },
-
-    clearSelection: () => set({ selected: null, targets: [] }),
-    clearNotice: () => set({ notice: null }),
 
     reset: () => {
-      clearBotTimer();
-      const game = createGame();
-      const snap = snapshot(game);
-      set({ game, snap, selected: null, targets: [], botThinking: false });
-      void saveActiveGame(snap.pgn);
+      engine.stop();
+      set({ ...freshMatchState(), botThinking: false, hint: null, hintThinking: false });
+      remember();
     },
 
     undo: () => {
-      const { game, mode } = get();
-      if (mode === "bot") return; // matches aren't take-backs
+      const { game, mode, warning, helped, opponentId, userColor } = get();
+      if (mode === "bot") {
+        const mine = get().snap.history.some((m) => m.color === userColor);
+        if (!opponentById(opponentId)?.coach || !mine || !(warning || isUserTurn())) return;
+        if (!warning) game.undo(); // the rival's answer
+      }
       const undone = game.undo();
       if (!undone) return;
-      const snap = snapshot(game);
-      set({ snap, selected: null, targets: [] });
-      void saveActiveGame(snap.pgn);
+      engine.stop();
+      silent = warning ? undone.lan : "";
+      set({ snap: snapshot(game), hint: null, hintThinking: false, warning: null, helped: helped + 1 });
+      remember();
+    },
+
+    playOn: () => {
+      const { warning } = get();
+      if (!warning) return;
+      silent = warning.reply ?? "";
+      set({ warning: null });
+      void scheduleBot();
     },
 
     hydrate: async () => {
       if (get().hydrated) return;
-      const pgn = await loadActiveGame();
-      if (pgn) {
-        const game = createGame(pgn);
-        set({ game, snap: snapshot(game), hydrated: true });
-      } else {
-        set({ hydrated: true });
-      }
+      const match = await loadActiveMatch();
+      if (get().hydrated) return;
+      if (!match) return set({ hydrated: true });
+      const game = createGame(match.pgn);
+      set({ hydrated: true, game, snap: snapshot(game), mode: "bot", opponentId: match.opponentId, userColor: match.userColor, helped: match.helped, matchStartTime: match.startedAt });
+      resume();
     },
 
     startMatch: (opponentId, side = "w") => {
-      clearBotTimer();
+      engine.stop();
+      silent = "";
       const userColor = resolveSide(side);
       set({
         ...freshMatchState(),
@@ -311,27 +301,33 @@ export const useGameStore = create<GameState>((set, get) => {
         userColor,
         botThinking: false,
         result: null,
+        hint: null,
+        hintThinking: false,
+        warning: null,
+        helped: 0,
         matchStartTime: Date.now(),
-        matchEndTime: null,
         matchSaved: false,
       });
-      void saveActiveGame(get().snap.pgn);
-      // If the user is Black, the bot (White) opens with the first move.
-      if (userColor === "b") scheduleBot();
+      remember();
+      // If the user is Black, the bot (White) opens with the first move. Otherwise wake the engine
+      // while the player looks at the board, so its start doesn't land on their first move.
+      if (userColor === "b") void scheduleBot();
+      else void engine.run("hint", get().game.fen(), { maxDepth: 1 });
     },
 
-    startPractice: () => {
-      clearBotTimer();
-      set({ mode: "practice", opponentId: null, botThinking: false, result: null });
+    startPractice: async () => {
+      engine.stop();
+      const game = createGame(await loadActiveGame());
+      set({ game, snap: snapshot(game), mode: "practice", opponentId: null, botThinking: false, result: null, hint: null, hintThinking: false });
     },
 
     exitMatch: () => {
-      clearBotTimer();
-      set({ mode: "idle", botThinking: false });
+      engine.close();
+      if (get().mode === "bot") void saveActiveMatch(null);
+      set({ mode: "idle", botThinking: false, hint: null, hintThinking: false, warning: null });
     },
 
     resignMatch: () => {
-      clearBotTimer();
       void finalizeMatch({ outcome: "loss", reason: "resignation" });
     },
   };

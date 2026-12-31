@@ -1,0 +1,93 @@
+/* Written by scripts/art/build.mjs. */
+.a-board-basalt{background-image:url(./board-basalt.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-classic{background-image:url(./board-classic.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-diamond{background-image:url(./board-diamond.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-gold{background-image:url(./board-gold.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-grass{background-image:url(./board-grass.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-harvest{background-image:url(./board-harvest.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-icing{background-image:url(./board-icing.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-lava{background-image:url(./board-lava.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-midnight{background-image:url(./board-midnight.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-mossy{background-image:url(./board-mossy.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-picnic{background-image:url(./board-picnic.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-quartz{background-image:url(./board-quartz.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-snow{background-image:url(./board-snow.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-board-void{background-image:url(./board-void.png);background-size:calc(216*var(--px)) calc(27*var(--px))}
+.a-bursts{background-image:url(./bursts.png);background-size:calc(27*var(--px)) calc(63*var(--px))}
+.a-capsules{background-image:url(./capsules.png);background-size:calc(160*var(--px)) calc(96*var(--px))}
+.a-cast{background-image:url(./cast.png);background-size:calc(336*var(--px)) calc(540*var(--px))}
+.a-clouds{background-image:url(./clouds.png);background-size:calc(240*var(--px)) calc(96*var(--px))}
+.a-crests{background-image:url(./crests.png);background-size:calc(240*var(--px)) calc(40*var(--px))}
+.a-flags{background-image:url(./flags.png);background-size:calc(78*var(--px)) calc(240*var(--px))}
+.a-friends{background-image:url(./friends.png);background-size:calc(504*var(--px)) calc(72*var(--px))}
+.a-gates{background-image:url(./gates.png);background-size:calc(96*var(--px)) calc(48*var(--px))}
+.a-handle{background-image:url(./handle.png);background-size:calc(88*var(--px)) calc(22*var(--px))}
+.a-hero-ash{background-image:url(./hero-ash.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-blue{background-image:url(./hero-blue.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-diamond{background-image:url(./hero-diamond.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-gold{background-image:url(./hero-gold.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-green{background-image:url(./hero-green.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-lava{background-image:url(./hero-lava.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-mint{background-image:url(./hero-mint.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-moss{background-image:url(./hero-moss.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-orchid{background-image:url(./hero-orchid.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-pumpkin{background-image:url(./hero-pumpkin.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-purple{background-image:url(./hero-purple.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-red{background-image:url(./hero-red.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-rose{background-image:url(./hero-rose.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-silver{background-image:url(./hero-silver.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-snow{background-image:url(./hero-snow.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+.a-hero-void{background-image:url(./hero-void.png);background-size:calc(336*var(--px)) calc(360*var(--px))}
+html[data-time=dawn] .home-back{background-image:url(./home-dawn-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-shore{background-image:url(./home-dawn-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-sky{background-image:url(./home-dawn-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dawn] .home-water{background-image:url(./home-dawn-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=day] .home-back{background-image:url(./home-day-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-shore{background-image:url(./home-day-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-sky{background-image:url(./home-day-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=day] .home-water{background-image:url(./home-day-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=dusk] .home-back{background-image:url(./home-dusk-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-shore{background-image:url(./home-dusk-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-sky{background-image:url(./home-dusk-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=dusk] .home-water{background-image:url(./home-dusk-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+html[data-time=night] .home-back{background-image:url(./home-night-back.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-shore{background-image:url(./home-night-shore.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-sky{background-image:url(./home-night-sky.png);background-size:calc(400*var(--px)) calc(340*var(--px))}
+html[data-time=night] .home-water{background-image:url(./home-night-water.png);background-size:calc(400*var(--px)) calc(196*var(--px))}
+.a-homes-big{background-image:url(./homes-big.png);background-size:calc(768*var(--px)) calc(384*var(--px))}
+.a-homes{background-image:url(./homes.png);background-size:calc(384*var(--px)) calc(192*var(--px))}
+.a-machine{background-image:url(./machine.png);background-size:calc(139*var(--px)) calc(112*var(--px))}
+.a-marks{background-image:url(./marks.png);background-size:calc(216*var(--px)) calc(37*var(--px))}
+.a-nightfall{background-image:url(./nightfall.png);background-size:calc(4*var(--px)) calc(40*var(--px))}
+.a-objects-12{background-image:url(./objects-12.png);background-size:calc(324*var(--px)) calc(12*var(--px))}
+.a-objects-16{background-image:url(./objects-16.png);background-size:calc(432*var(--px)) calc(16*var(--px))}
+.a-objects-24{background-image:url(./objects-24.png);background-size:calc(648*var(--px)) calc(24*var(--px))}
+.a-pieces-acorn{background-image:url(./pieces-acorn.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-candy{background-image:url(./pieces-candy.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-classic{background-image:url(./pieces-classic.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-crystal{background-image:url(./pieces-crystal.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-daisy{background-image:url(./pieces-daisy.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-ember{background-image:url(./pieces-ember.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-frost{background-image:url(./pieces-frost.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-gingerbread{background-image:url(./pieces-gingerbread.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-grove{background-image:url(./pieces-grove.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-maple{background-image:url(./pieces-maple.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-royal{background-image:url(./pieces-royal.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-starlight{background-image:url(./pieces-starlight.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-volcano{background-image:url(./pieces-volcano.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-pieces-wisteria{background-image:url(./pieces-wisteria.png);background-size:calc(144*var(--px)) calc(200*var(--px))}
+.a-shore{background-image:url(./shore.png);background-size:calc(38*var(--px)) calc(62*var(--px))}
+.a-skies{background-image:url(./skies.png);background-size:calc(672*var(--px)) calc(56*var(--px))}
+.a-stage-citadel{background-image:url(./stage-citadel.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stage-crystal{background-image:url(./stage-crystal.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stage-stones{background-image:url(./stage-stones.png);background-size:calc(288*var(--px)) calc(494*var(--px))}
+.a-stones{background-image:url(./stones.png);background-size:calc(108*var(--px)) calc(28*var(--px))}
+.a-things{background-image:url(./things.png);background-size:calc(672*var(--px)) calc(52*var(--px))}
+.a-world-autumn{background-image:url(./world-autumn.png);background-size:calc(288*var(--px)) calc(542*var(--px))}
+.a-world-forest{background-image:url(./world-forest.png);background-size:calc(288*var(--px)) calc(590*var(--px))}
+.a-world-meadow{background-image:url(./world-meadow.png);background-size:calc(288*var(--px)) calc(590*var(--px))}
+.a-world-snow{background-image:url(./world-snow.png);background-size:calc(288*var(--px)) calc(542*var(--px))}
+html[data-time=dusk] .home{--sky:#120d33;--ground:#27394a}
+html[data-time=night] .home{--sky:#070920;--ground:#142a3a}
+html[data-time=day] .home{--sky:#2f63c9;--ground:#3f8a50}
+html[data-time=dawn] .home{--sky:#3b4a9a;--ground:#41706a}

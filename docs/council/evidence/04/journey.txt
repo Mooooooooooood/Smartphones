@@ -1,0 +1,35 @@
+PASS  a first puzzle raises the rating and pays: 5 coins, and 15 for the day's quest
+PASS  the first hint names its price, then lights a piece and a square
+PASS  a wrong move gets a reason, and nothing lights up yet
+PASS  it costs rating once, and the puzzle has a card for tomorrow
+PASS  a lesson pays its XP and 10 coins, and 10 for the day's quest
+PASS  the second one lights the right piece
+PASS  seven of ten isn't enough, and the lessons to look at again are named
+PASS  a trial that didn't work out costs nothing and pays nothing
+PASS  the third one shows the way
+PASS  solved after all: XP and coins, but no rating
+PASS  its small game makes the camp a hut and says when to come back
+PASS  a hint is used up, raises nothing, and the puzzle comes back as well
+PASS  eight of ten passes: 50 coins, 10 for the day's quest and the XP it promised
+PASS  the next day it asks for the skill again; right twice, and it rests three days
+PASS  it also brings a new hero, who is put on, and a new level
+PASS  and the next world is open
+PASS  the trial: the page never broke
+PASS  the second time it is a house
+PASS  a move that isn't in the line gets a reason
+PASS  a miss brings it back tomorrow, and the house stays a house
+PASS  then it leads on to the next lesson
+PASS  a building: the page never broke
+PASS  the end of the set says how it went
+PASS  the next day both are back, and once right they rest for three days
+PASS  puzzles: the page never broke
+PASS  with a slip it isn't learned yet, and pays nothing
+PASS  a whole match ends in checkmate, after 22 moves
+PASS  a win with help pays XP and coins, 20 more for the day's quest, and raises no strength
+PASS  and every move of it is stored
+PASS  a match: the page never broke
+PASS  without one it is, for 40 coins
+PASS  an opening: the page never broke
+
+PASSED  32 passed, 0 failed in 23 s
+exit 0

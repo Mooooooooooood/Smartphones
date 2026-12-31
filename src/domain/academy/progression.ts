@@ -1,11 +1,4 @@
-import {
-  ALL_LESSONS,
-  TIERS,
-  lessonsForTier,
-  tierMeta,
-  type Lesson,
-  type BossChallenge,
-} from "@/content/academy";
+import { ALL_LESSONS, TIERS, bossById, lessonsForTier, type BossChallenge, type Lesson } from "@/content/academy";
 
 /**
  * Pure academy progression logic — no React, no persistence. The UI passes a
@@ -38,43 +31,17 @@ export function isBossCleared(bossId: string, s: AcademyState): boolean {
   return Boolean(s.bossCleared[bossId]);
 }
 
-/** A tier's own boss unlocks once every lesson in that tier is complete. */
-export function isBossUnlocked(bossId: string, s: AcademyState): boolean {
-  const boss = bossForId(bossId);
-  if (!boss) return false;
-  return isTierComplete(boss.tier, s);
-}
-
 /** Tier 0 is always open; later tiers open once the previous tier's boss is cleared. */
-export function isTierUnlocked(tier: number, s: AcademyState): boolean {
-  if (tier <= 0) return true;
-  const prev = tierMeta(tier - 1);
-  if (!prev) return true;
-  if (!prev.boss) return isTierComplete(tier - 1, s);
-  return isBossCleared(prev.boss.id, s);
-}
+export const isTierUnlocked = (tier: number, s: AcademyState) => tier <= 0 || isBossCleared(TIERS[tier - 1].boss.id, s);
 
-export function lessonStatus(lesson: Lesson, s: AcademyState): LessonStatus {
-  if (!isTierUnlocked(lesson.tier, s)) return "locked";
-  if (isLessonComplete(lesson.id, s)) return "completed";
-  if (lesson.order === 1) return "available";
-  const prev = lessonsForTier(lesson.tier).find((l) => l.order === lesson.order - 1);
-  return prev && isLessonComplete(prev.id, s) ? "available" : "locked";
-}
+/** The lessons of an open world can be taken in any order; `nextRecommended` knows the best one. */
+export const lessonStatus = (lesson: Lesson, s: AcademyState): LessonStatus => (isLessonComplete(lesson.id, s) ? "completed" : isTierUnlocked(lesson.tier, s) ? "available" : "locked");
 
+/** A trial is open as soon as its world is, so that nobody has to sit through what they already know. */
 export function bossStatus(bossId: string, s: AcademyState): BossStatus {
   if (isBossCleared(bossId, s)) return "completed";
-  if (isBossUnlocked(bossId, s)) return "ready";
-  return "locked";
-}
-
-function bossForId(bossId: string): BossChallenge | undefined {
-  return TIERS.map((t) => t.boss).find((b) => b?.id === bossId);
-}
-
-/** The next lesson in the same tier after `lesson`, or null. */
-export function nextLessonInTier(lesson: Lesson): Lesson | null {
-  return lessonsForTier(lesson.tier).find((l) => l.order === lesson.order + 1) ?? null;
+  const boss = bossById(bossId);
+  return boss && isTierUnlocked(boss.tier, s) ? "ready" : "locked";
 }
 
 export type NextStepKind = "lesson" | "boss" | "done";
@@ -89,31 +56,13 @@ export interface NextStep {
   boss?: BossChallenge;
 }
 
-/** What the player should do next, walking tiers in order. */
+/** What the player should do next: the world whose trial isn't won yet, then the lessons left out on the way. */
 export function nextRecommended(s: AcademyState): NextStep {
-  for (const t of TIERS) {
-    if (!isTierUnlocked(t.tier, s)) break;
-    const next = lessonsForTier(t.tier).find((l) => !isLessonComplete(l.id, s));
-    if (next) {
-      return {
-        kind: "lesson",
-        href: `/academy/${next.id}`,
-        title: next.title,
-        cta: "Continue lesson",
-        lesson: next,
-      };
-    }
-    if (t.boss && !isBossCleared(t.boss.id, s)) {
-      return {
-        kind: "boss",
-        href: `/academy/boss/${t.boss.id}`,
-        title: t.boss.title,
-        cta: "Take the Trial",
-        boss: t.boss,
-      };
-    }
-  }
-  return { kind: "done", href: "/puzzles", title: "Keep training", cta: "Solve puzzles" };
+  const world = TIERS.find((t) => !isBossCleared(t.boss.id, s));
+  const lesson = (world ? lessonsForTier(world.tier) : ALL_LESSONS).find((l) => !isLessonComplete(l.id, s));
+  if (lesson) return { kind: "lesson", href: `/academy/${lesson.id}`, title: lesson.title, cta: `Lesson: ${lesson.title}`, lesson };
+  if (world) return { kind: "boss", href: `/academy/boss/${world.boss.id}`, title: world.boss.title, cta: world.boss.title, boss: world.boss };
+  return { kind: "done", href: "/puzzles", title: "Keep training", cta: "Puzzles at your level" };
 }
 
 export interface Progress {
@@ -132,14 +81,4 @@ export function academyProgress(s: AcademyState): Progress {
   const total = ALL_LESSONS.length;
   const done = ALL_LESSONS.filter((l) => isLessonComplete(l.id, s)).length;
   return { done, total, pct: total ? done / total : 0 };
-}
-
-/** Human-readable description of where the player is in the journey. */
-export function currentStageLabel(s: AcademyState): string {
-  const step = nextRecommended(s);
-  if (step.kind === "lesson" && step.lesson) {
-    return tierMeta(step.lesson.tier)?.title ?? "Academy";
-  }
-  if (step.kind === "boss" && step.boss) return step.boss.title;
-  return "All tiers cleared";
 }

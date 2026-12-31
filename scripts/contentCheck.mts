@@ -1,15 +1,14 @@
-/**
- * Sprint 16 content checks — Tier 1 boss, upgraded Tier 1 lessons, achievement
- * progress, and streak-calendar date logic. Run: npx tsx scripts/contentCheck.mts
- */
-import { Chess } from "chess.js";
-import { TIER0_BOSS, TIER1_BOSS } from "../src/content/academy/boss.ts";
-import { tierMeta, ALL_LESSONS, BOSSES } from "../src/content/academy/index.ts";
-import { TIER1_LESSONS } from "../src/content/academy/tier1.ts";
-import { hasBoardInteraction, type LessonStep } from "../src/domain/academy/lessonSteps.ts";
+/** Lessons as a whole, trials and achievement progress. `npm run test:content` */
+import { ALL_LESSONS, BOSSES, lessonsForTier } from "../src/content/academy/index.ts";
+import { TRIAL } from "../src/domain/training/practice.ts";
 import { achievementViews } from "../src/content/achievements.ts";
-import { streakCalendar, isTodayActive } from "../src/domain/progression/streak.ts";
-import type { AcademyState } from "../src/domain/academy/progression.ts";
+import * as guides from "../src/content/guides.ts";
+import { OPENINGS } from "../src/content/openings.ts";
+import { OPPONENTS } from "../src/content/opponents.ts";
+import { PIECE_UNLOCKS } from "../src/content/pieceUnlocks.ts";
+import { THEME_INTROS, THEME_LABELS } from "../src/content/puzzles/index.ts";
+import { SHOP_ITEMS } from "../src/content/shop.ts";
+import { bossStatus, lessonStatus, nextRecommended, type AcademyState } from "../src/domain/academy/progression.ts";
 
 let pass = 0;
 let fail = 0;
@@ -18,92 +17,50 @@ function ok(name: string, cond: boolean) {
   else { fail++; console.error("✗", name); }
 }
 
-// ---- Tier 1 Boss ----
-ok("Tier 1 boss id is tier-1", TIER1_BOSS.id === "tier-1");
-ok("Tier 1 boss has 5 questions", TIER1_BOSS.questions.length === 5);
-ok("Tier 1 boss pass threshold is 4/5", TIER1_BOSS.passScore === 4);
-ok("Tier 1 boss has 5 concept labels", TIER1_BOSS.concepts.length === 5);
-ok(
-  "every Tier 1 boss question has a valid correctIndex",
-  TIER1_BOSS.questions.every((q) => q.correctIndex >= 0 && q.correctIndex < q.choices.length),
-);
-ok("Tier meta wires the Tier 1 boss", tierMeta(1)?.boss?.id === "tier-1");
-ok("Tier 0 + Tier 1 bosses are distinct", TIER0_BOSS.id !== TIER1_BOSS.id);
+// ---- Trials ----
+ok("a trial for each world", BOSSES.length === 4 && BOSSES.every((b, i) => b.id === `tier-${i}` && b.tier === i));
+ok("a trial has a task from every lesson of its world, and none more than twice", BOSSES.every((b) => lessonsForTier(b.tier).length <= TRIAL.tasks && lessonsForTier(b.tier).length * 2 >= TRIAL.tasks));
 
-// pass/fail threshold logic
-ok("score 4/5 passes", 4 >= TIER1_BOSS.passScore);
-ok("score 3/5 fails", !(3 >= TIER1_BOSS.passScore));
+const won = (n: number, lessons: string[] = []): AcademyState => ({ completedLessonIds: Object.fromEntries(lessons.map((l) => [l, true])), bossCleared: Object.fromEntries(BOSSES.slice(0, n).map((b) => [b.id, true])) });
+ok("whoever knows a world already takes its trial at once", BOSSES.every((b, i) => bossStatus(b.id, won(i)) === "ready"));
+ok("a trial in a world that is still shut is shut, too", BOSSES.slice(1).every((b, i) => bossStatus(b.id, won(i)) === "locked"));
+ok("a won trial leads on to the next world, lessons left out or not", BOSSES.slice(1).every((_, i) => nextRecommended(won(i + 1)).lesson?.id === lessonsForTier(i + 1)[0].id));
+ok("the lessons left out stay open, every one, and come when nothing else is left", ALL_LESSONS.every((l) => lessonStatus(l, won(4)) === "available") && nextRecommended(won(4)).lesson?.id === ALL_LESSONS[0].id);
+ok("who has done it all goes to the puzzles", nextRecommended(won(4, ALL_LESSONS.map((l) => l.id))).kind === "done");
+ok("a newcomer is led from one lesson to the next, but may take any of the first world", lessonsForTier(0).every((l, i, all) => nextRecommended(won(0, all.slice(0, i).map((x) => x.id))).lesson?.id === l.id) && ALL_LESSONS.every((l) => lessonStatus(l, won(0)) === (l.tier ? "locked" : "available")));
 
-// ---- Upgraded Tier 1 lessons ----
-const upgraded = TIER1_LESSONS.filter((l) => Array.isArray(l.steps) && l.steps.length > 0);
-ok("at least 2 Tier 1 lessons are interactive", upgraded.length >= 2);
-for (const lesson of upgraded) {
-  const steps = lesson.steps as LessonStep[];
-  ok(`${lesson.id}: opens with an intro`, steps[0]?.type === "intro");
-  ok(`${lesson.id}: has a board interaction`, hasBoardInteraction(steps));
-  ok(
-    `${lesson.id}: ends with a checkpoint`,
-    ["multiple-choice", "true-false"].includes(steps[steps.length - 1].type),
-  );
-  // validate make-move steps are legal + actually capture/fork
-  for (const step of steps) {
-    if (step.type === "make-move") {
-      const uci = Array.isArray(step.correctUci) ? step.correctUci[0] : step.correctUci;
-      const game = new Chess(step.fen);
-      const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: "q" });
-      ok(`${lesson.id}: make-move ${uci} is legal`, mv !== null);
-    }
-  }
-}
-
-// ---- Answer-position balance (no "always B") ----
-const answerIdx: number[] = [];
-for (const l of ALL_LESSONS) {
-  answerIdx.push(l.quiz.correctIndex);
-  for (const s of l.steps ?? []) if (s.type === "multiple-choice") answerIdx.push(s.correctIndex);
-}
-for (const b of BOSSES) for (const q of b.questions) answerIdx.push(q.correctIndex);
-const counts = [0, 1, 2, 3].map((i) => answerIdx.filter((x) => x === i).length);
-const totalQ = answerIdx.length;
-ok(`answer positions: all four A–D are used (got ${counts.join("/")})`, counts.every((c) => c > 0));
-ok(`no answer position exceeds 40% (got ${counts.join("/")} of ${totalQ})`, counts.every((c) => c <= totalQ * 0.4));
+// ---- Lessons: the right answer isn't always in the same place ----
+const places = ALL_LESSONS.flatMap((l) => l.steps).flatMap((s) => (s.kind === "pick" ? [s.choices.findIndex((c) => !c.no)] : []));
+const counts = [0, 1, 2].map((i) => places.filter((x) => x === i).length);
+ok(`first, second and third answer are right at times, and none in more than half of the questions (got ${counts.join("/")})`, counts.every((c) => c > 0 && c <= places.length / 2));
 
 // ---- Achievements progress ----
 const emptyState: AcademyState = { completedLessonIds: {}, bossCleared: {} };
-const noneStats = { wins: 0, solved: 0, streak: 0, accGames: 0, accPct: 0, academy: emptyState };
+const noneStats = { wins: 0, solved: 0, bestRun: 0, firstTries: 0, academy: emptyState };
 const winStats = { ...noneStats, wins: 1 };
 
-const noneViews = achievementViews(noneStats);
-const winViews = achievementViews(winStats);
+const noneViews = achievementViews(noneStats, {});
+const winViews = achievementViews(winStats, {});
 ok("fresh profile unlocks nothing", noneViews.every((a) => !a.unlocked));
 ok("first-win unlocks after one win", winViews.find((a) => a.id === "first-win")?.unlocked === true);
 ok(
   "puzzle-master shows partial progress (3/10)",
   (() => {
-    const v = achievementViews({ ...noneStats, solved: 3 }).find((a) => a.id === "puzzle-master");
+    const v = achievementViews({ ...noneStats, solved: 3 }, {}).find((a) => a.id === "puzzle-master");
     return v?.current === 3 && v?.target === 10 && !v?.unlocked;
   })(),
 );
 ok(
   "trial champion unlocks when tier-0 boss cleared",
-  achievementViews({ ...noneStats, academy: { completedLessonIds: {}, bossCleared: { "tier-0": true } } })
+  achievementViews({ ...noneStats, academy: { completedLessonIds: {}, bossCleared: { "tier-0": true } } }, {})
     .find((a) => a.id === "first-trial")?.unlocked === true,
 );
+const fan = (firstTries: number, taken = {}) => achievementViews({ ...noneStats, firstTries }, taken).find((a) => a.id === "tactics-fan")!;
+ok("tactics-fan counts what was right at the first try, a number that no later miss can lower", fan(24).current === 24 && !fan(24).unlocked && fan(25).unlocked && fan(90).current === 25);
+ok("a badge whose coins were taken stays, whatever it takes today", fan(3, { "ach-tactics-fan": true }).unlocked && !fan(3, { "ach-scholar": true }).unlocked);
+const texts = JSON.stringify([guides, OPENINGS, OPPONENTS, PIECE_UNLOCKS, THEME_INTROS, THEME_LABELS, SHOP_ITEMS, ALL_LESSONS, BOSSES, noneViews]);
+ok(`players read of pieces, never of "men" (${texts.match(/.{0,30}\bm[ae]n\b.{0,30}/)?.[0] ?? "nothing found"})`, !/\bm[ae]n\b/i.test(texts));
 ok("every achievement has name + description", noneViews.every((a) => a.name.length > 0 && a.description.length > 0));
-
-// ---- Streak calendar ----
-const cal = streakCalendar("2026-06-12", 3, "2026-06-12", 7);
-ok("calendar returns the requested number of days", cal.length === 7);
-ok("today is the last cell and marked today", cal[cal.length - 1].isToday && cal[cal.length - 1].date === "2026-06-12");
-ok("today is active when in the streak window", cal[cal.length - 1].active === true);
-ok("streak of 3 lights exactly 3 days", cal.filter((d) => d.active).length === 3);
-ok("the 11th + 10th are active, 9th is not", (() => {
-  const map = Object.fromEntries(cal.map((d) => [d.date, d.active]));
-  return map["2026-06-11"] === true && map["2026-06-10"] === true && map["2026-06-09"] === false;
-})());
-ok("no active days when streak is 0", streakCalendar("2026-06-12", 0, "2026-06-12", 7).every((d) => !d.active));
-ok("isTodayActive true when lastActive is today", isTodayActive("2026-06-12", "2026-06-12") === true);
-ok("isTodayActive false when lastActive is earlier", isTodayActive("2026-06-11", "2026-06-12") === false);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

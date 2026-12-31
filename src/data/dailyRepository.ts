@@ -1,4 +1,4 @@
-import { getDb, type DailyTrainingRow } from "./db";
+import { getDb, save, type DailyTrainingRow } from "./db";
 
 export async function loadDailyTraining(date: string): Promise<DailyTrainingRow | null> {
   try {
@@ -8,19 +8,13 @@ export async function loadDailyTraining(date: string): Promise<DailyTrainingRow 
   }
 }
 
-export async function saveDailyTraining(row: DailyTrainingRow): Promise<void> {
-  try {
-    await getDb().dailyTraining.put(row);
-  } catch {
-    /* storage unavailable */
-  }
-}
+export const saveDailyTraining = (row: DailyTrainingRow) => save(() => getDb().dailyTraining.put(row));
 
-export async function countDailyCompletions(): Promise<number> {
+/** Every day that something was played: one row a day. */
+export async function loadDaysPlayed(): Promise<string[]> {
   try {
-    const all = await getDb().dailyTraining.toArray();
-    return all.filter((d) => d.completedAt !== null).length;
+    return await getDb().dailyTraining.toCollection().primaryKeys();
   } catch {
-    return 0;
+    return [];
   }
 }

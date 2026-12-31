@@ -2,297 +2,185 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
-import { Chess } from "chess.js";
-import { loadMatch } from "@/data/matchRepository";
-import {
-  buildReplay,
-  coachComment,
-  matchStats,
-  type ReplayFrame,
-} from "@/domain/chess/replay";
-import { analyzeGame, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
-import { MATE_SCORE } from "@/domain/chess/eval";
+import type { PieceSymbol, Square } from "chess.js";
 import type { MatchRow } from "@/data/db";
-import PixelTopBar from "@/components/pixel/PixelTopBar";
-import PixelPanel from "@/components/pixel/PixelPanel";
-import PixelButton from "@/components/pixel/PixelButton";
-import PixelStat from "@/components/pixel/PixelStat";
-import ChessBuddy from "@/components/characters/ChessBuddy";
-import { BoardSkeleton } from "@/components/ui/Skeleton";
-
-const LessonBoard = dynamic(() => import("@/components/LessonBoard"), {
-  ssr: false,
-  loading: () => <BoardSkeleton />,
-});
-
-/** Colour + label per engine move-quality class. */
-const QUALITY: Record<MoveQuality, { label: string; bg: string; fg: string }> = {
-  best: { label: "Best", bg: "var(--color-good)", fg: "var(--color-on-good)" },
-  good: { label: "Good", bg: "var(--color-sky)", fg: "var(--color-on-blue)" },
-  inaccuracy: { label: "Inaccuracy", bg: "var(--color-sun)", fg: "var(--color-on-accent)" },
-  mistake: { label: "Mistake", bg: "var(--color-peach)", fg: "#3a2618" },
-  blunder: { label: "Blunder", bg: "var(--color-bad)", fg: "var(--color-on-bad)" },
-};
-
-function QualityTag({ quality }: { quality: MoveQuality }) {
-  const q = QUALITY[quality];
-  return (
-    <span className="px-label shrink-0 rounded-[4px] border-2 border-[var(--px-edge)] px-1.5 py-0.5 text-[0.46rem]" style={{ background: q.bg, color: q.fg }}>
-      {q.label}
-    </span>
-  );
-}
-
-/** Eval bar — White's share of the bar (0..100) from a centipawn eval. */
-function evalToPct(cp: number): number {
-  if (cp >= MATE_SCORE - 1000) return 100;
-  if (cp <= -(MATE_SCORE - 1000)) return 0;
-  const clamped = Math.max(-1000, Math.min(1000, cp));
-  return 50 + (clamped / 1000) * 50;
-}
-
-/** UCI → SAN from a given position (for the best-move hint). */
-function uciToSan(fen: string, uci: string): string {
-  try {
-    const g = new Chess(fen);
-    const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: (uci[4] as never) ?? "q" });
-    return m?.san ?? uci;
-  } catch {
-    return uci;
-  }
-}
-
-function NavBtn({ children, onClick, disabled, label }: { children: React.ReactNode; onClick: () => void; disabled: boolean; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="px-inset flex min-h-[44px] flex-1 items-center justify-center rounded-[6px] text-[0.8rem] text-cream transition-transform active:translate-y-0.5 disabled:opacity-35"
-    >
-      {children}
-    </button>
-  );
-}
+import { loadMatch } from "@/data/matchRepository";
+import { nameOf } from "@/content/guides";
+import { opponentById } from "@/content/opponents";
+import { behind, keyMoments, price, REVIEW, winChance, type GameAnalysis, type MoveQuality } from "@/domain/chess/analysis";
+import { createEngine } from "@/domain/chess/engineClient";
+import { boardOf } from "@/domain/chess/men";
+import { buildReplay, describe, frameUci, moveInWords, type ReplayFrame } from "@/domain/chess/replay";
+import { does, whyNot, whyRight } from "@/domain/puzzles/explain";
+import { useGameStore } from "@/state/gameStore";
+import { fx } from "@/lib/feedback";
+import { Sign } from "@/components/ui/art";
+import { StageBar } from "@/components/ui/bars";
+import Board, { type Mark } from "@/components/ui/Board";
+import { Button, LinkButton, Meter } from "@/components/ui/controls";
+import Notice, { Waiting } from "@/components/ui/Notice";
+import Stage, { Note } from "@/components/ui/Stage";
 
 export default function ReviewScreen() {
+  const id = Number(useSearchParams().get("id") ?? NaN);
+  const [match, setMatch] = useState<MatchRow | null>();
+  useEffect(() => {
+    const { result, exitMatch } = useGameStore.getState();
+    if (result) exitMatch(); // from here the way back leads to the rivals, not to a finished board
+    let here = true;
+    void loadMatch(id).then((m) => { if (here) setMatch(m); });
+    return () => { here = false; };
+  }, [id]);
+  const frames = useMemo(() => match && buildReplay(match), [match]);
+  if (match === undefined) return <Waiting />;
+  if (!match || !frames)
+    return (
+      <Notice title={match ? "Only the result is left" : "This game isn't here"} who="cassius" art="stage-stones" action={<LinkButton tone="gold" href="/play">To the rivals</LinkButton>}>
+        {match ? "Pawnquest didn't write down the moves of this old match. Every new match can be looked through." : "It may have been played on another device, or your progress was erased since."}
+      </Notice>
+    );
+  return <Review key={id} match={match} frames={frames} />;
+}
+
+const NOTATION: Partial<Record<MoveQuality, string>> = { inaccuracy: "?!", mistake: "?", blunder: "??" };
+const VERDICT: Record<MoveQuality, string> = { best: "The best move.", good: "A good move.", inaccuracy: "Not bad, but there was more.", mistake: "A mistake.", blunder: "That cost a lot." };
+const COUNT = ["", "One moment", "Two moments", "Three moments"];
+
+/** The whole game to step through. Before each of the player's costliest moves the board stops and asks for a better one. */
+function Review({ match, frames }: { match: MatchRow; frames: ReplayFrame[] }) {
   const router = useRouter();
-  const idParam = useSearchParams().get("id");
-
-  const id = idParam ? Number(idParam) : NaN;
-  const validId = idParam !== null && !Number.isNaN(id);
-
-  const [match, setMatch] = useState<MatchRow | null | undefined>(undefined);
-  const [frames, setFrames] = useState<ReplayFrame[] | null>(null);
+  const [engine] = useState(createEngine);
   const [analysis, setAnalysis] = useState<GameAnalysis | null>(null);
+  const [checked, setChecked] = useState(0);
   const [ply, setPly] = useState(0);
+  const [tried, setTried] = useState<{ fen: string; from: string; to: string; ok?: boolean; best?: boolean } | null>(null);
+  const [misses, setMisses] = useState(0);
+  const [shown, setShown] = useState(false);
+  const [said, setSaid] = useState(""); // about the last try
 
   useEffect(() => {
-    if (!validId) return;
-    let active = true;
-    void loadMatch(id).then((m) => {
-      if (!active) return;
-      setMatch(m);
-      if (m) setFrames(buildReplay({ sans: m.sans, pgn: m.pgn }));
-    });
-    return () => {
-      active = false;
+    void engine.run("review", frames.slice(1).map(frameUci), REVIEW, setChecked).then(setAnalysis);
+    return engine.close;
+  }, [engine, frames]);
+
+  const side = match.userColor;
+  const rival = nameOf(match.opponentId);
+  const total = frames.length - 1;
+  const frame = frames[ply];
+  const moments = useMemo(() => (analysis ? keyMoments(analysis, side) : []), [analysis, side]);
+  const asks = moments.includes(ply); // the position before one of them
+  const best = analysis?.perMove[ply]?.bestUci ?? "";
+  // The player's move that the screen talks about: the next one while it asks for a better one, otherwise the last.
+  const at = asks ? ply : ply - 1;
+  const judged = analysis?.perMove[at];
+  const slip = judged?.side === side && /mistake|blunder/.test(judged.classification);
+  const why = useMemo(() => (slip || asks ? whyNot(frames[at].fen, frameUci(frames[at + 1]), []) : null), [slip, asks, frames, at]);
+  const next = moments.find((m) => m > ply);
+  const leave = () => (history.length > 1 ? router.back() : router.push("/play"));
+  const goTo = (n: number) => { setPly(Math.max(0, Math.min(total, n))); setTried(null); setMisses(0); setShown(false); setSaid(""); };
+
+  function attempt(from: Square, to: Square, promotion?: PieceSymbol) {
+    const game = boardOf(frame.fen);
+    const uci = `${from}${to}${promotion ?? ""}`;
+    if (uci === frameUci(frames[ply + 1])) { setSaid("That is the move from the game."); return false; }
+    game.move({ from, to, promotion });
+    const now = { fen: game.fen(), from, to };
+    const judge = (cpLoss: number) => {
+      const ok = cpLoss < 50;
+      setTried({ ...now, ok, best: uci === best });
+      if (ok) return fx.correct();
+      fx.wrong();
+      setMisses((n) => n + 1);
+      setSaid(whyNot(frame.fen, uci, [])?.text ?? behind(cpLoss));
+      setTimeout(() => setTried((t) => (t?.fen === now.fen ? null : t)), 900);
     };
-  }, [id, validId]);
-
-  // Engine analysis of the whole game (async + chunked so it never blocks).
-  useEffect(() => {
-    if (!frames || frames.length < 2) return;
-    let active = true;
-    const moves = frames.slice(1).map((f) => `${f.from}${f.to}`);
-    void analyzeGame(moves, { depth: 2 }).then((a) => {
-      if (active) setAnalysis(a);
-    });
-    return () => {
-      active = false;
-    };
-  }, [frames]);
-
-  const total = frames ? frames.length - 1 : 0;
-  const frame = frames ? frames[Math.min(ply, total)] : null;
-  const coach = useMemo(() => (frame ? coachComment(frame) : null), [frame]);
-  const stats = useMemo(
-    () => (frames && match ? matchStats(frames, match.userColor) : null),
-    [frames, match],
-  );
-
-  // ----- loading / unavailable states -----
-  if (!validId || match === null) {
-    return (
-      <div className="space-y-2.5">
-        <PixelTopBar />
-        <PixelPanel hue="red" className="p-5 text-center">
-          <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-[8px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-            <ChessBuddy piece="rook" size={48} />
-          </div>
-          <h1 className="px-title text-[0.95rem] text-cream">Match not found</h1>
-          <p className="mt-1 text-[0.6rem] text-muted2">That game isn&apos;t in your history any more.</p>
-          <div className="mt-3">
-            <PixelButton onClick={() => router.back()} tone="gold">BACK TO PLAY</PixelButton>
-          </div>
-        </PixelPanel>
-      </div>
-    );
+    setTried(now);
+    if (uci === best) judge(0);
+    else void engine.run("review", [uci], { depth: 3, timeMs: 2000, startFen: frame.fen }).then(({ perMove: [m] }) => judge(m.cpLoss));
+    return true;
   }
 
-  if (match === undefined) {
-    return (
-      <div className="space-y-3">
-        <PixelTopBar />
-        <div className="tab-skeleton h-9 w-2/3" />
-        <BoardSkeleton />
-        <div className="tab-skeleton h-12 w-full" />
-      </div>
-    );
-  }
+  const better = asks && best ? moveInWords(frame.fen, best) : "";
+  const line = () => {
+    if (asks) {
+      if (tried?.ok) return "Much better.";
+      if (tried && tried.ok === undefined) return "Let me see…";
+      if (shown) return "Do you see it now?";
+      if (said) return `${said}${misses > 1 ? " Try the lit piece." : ""}`;
+      return `${why?.text ?? `You played ${moveInWords(frame.fen, frameUci(frames[ply + 1]))}. ${price(judged!.cpLoss)}`} Make a better move.`;
+    }
+    if (ply) {
+      const mine = frame.color === side;
+      const what = describe(frame, mine, rival);
+      if (!judged) return what;
+      const better = /mistake|blunder/.test(judged.classification) ? ` Better was ${moveInWords(frames[ply - 1].fen, judged.bestUci)}.` : "";
+      if (slip) return `${why?.text ?? `${what} ${price(judged.cpLoss)}`}${better}`;
+      return mine || better ? `${what} ${VERDICT[judged.classification]}${better}` : what;
+    }
+    if (!analysis) return "Let me look through your game.";
+    const good = (mine: boolean) => { const all = analysis.perMove.filter((m) => (m.side === side) === mine); return `${all.filter((m) => /best|good/.test(m.classification)).length} of ${all.length}`; };
+    return `Good moves: you ${good(true)}, ${rival} ${good(false)}. ${moments.length ? `${COUNT[moments.length]} cost you the most.` : "No big slip anywhere."}`;
+  };
+  /** What a better move does: it wins something, keeps what the move from the game gave away, or does something on the board. */
+  const gain = (uci: string) => whyRight({ fen: frame.fen, line: [uci] }) || (why?.cost && !whyNot(frame.fen, uci, [])?.cost ? (why.cost > 99 ? "Then there is no checkmate." : "Then no piece is lost.") : does(frame.fen, uci)) || "The strongest move in this position.";
 
-  const orientation: "white" | "black" = match.userColor === "w" ? "white" : "black";
-  const delta = match.ratingAfter - match.ratingBefore;
-  const resultLabel = match.result === "win" ? "You won" : match.result === "draw" ? "Draw" : "You lost";
-  const resultHue = match.result === "win" ? "green" : match.result === "draw" ? "gold" : "red";
-
-  if (!frames) {
-    return (
-      <div className="space-y-2.5">
-        <PixelTopBar />
-        <PixelPanel hue="gray" className="p-5 text-center">
-          <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-[8px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-            <ChessBuddy piece="rook" size={48} />
-          </div>
-          <h1 className="px-title text-[0.95rem] text-cream">Replay unavailable</h1>
-          <p className="mt-1 text-[0.6rem] text-muted2">
-            This older match doesn&apos;t have replay data saved. New matches can be reviewed move by move.
-          </p>
-          <div className="mt-3">
-            <PixelButton onClick={() => router.back()} tone="gold">BACK TO PLAY</PixelButton>
-          </div>
-        </PixelPanel>
-      </div>
-    );
-  }
-
-  const lastMove = frame?.from && frame?.to ? { from: frame.from, to: frame.to } : null;
-  const curMove = analysis && ply > 0 ? analysis.perMove[ply - 1] : null;
-  const evalPct = evalToPct(curMove?.evalCp ?? 0);
-  const showBest = curMove && (curMove.classification === "mistake" || curMove.classification === "blunder");
-  const bestSan = showBest && frames ? uciToSan(frames[ply - 1].fen, curMove.bestUci) : null;
-  const yourAcc = analysis ? (match.userColor === "w" ? analysis.accuracy.white : analysis.accuracy.black) : null;
-  const oppAcc = analysis ? (match.userColor === "w" ? analysis.accuracy.black : analysis.accuracy.white) : null;
-  const analyzing = !analysis && frames.length >= 2;
+  const played = asks ? undefined : judged;
+  const sign = judged ? (NOTATION[judged.classification] ?? "") : "";
+  const marks: Record<string, Mark> = !asks
+    ? played && frame.color === side && played.classification !== "inaccuracy" ? { [frame.to!]: NOTATION[played.classification] ? "bad" : "good" } : {}
+    : tried ? { [tried.from]: "from", [tried.to]: tried.ok === undefined ? "to" : tried.ok ? "good" : "bad" }
+    : shown ? { [best.slice(0, 2)]: "hint", [best.slice(2, 4)]: "ring" }
+    : { [frames[ply + 1].to!]: "bad", ...(misses > 1 ? { [best.slice(0, 2)]: "hint" } : {}) };
+  const onwards = next !== undefined ? <Button tone="gold" className="flex-1" onClick={() => goTo(next)}>{ply < moments[0] ? "First moment" : "Next moment"}</Button> : <Button tone="gold" className="flex-1" onClick={leave}>Done</Button>;
 
   return (
-    <div className="space-y-2.5">
-      <PixelTopBar />
-
-      {/* Header */}
-      <PixelPanel hue={resultHue} className="flex items-center gap-2.5 px-2.5 py-2">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-          <ChessBuddy piece="rook" size={38} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="px-label text-[0.5rem] text-brass">Game Review</p>
-          <h1 className="truncate px-title text-[0.9rem] text-cream">{resultLabel} vs {match.opponentName}</h1>
-        </div>
-        <div className="shrink-0 text-right">
-          <span className={`block font-display text-[0.7rem] ${delta >= 0 ? "text-good" : "text-bad"}`}>
-            {delta >= 0 ? "+" : ""}{delta}
-          </span>
-          <span className="px-label text-[0.46rem] text-brass">+{match.xpAwarded} XP</span>
-        </div>
-      </PixelPanel>
-
-      {/* Accuracy (engine-backed) + honest stats */}
-      <div className="grid grid-cols-4 gap-1.5">
-        <PixelStat label="Your Acc" value={yourAcc !== null ? `${yourAcc}%` : analyzing ? "…" : "—"} tone="gold" />
-        <PixelStat label="Opp Acc" value={oppAcc !== null ? `${oppAcc}%` : analyzing ? "…" : "—"} tone="purple" />
-        {stats ? <PixelStat label="Captures" value={stats.captures} tone="blue" /> : null}
-        {stats ? <PixelStat label="Checks" value={stats.checks} tone="good" /> : null}
-      </div>
-
-      {/* Coach commentary + engine verdict for the current move */}
-      {coach ? (
-        <PixelPanel hue="green" className="flex items-center gap-2 px-2.5 py-2">
-          <ChessBuddy piece={coach.piece} size={30} className="shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.62rem] leading-tight text-cream">{coach.text}</p>
-            {bestSan ? <p className="mt-0.5 text-[0.54rem] text-brass">Engine preferred: {bestSan}</p> : null}
+    <Stage
+      bar={
+        <StageBar exit={leave} exitLabel="Leave the review">
+          <h1>You and {rival}</h1>
+          <p className="text-soft" role="status">{!analysis ? `Checking move ${Math.ceil(checked / 2) || 1} of ${Math.ceil(total / 2)}…` : at >= 0 ? `Move ${Math.ceil((at + 1) / 2)} of ${Math.ceil(total / 2)}: ${frames[at + 1].san}${sign}` : { win: "You won", loss: `${rival} won`, draw: "A draw" }[match.result]}</p>
+        </StageBar>
+      }
+      art={opponentById(match.opponentId)?.home ?? "world-meadow"}
+      who="cassius"
+      mood={tried?.ok ? "happy" : !analysis || (tried && tried.ok === undefined) ? "think" : asks && !shown ? "smug" : "idle"}
+      line={line()}
+      board={<Board fen={tried?.fen ?? frame.fen} flipped={side === "b"} last={frame.from && !tried ? { from: frame.from, to: frame.to! } : null} marks={marks} canMove={asks && !tried && !shown ? side : null} onMove={attempt} label={`Your game against ${rival}.`} />}
+    >
+      {tried?.ok || shown ? (
+        <Note tone={shown ? "hint" : "good"} title={shown ? "This was better" : "That is better"} action={onwards}>
+          {shown ? `${better[0].toUpperCase()}${better.slice(1)}. ${gain(best)}` : tried?.best ? gain(best) : `The strongest was ${better}. ${gain(best)}`}
+        </Note>
+      ) : (
+        <>
+          {analysis ? <Scrub analysis={analysis} side={side} moments={moments} ply={ply} says={ply ? `Move ${Math.ceil(ply / 2)}. ${describe(frame, frame.color === side, rival)}` : "The start"} onChange={goTo} /> : (
+            <div className="scrub grid items-center"><Meter value={checked / total} label="Game review progress" /></div>
+          )}
+          <div className="flex flex-wrap">
+            <Button className="w-14" aria-label="One move back" aria-disabled={!ply} onClick={() => goTo(ply - 1)}><Sign name="back" /></Button>
+            <Button className="w-14" aria-label="One move on" aria-disabled={ply >= total} onClick={() => goTo(ply + 1)}><Sign name="next" /></Button>
+            {asks ? <Button className="flex-1" onClick={() => setShown(true)}>Show me</Button> : analysis ? onwards : <Button tone="gold" className="min-w-fit flex-1" disabled>Thinking…</Button>}
           </div>
-          {curMove ? <QualityTag quality={curMove.classification} /> : null}
-        </PixelPanel>
-      ) : null}
+        </>
+      )}
+    </Stage>
+  );
+}
 
-      {/* Eval bar (White advantage) */}
-      <div className="px-inset flex items-center gap-2 px-2 py-1.5">
-        <span className="px-label text-[0.42rem] text-muted2">Eval</span>
-        <div className="relative h-2.5 flex-1 overflow-hidden rounded-[3px] border-2 border-[var(--px-edge)] bg-[var(--color-ink)]">
-          <div className="absolute inset-y-0 left-0 bg-cream transition-[width] duration-200" style={{ width: `${evalPct}%` }} />
-          <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--px-edge)]" />
-        </div>
-      </div>
-
-      {/* Board */}
-      <div className="px-board-frame">
-        <div className="tabiya-board-wrap overflow-hidden rounded-[4px]">
-          <LessonBoard fen={frame!.fen} orientation={orientation} lastMove={lastMove} />
-        </div>
-      </div>
-
-      {/* Move counter */}
-      <div className="px-inset flex items-center justify-between px-2.5 py-1.5 text-[0.56rem]">
-        <span className="text-muted2">You played {match.userColor === "w" ? "White" : "Black"}</span>
-        <span className="font-display text-[0.56rem] text-cream">
-          {ply === 0 ? "Start" : `${ply}/${total} · ${frame?.san}`}
-        </span>
-      </div>
-
-      {/* Navigation */}
-      <div className="flex gap-1.5">
-        <NavBtn onClick={() => setPly(0)} disabled={ply === 0} label="First move">⏮</NavBtn>
-        <NavBtn onClick={() => setPly((p) => Math.max(0, p - 1))} disabled={ply === 0} label="Previous move">◀</NavBtn>
-        <NavBtn onClick={() => setPly((p) => Math.min(total, p + 1))} disabled={ply >= total} label="Next move">▶</NavBtn>
-        <NavBtn onClick={() => setPly(total)} disabled={ply >= total} label="Last move">⏭</NavBtn>
-      </div>
-
-      {/* Move list with quality chips */}
-      <PixelPanel hue="purple" label="Moves" labelHue="purple" className="px-2.5 pb-2.5 pt-3">
-        <div className="max-h-40 overflow-y-auto">
-          <table className="w-full text-[0.6rem] tabular-nums">
-            <tbody>
-              {Array.from({ length: Math.ceil(total / 2) }).map((_, r) => {
-                const wi = r * 2 + 1;
-                const bi = r * 2 + 2;
-                return (
-                  <tr key={r} className="text-cream">
-                    <td className="w-7 py-0.5 pr-1.5 text-right text-muted2">{r + 1}.</td>
-                    {[wi, bi].map((mi) => (
-                      <td key={mi} className="py-0.5 pr-1.5">
-                        {frames[mi] ? (
-                          <button
-                            onClick={() => setPly(mi)}
-                            className={`flex items-center gap-1 rounded-[4px] px-1 py-0.5 ${ply === mi ? "bg-[var(--color-ink)] font-bold text-brass" : "text-cream"}`}
-                          >
-                            <span>{frames[mi].san}</span>
-                            {analysis?.perMove[mi - 1] ? <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: QUALITY[analysis.perMove[mi - 1].classification].bg }} aria-hidden /> : null}
-                          </button>
-                        ) : null}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </PixelPanel>
-
-      <PixelButton onClick={() => router.back()} variant="secondary">DONE</PixelButton>
+/** How the game went for the player, move by move: up is good. The slider lies on top. */
+function Scrub({ analysis, side, moments, ply, says, onChange }: { analysis: GameAnalysis; side: "w" | "b"; moments: number[]; ply: number; says: string; onChange: (ply: number) => void }) {
+  const chances = analysis.perMove.map((m) => 100 - winChance(side === "w" ? m.evalCp : -m.evalCp));
+  const total = chances.length;
+  const steps = `M0 50${chances.map((y, i) => `H${i + 0.5}V${y.toFixed(1)}`).join("")}H${total}`;
+  return (
+    <div className="scrub">
+      <svg viewBox={`0 -4 ${total} 108`} preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden>
+        <path d={`${steps}V104H0Z`} fill="var(--color-line)" />
+        <path d={`M0 50H${total}`} stroke="var(--color-soft)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        <path d={steps} fill="none" stroke="var(--color-cream)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {moments.map((m) => <i key={m} style={{ left: `calc(${((m + 1) / total) * 100}% - ${((m + 1) / total) * 12 - 2}px)`, top: `calc((var(--high) - 8px) * ${chances[m] / 100})` }} />)}
+      <input type="range" min={0} max={total} value={ply} aria-label="Move" aria-valuetext={says} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );
 }

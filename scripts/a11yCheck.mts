@@ -43,8 +43,11 @@ check("html element declares a lang", /<html[^>]*lang="en"/.test(layout));
 
 // ---- Labeled controls (regression guards for previously-bare inputs) ----
 check("Onboarding name input has an accessible name", /aria-label="Hero name"/.test(read("src/components/Onboarding.tsx")));
-check("NameEditModal input has an accessible name", /aria-label="Player name"/.test(read("src/components/pixel/NameEditModal.tsx")));
-check("Modal supports Escape-to-close", /e\.key === "Escape"/.test(read("src/components/ui/Modal.tsx")));
+check("The name on the profile has an accessible name", /<input[^>]*aria-label="Player name"/.test(read("src/features/profile/ProfileScreen.tsx")));
+// The browser's own <dialog> keeps the focus inside, closes on Escape and hides what lies behind from VoiceOver.
+const windows = read("src/components/ui/controls.tsx");
+check("Windows are real dialogs with a name", /<dialog[^>]*aria-label=\{label\}/.test(windows) && /\.showModal\(\)/.test(windows));
+check("Escape and the browser's own closing reach the app", /<dialog[^>]*onClose=/.test(windows));
 
 // ---- Export safety: every <Image> stays unoptimized (no Node optimizer) ----
 function walk(dir: string): string[] {
@@ -79,9 +82,10 @@ check("package has a cap:sync script", typeof pkg.scripts?.["cap:sync"] === "str
 check("package has a test:a11y script", typeof pkg.scripts?.["test:a11y"] === "string");
 check("Capacitor cli is a dependency", !!(pkg.devDependencies?.["@capacitor/cli"] || pkg.dependencies?.["@capacitor/cli"]));
 
-// ---- ios/android native dirs are gitignored (generated, not source) ----
+// ---- The iPhone project is source: icon, launch picture, routing, tests. What Capacitor copies into it is not, nor is android/ ----
 const ignore = read(".gitignore");
-check("/ios/ is gitignored", /^\/ios\/?$/m.test(ignore));
+check("/ios/ is not gitignored", !/^\/ios\/?$/m.test(ignore));
+check("the web files copied into the iPhone project are gitignored", /^App\/App\/public$/m.test(read("ios/.gitignore")));
 check("/android/ is gitignored", /^\/android\/?$/m.test(ignore));
 
 console.log(`\n${pass} passed, ${fail} failed`);

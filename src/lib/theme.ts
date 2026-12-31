@@ -1,71 +1,32 @@
 "use client";
 
-/** Theme preference handling, persisted in localStorage and applied via a
- *  `dark` class on <html>. Light = bright cartoon, dark = soft cartoon night. */
+import { useSyncExternalStore } from "react";
 
+/** The hour of the game's world. "system" follows the player's clock; the stored words are older than that meaning. */
 export type Theme = "light" | "dark" | "system";
-
 export const THEME_KEY = "tabiya-theme";
+/** "plain" swaps the pixel letters for the phone's own. */
+export type ReadingFont = "pixel" | "plain";
+export const FONT_KEY = "rang-font";
 
-export function getStoredTheme(): Theme {
-  if (typeof localStorage === "undefined") return "system";
-  const t = localStorage.getItem(THEME_KEY);
-  return t === "light" || t === "dark" || t === "system" ? t : "system";
+/** Dawn from 5, day from 8, dusk from 17, night from 20. Runs before the first paint, so it is written out as text. */
+export const LOOK_INIT_SCRIPT = `(function(){var d=document.documentElement,t=null,f=null;try{t=localStorage.getItem('${THEME_KEY}');f=localStorage.getItem('${FONT_KEY}')}catch(e){}var h=new Date().getHours();d.dataset.time=t==='light'?'day':t==='dark'?'night':h<5||h>19?'night':h<8?'dawn':h<17?'day':'dusk';if(f==='plain')d.dataset.font=f;else delete d.dataset.font})()`;
+
+/** Again after a change, and when the player returns hours later. */
+export function applyLook(): void {
+  if (typeof document !== "undefined") new Function(LOOK_INIT_SCRIPT)();
 }
 
-export function systemPrefersDark(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  );
-}
-
-export function resolveTheme(t: Theme): "light" | "dark" {
-  return t === "system" ? (systemPrefersDark() ? "dark" : "light") : t;
-}
-
-export function applyTheme(t: Theme): void {
-  if (typeof document === "undefined") return;
-  document.documentElement.classList.toggle("dark", resolveTheme(t) === "dark");
-}
-
-/* ---- tiny pub/sub so the toggle re-renders on same-tab changes ---- */
 const listeners = new Set<() => void>();
-
-export function setTheme(t: Theme): void {
-  try {
-    localStorage.setItem(THEME_KEY, t);
-  } catch {
-    /* storage unavailable */
-  }
-  applyTheme(t);
+const subscribe = (cb: () => void) => { listeners.add(cb); return () => listeners.delete(cb); };
+function store(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+  applyLook();
   listeners.forEach((l) => l());
 }
+const stored = (key: string) => (typeof localStorage === "undefined" ? null : localStorage.getItem(key));
 
-/** Subscribe to theme changes (click, OS scheme change, other tabs). */
-export function subscribeTheme(cb: () => void): () => void {
-  listeners.add(cb);
-  const onStorage = () => {
-    applyTheme(getStoredTheme());
-    cb();
-  };
-  const mq =
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia("(prefers-color-scheme: dark)")
-      : null;
-  const onScheme = () => {
-    if (getStoredTheme() === "system") applyTheme("system");
-    cb();
-  };
-  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
-  mq?.addEventListener?.("change", onScheme);
-  return () => {
-    listeners.delete(cb);
-    if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
-    mq?.removeEventListener?.("change", onScheme);
-  };
-}
-
-/** Inline script (stringified) that applies the saved theme before paint. */
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_KEY}')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+export const setTheme = (t: Theme) => store(THEME_KEY, t);
+export const setReadingFont = (f: ReadingFont) => store(FONT_KEY, f);
+export const useTheme = (): Theme => useSyncExternalStore(subscribe, () => { const t = stored(THEME_KEY); return t === "light" || t === "dark" ? t : "system"; }, () => "system");
+export const useReadingFont = (): ReadingFont => useSyncExternalStore(subscribe, () => (stored(FONT_KEY) === "plain" ? "plain" : "pixel"), () => "pixel");
