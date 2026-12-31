@@ -531,7 +531,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   /* It flies where the sky is free: beside the castle, on a low phone under the title, on the lowest behind the two heroes, on a wide screen right of everything. */
   .hovers { --x: 108; --y: 122; animation: bob 5s steps(6) infinite alternate; }
   @media (max-height: 720px) and (orientation: portrait) { .hovers { --y: 148; } .usual { display: none; } }
-  @media (max-height: 620px) and (orientation: portrait) { .hovers { --x: 120; --y: 184; } }
+  @media (max-height: 620px) and (orientation: portrait) { .hovers { --x: 120; --y: 184; } .greeting { display: none; } }
   .home-sky, .home-back, .home-shore { inset: 0; }
   /* Below the picture the meadow goes on: its lowest rows again and again, every other time mirrored. */
   .home-shore { padding-top: calc(340 * var(--px)); }

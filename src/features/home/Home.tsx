@@ -47,14 +47,15 @@ export default function Home() {
     : today.bonusClaimed ? "All done for today. Well played."
     : `${run > 1 ? `A run of ${run} days. ` : ""}${LEFT[3 - done]}`;
 
-  const usual = xp > 0 && !opened && !ready; // the flame and the box below say the same
+  // On a low screen these make room: the flame and the box below say the same as the usual line, and the greeting is not news.
+  const spare = opened || ready ? "" : xp > 0 ? "usual" : "greeting";
 
   return (
     <div className="home">
       <Moments />
       <div className="box hud px-2"><TopBar /></div>
       <h1 className="home-title mt-3 text-xl [@media(max-height:640px)]:mt-1 [@media(max-height:640px)]:text-l">Pawnquest</h1>
-      <p role="status" className={`box hud mx-auto mt-2 px-3 py-1 text-center ${usual ? "usual" : ""}`}>{line}</p>
+      <p role="status" className={`box hud mx-auto mt-2 px-3 py-1 text-center ${spare}`}>{line}</p>
 
       <div className="home-low">
         <Scene form={form} color={color} mood={ready || opened ? "happy" : "idle"} pip={ready ? "shock" : opened ? "happy" : "idle"} />

@@ -51,6 +51,8 @@ const VIEWS = [
   { name: "iPad 13", width: 1032, height: 1376, safe: { top: 32, bottom: 20 } },
   { name: "iPad 13 wide", width: 1376, height: 1032, safe: { top: 32, bottom: 20 } },
   { name: "390 night", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true, night: true, quiet: true },
+  // What Safari's bars leave of the smallest iPhone, for the first screen. Board pages may be longer than that and scroll. Stays the last one: the results of a state are counted by view.
+  { name: "SE in Safari", width: 375, height: 547, safe: { top: 0, bottom: 0 }, quiet: true, only: /^(welcome|home)/ },
 ];
 const TABS = 6; // pages open at once
 
@@ -290,8 +292,9 @@ function lead({ way, sight }: { way?: string; sight: boolean }): Problem[] {
   if (gold.length > 1) return [{ kind: "several next steps", what: gold.map((el) => (el as HTMLElement).innerText).join(" + "), detail: "" }];
   if (way || !gold.length && document.querySelector(".board [data-square]")) return [];
   if (!gold.length) return [{ kind: "no next step", what: location.pathname, detail: "" }];
-  const { bottom } = gold[0].getBoundingClientRect();
-  return sight && !gold[0].closest(".stop") && bottom > innerHeight ? [{ kind: "next step out of sight", what: (gold[0] as HTMLElement).innerText, detail: `${Math.round(bottom - innerHeight)} px too low` }] : [];
+  const { bottom } = gold[0].getBoundingClientRect(), tabs = document.querySelector(".tabbar");
+  const floor = root === document.body && tabs?.checkVisibility() ? tabs.getBoundingClientRect().top : innerHeight; // what lies under the tab bar is out of sight, too
+  return sight && !gold[0].closest(".stop") && bottom > floor ? [{ kind: "next step out of sight", what: (gold[0] as HTMLElement).innerText, detail: `${Math.round(bottom - floor)} px too low` }] : [];
 }
 
 /** Runs in the page: compares each text colour with the pixels behind it (screenshot taken with the text hidden). */
@@ -408,7 +411,7 @@ async function visit(browser: Browser, url: string, state: State): Promise<Resul
   try {
     await reach(page, url, state);
     const cdp = await page.context().newCDPSession(page);
-    for (const view of VIEWS) {
+    for (const view of VIEWS.filter((v) => v.only?.test(state.name) ?? true)) {
       await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: view.safe });
       await resize(page, view.width, view.height);
       await page.evaluate(({ time, size, letters }) => {
