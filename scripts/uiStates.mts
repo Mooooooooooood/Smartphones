@@ -279,6 +279,7 @@ export const STATES: State[] = [
   lessonAt("captures", 1),
   lessonAt("captures", 1, "right", solveTask),
   lessonAt("captures", 1, "wrong", missTask),
+  lessonAt("how-pieces-move", 1, "first"),
   lessonAt("captures", 1, "hint", (p) => button(p, "Hint")),
   lessonAt("t3-king-activity", 3),
   lessonAt("t3-king-pawn", 2),

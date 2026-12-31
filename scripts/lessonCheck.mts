@@ -139,9 +139,10 @@ const [hello] = ALL_LESSONS[0].steps;
 ok("the very first words say how to win, who begins and that the sides take turns", hello.kind === "talk" && [/king/, /\bwin\b/, /White begins/, /take turns/].every((r) => r.test(`${hello.title} ${hello.text}`)), hello);
 const played = [...readFileSync("ios/App/Tests/PlayTests.swift", "utf8").split("func lessonOne()")[1].split('wait("Camp built")')[0].matchAll(/\("(..)", "(..)"\)/g)].map(([, a, b]) => a + b);
 ok("the iPhone test plays the moves of lesson one", played.join() === ALL_LESSONS[0].steps.flatMap((s) => (s.kind === "move" ? s.line : [])).join(), played);
-for (const [words, kind] of [["Rooks", "r"], ["Bishops", "b"], ["The queen", "q"], ["The king", "k"], ["Knights", "n"]] as const)
+ok("lesson one lights the man it speaks of and where he goes: a newcomer knows no names yet", ALL_LESSONS[0].steps.every((s) => s.kind !== "move" || s.show?.join() === `${s.line[0].slice(0, 2)},${s.line[0].slice(2)}`), ALL_LESSONS[0].steps.map((s) => (s.kind === "move" ? s.show ?? "nothing" : "")));
+for (const [words, kind] of [["Your rook", "r"], ["Your bishop", "b"], ["Your queen", "q"], ["Your king", "k"], ["Your knight", "n"]] as const)
   claim("how-pieces-move", words, "only this piece can take the pawn", ({ game, line }) => { const takes = legal(game).filter((m) => m.captured); return takes.length === 1 && takes[0].piece === kind && uciOf(takes[0]) === line[0]; });
-claim("how-pieces-move", "Knights", "nothing but pawns around the knight", ({ game, line }) => SQUARES.filter((s) => steps(s, line[0]) === 1).every((s) => game.get(s as Square)?.type === "p"));
+claim("how-pieces-move", "Your knight", "nothing but pawns around the knight", ({ game, line }) => SQUARES.filter((s) => steps(s, line[0]) === 1).every((s) => game.get(s as Square)?.type === "p"));
 claim("how-pieces-move", "Pawns", "the pawn stood in the way of bishop and queen", ({ game, last }) => !legal(game).some((m) => m.piece === "b" || m.piece === "q") && ["f1", "d1"].every((s) => from(last.fen().replace(" b ", " w "), s).length > 0));
 
 claim("coordinates", "The e-file", "file e and row 4 are lit", ({ step }) => step.show!.length === 15 && step.show!.every((s) => s[0] === "e" || s[1] === "4"));

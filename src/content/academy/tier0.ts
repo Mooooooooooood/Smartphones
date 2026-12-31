@@ -5,12 +5,12 @@ export const FOUNDATIONS = world(0, 50, [
   {
     id: "how-pieces-move", title: "How the pieces move", guide: "knight",
     steps: [
-      { kind: "talk", title: "Trap the other king", text: "Then you win. White begins, and the sides take turns, one move each. Six kinds of pieces help you. Try every one of them." },
-      { kind: "move", ask: "Rooks go straight, as far as they like. Take the pawn.", fen: "7k/8/p7/8/8/8/8/R3K3 w - - 0 1", line: ["a1a6"], no: "The rook can get to the pawn in one move.", why: "Straight ahead or to the side, until something is in the way." },
-      { kind: "move", ask: "Bishops go diagonally. Take the pawn.", fen: "7k/8/8/8/5p2/8/8/2B1K3 w - - 0 1", line: ["c1f4"], no: "The bishop can get to the pawn in one move.", why: "A bishop stays on squares of one colour all game long." },
-      { kind: "move", ask: "The queen does both, straight and diagonally. Take the pawn.", fen: "7k/8/8/3p4/8/8/8/3QK3 w - - 0 1", line: ["d1d5"], no: "The queen can get to the pawn in one move.", why: "Rook and bishop in one: she is the strongest piece." },
-      { kind: "move", ask: "The king takes one step in any direction. Take the pawn.", fen: "7k/8/8/8/4p3/4K3/8/8 w - - 0 1", line: ["e3e4"], no: "The pawn is only one step away from your king.", why: "He may never step where he could be taken. The whole game is about him." },
-      { kind: "move", ask: "Knights jump: two straight, one to the side. Take the pawn.", fen: "7k/8/8/8/2PPP3/2PNP3/2PPPp2/K7 w - - 0 1", line: ["d3f2"], no: "With the knight, please: two steps to the right, one down.", why: "I am the only one who jumps over others." },
+      { kind: "talk", title: "Trap the other king", text: "Then you win. White begins, and the sides take turns, one move each. The light pieces are yours, six kinds of them. Try every one." },
+      { kind: "move", ask: "Your rook goes straight, as far as it likes. Take the pawn.", fen: "7k/8/p7/8/8/8/8/R3K3 w - - 0 1", show: ["a1", "a6"], line: ["a1a6"], no: "The rook can get to the pawn in one move.", why: "Straight ahead or to the side, until something is in the way." },
+      { kind: "move", ask: "Your bishop goes diagonally. Take the pawn.", fen: "7k/8/8/8/5p2/8/8/2B1K3 w - - 0 1", show: ["c1", "f4"], line: ["c1f4"], no: "The bishop can get to the pawn in one move.", why: "A bishop stays on squares of one colour all game long." },
+      { kind: "move", ask: "Your queen does both, straight and diagonally. Take the pawn.", fen: "7k/8/8/3p4/8/8/8/3QK3 w - - 0 1", show: ["d1", "d5"], line: ["d1d5"], no: "The queen can get to the pawn in one move.", why: "Rook and bishop in one: she is the strongest piece." },
+      { kind: "move", ask: "Your king takes one step in any direction. Take the pawn.", fen: "7k/8/8/8/4p3/4K3/8/8 w - - 0 1", show: ["e3", "e4"], line: ["e3e4"], no: "The pawn is only one step away from your king.", why: "He may never step where he could be taken. The whole game is about him." },
+      { kind: "move", ask: "Your knight jumps: two straight, one sideways. Take the pawn.", fen: "7k/8/8/8/2PPP3/2PNP3/2PPPp2/K7 w - - 0 1", show: ["d3", "f2"], line: ["d3f2"], no: "With the knight, please: two steps to the right, one down.", why: "I am the only one who jumps over others." },
       { kind: "move", ask: "Pawns walk straight ahead, and two steps only the first time.", fen: START, show: ["e2", "e4"], line: ["e2e4"], no: "The lit pawn, please: two steps forward.", why: "Pawns never go back. This one makes room for bishop and queen." },
     ],
   },
