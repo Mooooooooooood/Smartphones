@@ -39,7 +39,7 @@ Pawnquest teaches chess from the very first square, in a small pixel world that 
 You begin as a single pawn. Your hero walks through four worlds, and every lesson you finish becomes a camp on the map. Win its small game and the camp is a hut. When you still know it days and weeks later, it grows into a house and a tower.
 
 Every wrong move gets a reason
-One plain sentence says what the move gives away, and the board shows the answer you didn't see. If you miss again, the right piece lights up. After that you are shown the way, and the puzzle comes back tomorrow.
+One plain sentence says what the move gives away or which chance it misses. When a piece would be lost, the board shows the answer you didn't see. If you miss again, the right piece lights up. After that you are shown the way, and the puzzle comes back tomorrow.
 
 What you can do
 • Play through 30 lessons on a real board, from how a rook moves to winning endgames
@@ -73,7 +73,7 @@ How to see it all:
 2. Academy: all lessons of the first world are open. The first one takes about two minutes. Vera's trial at the end of the path is open as well: ten tasks on the board, eight right open the next world. The other worlds work the same way with other content.
 3. Openings: the second part of the Academy page. Every line is shown first and then played from memory.
 4. Puzzles: Climb gives a set of ten at the player's strength. The first ones ask for a single move. The puzzle of the day changes at midnight.
-5. Play: choose a rival and a colour, then Play. Hint shows a good move. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
+5. Play: choose a rival and a colour, then Play. Hint shows a good move and says what it is for. Against Pip, Bramble and Gallop, Bea warns before a slip. Resign ends a match at once, and "Look through the game" opens the review.
 6. Shop: the coins at the top of Home. Coins are earned by playing and can't be bought. They buy looks (pieces, boards, colours, titles), hints and skips.
 7. Capsule machine: it stands at the lake on Home as soon as the first lesson is finished, which also brings the first token. A token opens one capsule. Tokens come only from finished lessons, trials, first wins over a rival and skills that still hold after a week. They can't be bought, neither with money nor with coins. What is inside and how likely it is stands on the machine before a token is used, no prize comes twice, and all 70 prizes are for looks only.
 8. Settings: the gear at the top of Home, with sounds, vibration, letters, export and import, the privacy policy and a reset of all progress.

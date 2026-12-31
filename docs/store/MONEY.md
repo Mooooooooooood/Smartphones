@@ -17,6 +17,9 @@ sources are in the owner's research report and not here, because this repository
 
 - The offer appears three times and never in the middle of something: after the first trial is won, when the free lessons end, and once more 30 days later.
 - Family Sharing is on. "Restore purchase" stands in Settings.
+- **Two things to decide before the first public release,** because what was free can't fairly be locked later: whether that release already
+  asks for money, and what the website keeps free. Today the website is the whole game. The recommendation: testers get everything, the first
+  public release has the payment, and the website then holds the same free part as the app.
 - **Never for sale:** coins, tokens, capsules, hints, or anything that makes them come faster. What chance decides costs only play. That keeps the game out of the loot box rules, and it keeps "teaches chess" believable.
 
 ## Why not something else
