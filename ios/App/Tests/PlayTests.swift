@@ -250,6 +250,7 @@ final class PlayTests: XCTestCase {
     }
 
     private func picture(_ name: String) {
+        Thread.sleep(forTimeInterval: 1) // until everything has arrived
         keep(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), name)
     }
 
@@ -258,13 +259,12 @@ final class PlayTests: XCTestCase {
         guard UIDevice.current.userInterfaceIdiom == .pad else { return }
         for (way, side) in [(UIDeviceOrientation.landscapeLeft, "-on-its-side"), (.portrait, "-upright-again")] {
             XCUIDevice.shared.orientation = way
-            Thread.sleep(forTimeInterval: 2)
+            Thread.sleep(forTimeInterval: 1)
             picture(name + side)
         }
     }
 
     private func look(_ name: String) throws {
-        Thread.sleep(forTimeInterval: 1) // until everything has arrived
         picture("audit-\(name)")
         keep(XCTAttachment(string: page.debugDescription), "voiceover-\(name)")
         guard #available(iOS 17.0, *) else { return }
