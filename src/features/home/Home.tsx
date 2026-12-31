@@ -77,7 +77,7 @@ export default function Home() {
                 <Link href={q.href} className="relative grid justify-items-center py-1" onClick={fx.tap}>
                   <Icon name={q.icon} />
                   {q.name}<span className="sr-only">: {q.what},</span>
-                  {q.done ? <span className="flex items-center gap-1 text-good"><Sign name="check" className="!size-4" />Done</span> : <span className="flex items-center gap-1 text-soft"><Icon name="coin" size={12} className="[--px:1.5px]" />{q.coins}<span className="sr-only"> coins</span></span>}
+                  {q.done ? <span className="flex items-center gap-1 text-good"><Sign name="check" className="!size-4 big:hidden" />Done</span> : <span className="flex items-center gap-1 text-soft"><Icon name="coin" size={12} className="[--px:1.5px]" />{q.coins}<span className="sr-only"> coins</span></span>}
                 </Link>
               </li>
             ))}
