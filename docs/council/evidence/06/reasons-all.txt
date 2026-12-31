@@ -15,5 +15,5 @@
    1 %  That piece move misses the chance. One move attacks two pieces at once.
    1 %  The piece you attack moves away to #. They left a piece undefended.
 
-1173 passed, 0 failed
+1179 passed, 0 failed
 ✓ Every wrong move gets a true reason

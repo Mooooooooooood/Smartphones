@@ -1,5 +1,5 @@
 == Plain letters at 200 %, with the letters of this machine (Inter, close to the iPhone's)
-114 states × 11 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night), text at 200 %, plain letters
+115 states × 12 views (320, SE, 390, 430, Duo, Duo open, iPad 820, iPad 1180, iPad 13, iPad 13 wide, 390 night, SE in Safari), text at 200 %, plain letters
 
 ✓ welcome
 ✓ home-new
@@ -34,6 +34,7 @@
 ✓ lesson-move  [board squares 40/44/48/52/44/78/81/81/96/104/48 px]
 ✓ lesson-right  [board squares 40/44/48/52/44/72/78/78/96/104/48 px]
 ✓ lesson-wrong  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
+✓ lesson-first  [board squares 40/44/48/52/44/72/78/78/96/104/48 px]
 ✓ lesson-hint  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
 ✓ lesson-trail  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
 ✓ lesson-win  [board squares 40/44/48/52/44/72/78/78/96/104/48 px]
@@ -49,7 +50,7 @@
 ✓ trial-locked
 ✓ trial-early
 ✓ trial-start
-✓ trial  [board squares 40/44/48/52/44/72/78/78/96/104/48 px]
+✓ trial  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
 ✓ trial-wrong  [board squares 40/44/48/52/44/72/78/78/96/104/48 px]
 ✓ trial-passed
 ✓ trial-failed
@@ -71,7 +72,7 @@
 ✓ play
 ✓ match  [board squares 40/44/48/52/44/72/81/81/96/104/48 px]
 ✓ match-help  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
-✓ match-hint  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
+✓ match-hint  [board squares 40/44/48/52/44/72/81/81/96/104/48 px]
 ✓ match-warning  [board squares 40/44/48/52/44/72/81/81/96/104/48 px]
 ✓ match-resign  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]
 ✓ match-over  [board squares 40/44/48/52/44/72/78/81/96/104/48 px]

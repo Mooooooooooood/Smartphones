@@ -24,7 +24,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | 0.11 s in 24 moves, with the processor slowed to a quarter | 16.4 s at full speed |
-| Game Review of a 30-move game | 10 s, slowed to a quarter | About 200 s at full speed |
+| Game Review of a 30-move game | 11 s, slowed to a quarter | About 200 s at full speed |
 | Offline after one visit to Home | Every page, lesson, puzzle, match and opening | Only screens already opened online |
 | Export, reset, import | Restores everything | Lost openings progress, name and avatar |
 | From the first start to a first solved puzzle | About 2 minutes 40, estimated from words, taps and moves | No way from the first lesson to a puzzle |

@@ -1,26 +1,26 @@
 PASS  coordinates, step 1: the way on is close to where the reading stands
+PASS  how-pieces-move, step 1: the way on is close to where the reading stands
 PASS  coordinates, step 2: the reading starts at what is new
 PASS  coordinates, step 2: the way on is close to where the reading stands
-PASS  coordinates, step 3: the reading starts at what is new
-PASS  how-pieces-move, step 1: the way on is close to where the reading stands
-PASS  coordinates, step 3: whoever answered hears why it was right
 PASS  how-pieces-move, step 2: the reading starts at what is new
+PASS  coordinates, step 3: the reading starts at what is new
+PASS  coordinates, step 3: whoever answered hears why it was right
 PASS  coordinates, step 3: the way on is close to where the reading stands
-PASS  t3-queen-mate, step 1: the way on is close to where the reading stands
-PASS  coordinates, step 4: the reading starts at what is new
 PASS  how-pieces-move, step 2: whoever answered hears why it was right
 PASS  how-pieces-move, step 2: the way on is close to where the reading stands
-PASS  coordinates, step 4: whoever answered hears why it was right
-PASS  t3-queen-mate, step 2: the reading starts at what is new
-PASS  coordinates, step 4: the way on is close to where the reading stands
+PASS  t3-queen-mate, step 1: the way on is close to where the reading stands
+PASS  coordinates, step 4: the reading starts at what is new
 PASS  how-pieces-move, step 3: the reading starts at what is new
+PASS  t3-queen-mate, step 2: the reading starts at what is new
+PASS  coordinates, step 4: whoever answered hears why it was right
+PASS  coordinates, step 4: the way on is close to where the reading stands
+PASS  how-pieces-move, step 3: whoever answered hears why it was right
+PASS  how-pieces-move, step 3: the way on is close to where the reading stands
 PASS  coordinates, step 5: the reading starts at what is new
 PASS  coordinates, step 5: whoever answered hears why it was right
 PASS  coordinates, step 5: the way on is close to where the reading stands
-PASS  how-pieces-move, step 3: whoever answered hears why it was right
-PASS  how-pieces-move, step 3: the way on is close to where the reading stands
-PASS  a lesson with squares to tap, a question and a demonstration: to the end
 PASS  how-pieces-move, step 4: the reading starts at what is new
+PASS  a lesson with squares to tap, a question and a demonstration: to the end
 PASS  how-pieces-move, step 4: whoever answered hears why it was right
 PASS  how-pieces-move, step 4: the way on is close to where the reading stands
 PASS  how-pieces-move, step 5: the reading starts at what is new
@@ -57,57 +57,57 @@ PASS  welcome, "Welcome": what lies behind is hushed
 PASS  welcome, "Welcome": Escape closes it
 PASS  welcome, "Welcome": the reading goes on where it was, or at the page
 PASS  new-hero, "A new hero": the reading starts inside
-PASS  level-up, "Level 5": the reading starts inside
 PASS  new-hero, "A new hero": Tab stays inside
 PASS  new-hero, "A new hero": what lies behind is hushed
-PASS  level-up, "Level 5": Tab stays inside
-PASS  level-up, "Level 5": what lies behind is hushed
+PASS  level-up, "Level 5": the reading starts inside
 PASS  gift, "A gift for 20 days": the reading starts inside
+PASS  gift, "A gift for 20 days": Tab stays inside
+PASS  level-up, "Level 5": Tab stays inside
+PASS  gift, "A gift for 20 days": what lies behind is hushed
+PASS  level-up, "Level 5": what lies behind is hushed
 PASS  new-hero, "A new hero": Escape closes it
 PASS  new-hero, "A new hero": the reading goes on where it was, or at the page
-PASS  level-up, "Level 5": Escape closes it
-PASS  level-up, "Level 5": the reading goes on where it was, or at the page
-PASS  gift, "A gift for 20 days": Tab stays inside
-PASS  gift, "A gift for 20 days": what lies behind is hushed
 PASS  streak, "A run of 5 days": the reading starts inside
 PASS  gift, "A gift for 20 days": Escape closes it
+PASS  level-up, "Level 5": Escape closes it
 PASS  gift, "A gift for 20 days": the reading goes on where it was, or at the page
+PASS  level-up, "Level 5": the reading goes on where it was, or at the page
 PASS  streak, "A run of 5 days": Tab stays inside
 PASS  streak, "A run of 5 days": what lies behind is hushed
-PASS  settings, "Settings": the reading starts inside
 PASS  streak, "A run of 5 days": Escape closes it
 PASS  streak, "A run of 5 days": the reading goes on where it was, or at the page
-PASS  settings-erase, "Erase everything?": the reading starts inside
+PASS  settings, "Settings": the reading starts inside
 PASS  settings, "Settings": Tab stays inside
 PASS  settings, "Settings": what lies behind is hushed
+PASS  settings-erase, "Erase everything?": the reading starts inside
+PASS  shop-boards, "Shop": the reading starts inside
 PASS  settings-erase, "Erase everything?": Tab stays inside
 PASS  settings-erase, "Erase everything?": what lies behind is hushed
-PASS  shop-boards, "Shop": the reading starts inside
+PASS  shop-boards, "Shop": Tab stays inside
+PASS  shop-boards, "Shop": what lies behind is hushed
 PASS  settings, "Settings": Escape closes it
 PASS  settings, "Settings": the reading goes on where it was, or at the page
 PASS  settings-erase, "Erase everything?": Escape closes it
 PASS  settings-erase, "Erase everything?": the reading goes on where it was, or at the page
-PASS  shop-boards, "Shop": Tab stays inside
-PASS  shop-boards, "Shop": what lies behind is hushed
-PASS  shop-pieces, "Shop": the reading starts inside
 PASS  shop-boards, "Shop": Escape closes it
 PASS  shop-boards, "Shop": the reading goes on where it was, or at the page
+PASS  shop-pieces, "Shop": the reading starts inside
 PASS  shop-pieces, "Shop": Tab stays inside
 PASS  shop-pieces, "Shop": what lies behind is hushed
 PASS  shop-heroes, "Shop": the reading starts inside
 PASS  shop-pieces, "Shop": Escape closes it
 PASS  shop-pieces, "Shop": the reading goes on where it was, or at the page
-PASS  shop-titles, "Shop": the reading starts inside
 PASS  shop-heroes, "Shop": Tab stays inside
 PASS  shop-heroes, "Shop": what lies behind is hushed
-PASS  shop-titles, "Shop": Tab stays inside
-PASS  shop-titles, "Shop": what lies behind is hushed
+PASS  shop-titles, "Shop": the reading starts inside
+PASS  shop-items, "Shop": the reading starts inside
 PASS  shop-heroes, "Shop": Escape closes it
 PASS  shop-heroes, "Shop": the reading goes on where it was, or at the page
-PASS  shop-items, "Shop": the reading starts inside
+PASS  shop-titles, "Shop": Tab stays inside
+PASS  shop-titles, "Shop": what lies behind is hushed
 PASS  shop-titles, "Shop": Escape closes it
-PASS  shop-titles, "Shop": the reading goes on where it was, or at the page
 PASS  shop-items, "Shop": Tab stays inside
+PASS  shop-titles, "Shop": the reading goes on where it was, or at the page
 PASS  shop-items, "Shop": what lies behind is hushed
 PASS  shop-items, "Shop": Escape closes it
 PASS  shop-items, "Shop": the reading goes on where it was, or at the page
@@ -132,18 +132,18 @@ PASS  promotion, "Your pawn becomes a new piece": what lies behind is hushed
 PASS  promotion, "Your pawn becomes a new piece": Escape closes it
 PASS  promotion, "Your pawn becomes a new piece": the reading goes on where it was, or at the page
 PASS  capsule-title, "Daisy Picker": the reading starts inside
+PASS  capsule-color, "Rose": the reading starts inside
 PASS  capsule-title, "Daisy Picker": Tab stays inside
 PASS  capsule-title, "Daisy Picker": what lies behind is hushed
-PASS  capsule-color, "Rose": the reading starts inside
-PASS  capsule-title, "Daisy Picker": Escape closes it
-PASS  capsule-title, "Daisy Picker": the reading goes on where it was, or at the page
-PASS  capsule-burst, "Petals": the reading starts inside
 PASS  capsule-color, "Rose": Tab stays inside
 PASS  capsule-color, "Rose": what lies behind is hushed
-PASS  capsule-burst, "Petals": Tab stays inside
-PASS  capsule-burst, "Petals": what lies behind is hushed
+PASS  capsule-burst, "Petals": the reading starts inside
+PASS  capsule-title, "Daisy Picker": Escape closes it
+PASS  capsule-title, "Daisy Picker": the reading goes on where it was, or at the page
 PASS  capsule-color, "Rose": Escape closes it
 PASS  capsule-color, "Rose": the reading goes on where it was, or at the page
+PASS  capsule-burst, "Petals": Tab stays inside
+PASS  capsule-burst, "Petals": what lies behind is hushed
 PASS  capsule-burst, "Petals": Escape closes it
 PASS  capsule-burst, "Petals": the reading goes on where it was, or at the page
 PASS  capsule-board, "Picnic": the reading starts inside
@@ -155,15 +155,15 @@ PASS  capsule-thing, "Sunflowers": the reading starts inside
 PASS  capsule-thing, "Sunflowers": Tab stays inside
 PASS  capsule-thing, "Sunflowers": what lies behind is hushed
 PASS  capsule-sky, "Kite": the reading starts inside
+PASS  capsule-sky, "Kite": Tab stays inside
+PASS  capsule-sky, "Kite": what lies behind is hushed
 PASS  capsule-thing, "Sunflowers": Escape closes it
 PASS  capsule-thing, "Sunflowers": the reading goes on where it was, or at the page
 PASS  capsule-friend, "Chick": the reading starts inside
-PASS  capsule-sky, "Kite": Tab stays inside
-PASS  capsule-sky, "Kite": what lies behind is hushed
-PASS  capsule-friend, "Chick": Tab stays inside
-PASS  capsule-friend, "Chick": what lies behind is hushed
 PASS  capsule-sky, "Kite": Escape closes it
 PASS  capsule-sky, "Kite": the reading goes on where it was, or at the page
+PASS  capsule-friend, "Chick": Tab stays inside
+PASS  capsule-friend, "Chick": what lies behind is hushed
 PASS  capsule-friend, "Chick": Escape closes it
 PASS  capsule-friend, "Chick": the reading goes on where it was, or at the page
 PASS  capsule-set, "Daisy": the reading starts inside
@@ -174,34 +174,34 @@ PASS  capsule-set, "Daisy": the reading goes on where it was, or at the page
 
 What was read out ("→" = the reading jumps there):
 
-[coordinates, step 1] → Bea Every square has a name The files run up the board, a to h. The rows run across, 1 to 8. The letter comes first, then the number.
 [first visit] Skip / Pawnquest / Hello, I'm Pip. I'm learning chess, too. We start at the very first square. What's your name? / Hero name / Start my first lesson
+[coordinates, step 1] → Bea Every square has a name The files run up the board, a to h. The rows run across, 1 to 8. The letter comes first, then the number.
 [coordinates, step 2] → The e-file runs up, row 4 runs across. / The e-file runs up, row 4 runs across. / They cross on e4. That is how every square gets its name.
+[how-pieces-move, step 1] Learn chess, one small quest at a time. / → Welcome / → Level 1 0 coins. Open shop Pawnquest Learn chess, one small quest at a time. Today 0/3 quests done Learn : finish a lesson, 10 coins Solve : solve a puzzle, 15 coins Play : play a match, 20 coins Daily chest for all three quests: 25 coins and 40 XP Start Lesson: How the pieces move / → Gallop Trap the other king Then you win. White begins, and the sides take turns, one move each. The light pieces are yours, six kinds of them. Try every one.
    
+[how-pieces-move, step 2] → Your rook goes straight, as far as it likes. Take the pawn. / Your rook goes straight, as far as it likes. Take the pawn.
 [coordinates, step 3] → Your turn. Tap e4. / Your turn. Tap e4.
-[how-pieces-move, step 1] Learn chess, one small quest at a time. / → Welcome / → Level 1 0 coins. Open shop Pawnquest Learn chess, one small quest at a time. Today 0/3 quests done Learn : finish a lesson, 10 coins Solve : solve a puzzle, 15 coins Play : play a match, 20 coins Daily chest for all three quests: 25 coins and 40 XP Start Lesson: How the pieces move / → Gallop Trap the other king Then you win. White begins, and the sides take turns, one move each. Six kinds of pieces help you. Try every one of them.
-[how-pieces-move, step 2] → Rooks go straight, as far as they like. Take the pawn. / Rooks go straight, as far as they like. Take the pawn.
    → Right File e, row 4. Continue / Right File e, row 4. Continue / Yes. Along the light.
-[coordinates, step 4] → Tap a1. / Tap a1.
-[t3-queen-mate, step 1] → Vera Shut him in I can't do it alone. I shut the king in at the edge, then your king comes closer, and then I give checkmate.
    → Right Straight ahead or to the side, until something is in the way. Continue / Right Straight ahead or to the side, until something is in the way. Continue / They never saw it coming. / White rook from a1 to a6, takes a pawn.
+[t3-queen-mate, step 1] → Vera Shut him in I can't do it alone. I shut the king in at the edge, then your king comes closer, and then I give checkmate.
+[coordinates, step 4] → Tap a1. / Tap a1.
+[how-pieces-move, step 3] → Your bishop goes diagonally. Take the pawn. / Your bishop goes diagonally. Take the pawn.
 [t3-queen-mate, step 2] → First the queen shuts him in, then your king comes closer. / First the queen shuts him in, then your king comes closer.
    → Right The corner on White's left. It is always dark. Continue / Right The corner on White's left. It is always dark. Continue / Yes. Along the light.
-[how-pieces-move, step 3] → Bishops go diagonally. Take the pawn. / Bishops go diagonally. Take the pawn.
 [coordinates, step 5] → What is the lit square called? / What is the lit square called?
-   → g6 File g, row 6. Continue / g6 File g, row 6. Continue / Yes. Along the light.
    → Right A bishop stays on squares of one colour all game long. Continue / Right A bishop stays on squares of one colour all game long. Continue / They never saw it coming. / White bishop from c1 to f4, takes a pawn.
-[how-pieces-move, step 4] → The queen does both, straight and diagonally. Take the pawn. / The queen does both, straight and diagonally. Take the pawn.
+   → g6 File g, row 6. Continue / g6 File g, row 6. Continue / Yes. Along the light.
+[how-pieces-move, step 4] → Your queen does both, straight and diagonally. Take the pawn. / Your queen does both, straight and diagonally. Take the pawn.
    → Right Rook and bishop in one: she is the strongest piece. Continue / Right Rook and bishop in one: she is the strongest piece. Continue / That is how we ride. / White queen from d1 to d5, takes a pawn.
-[how-pieces-move, step 5] → The king takes one step in any direction. Take the pawn. / The king takes one step in any direction. Take the pawn.
+[how-pieces-move, step 5] → Your king takes one step in any direction. Take the pawn. / Your king takes one step in any direction. Take the pawn.
    → Right He may never step where he could be taken. The whole game is about him. Continue / Right He may never step where he could be taken. The whole game is about him. Continue / That is how we ride. / White king from e3 to e4, takes a pawn.
-[how-pieces-move, step 6] → Knights jump: two straight, one to the side. Take the pawn. / Knights jump: two straight, one to the side. Take the pawn.
+[how-pieces-move, step 6] → Your knight jumps: two straight, one sideways. Take the pawn. / Your knight jumps: two straight, one sideways. Take the pawn.
    → Right I am the only one who jumps over others. Continue / Right I am the only one who jumps over others. Continue / They never saw it coming. / White knight from d3 to f2, takes a pawn.
 [how-pieces-move, step 7] → Pawns walk straight ahead, and two steps only the first time. / Pawns walk straight ahead, and two steps only the first time.
    → Right Pawns never go back. This one makes room for bishop and queen. Continue / Right Pawns never go back. This one makes room for bishop and queen. Continue / That is how we ride. / White pawn from e2 to e4.
 [the camp] → Camp built Next, find a move all by yourself. The small game that makes this camp a hut can wait. +50 XP +10 +1
 [first puzzle] Skip to content / Leave the puzzles / Climb / Puzzle 1 of 10 / Strength 400 / White to move. A piece stands there without a guard. Take it. / White: king e1, rook c1, pawns a2, b2, f2, g2, h2. Black: king e8, rook a8, bishop c4, pawns a7, b7, f7, g7, h7. / Difficulty 100 / Skip 3 left / Hint 3 left / Puzzles · Pawnquest
-   White to move. A piece stands there without a guard. Take it. / → White to move. A piece stands there without a guard. Take it. / → Solved Nothing protected the bishop on c4. You win a bishop. Next puzzle / Solved Nothing protected the bishop on c4. You win a bishop. Next puzzle / Clean jump. / White rook from c1 to c4, takes a bishop. / Solved +13 XP strength +7 +5 Nothing protected the bishop on c4. You win a bishop. Next puzzle
+   White to move. A piece stands there without a guard. Take it. / → White to move. A piece stands there without a guard. Take it. / → Solved Nothing protected the bishop on c4. You win a bishop. Next puzzle / Solved Nothing protected the bishop on c4. You win a bishop. Next puzzle / Nicely ridden. / White rook from c1 to c4, takes a bishop. / Solved +13 XP strength +7 +5 Nothing protected the bishop on c4. You win a bishop. Next puzzle
 [a warning] Pip is thinking… / White queen from d1 to d2. / → Take it back? With help, this match can't raise your strength. Play on Take it back / Bea warns you : Black's pawn takes your bishop on b5. / Take it back? With help, this match can't raise your strength. Play on Take it back
    White queen from b2 to b7. Check. / Black king from d7 to e8. / White king from d5 to e6. / Black king from e8 to d8. / White queen from b7 to b8. Checkmate. / He could only go back and forth on the last row. Checkmate.
 [t3-queen-mate, step 3] → Your king protects the queen. Give checkmate. / Your king protects the queen. Give checkmate.
@@ -218,16 +218,16 @@ Pawnquest
 
 Learn chess, one small
 [window] new-hero, "A new hero": afterwards at button Play as this hero
-[window] level-up, "Level 5": afterwards at main Level 5
+[window] gift, "A gift for 20 days": afterwards at main Level 5
 5
-365
+465
 coins. Open shop
 Pawnquest
 
 A run of 5 days. T
-[window] gift, "A gift for 20 days": afterwards at main Level 5
+[window] level-up, "Level 5": afterwards at main Level 5
 5
-465
+365
 coins. Open shop
 Pawnquest
 
@@ -256,59 +256,59 @@ coins. Open shop
 [window] match-resign, "Give up?": afterwards at button Resign
 [window] promotion, "Your pawn becomes a new piece": afterwards at button b8, black knight
 [window] capsule-title, "Daisy Picker": afterwards at section Meadow
-4 of 9
-3 of 9
-1 of 9
-1 of 9
+4 in 9
+3 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-color, "Rose": afterwards at section Meadow
-4 of 9
-3 of 9
-1 of 9
-1 of 9
+4 in 9
+3 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-burst, "Petals": afterwards at section Meadow
-4 of 9
-3 of 9
-1 of 9
-1 of 9
+4 in 9
+3 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-board, "Picnic": afterwards at section Meadow
-4 of 9
-3 of 9
-1 of 9
-1 of 9
+4 in 9
+3 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-thing, "Sunflowers": afterwards at section Meadow
-4 of 9
-3 of 9
-1 of 9
-1 of 9
+4 in 9
+3 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-sky, "Kite": afterwards at section Meadow
-5 of 9
-2 of 9
-1 of 9
-1 of 9
+5 in 9
+2 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-friend, "Chick": afterwards at section Meadow
-5 of 9
-2 of 9
-1 of 9
-1 of 9
+5 in 9
+2 in 9
+1 in 9
+1 in 9
 
 Every capsule is as like
 [window] capsule-set, "Daisy": afterwards at section Meadow
-5 of 9
-3 of 9
-1 of 9
+5 in 9
+3 in 9
+1 in 9
 
 Every capsule is as likely as t
 
-PASSED  173 passed, 0 failed in 69 s
+PASSED  173 passed, 0 failed in 72 s

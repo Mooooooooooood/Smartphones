@@ -14,35 +14,45 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | **6 Reliability** | no console errors | offline | export and import | database upgrade | `npm audit` | checks on every PR | |
 | **7 App Store** | iOS project and Xcode | phones and iPad | feels like an app | privacy policy | listing texts | privacy, age, accessibility answers | screenshots |
 
-## First: what still fails after Sprint 6
+## First: what council round 2 found missing
 
 | Rubric line | Missing | Items |
 |---|---|---|
-| 2a | Nobody has been timed. About 160 seconds is an estimate | 60 |
-| 3a | A chess player reads the teaching: programs check moves, not sentences | 59 |
-| 4a | Vibration felt on a real iPhone | 61 |
-| 5b | A ruling on board squares of 40 points on a screen 320 points wide | 62 |
-| 5e | VoiceOver itself, on a real iPhone | 61 |
-| 7d | The privacy policy at a public address, its wording approved, a name and a contact | 70 |
-| 8 | 50 testers for a week | 71 |
+| 2a, fails | First lesson and first puzzle in under three minutes: never timed, only estimated | 60 |
+| 5b, fails until the owner says yes | Board squares of 40 points on a screen 320 points wide | 62 |
+| 5e, fails | VoiceOver, never tried on a real iPhone | 61 |
+| 7d, fails | The privacy policy at a public address, its wording approved, a name and a contact | 70 |
+| 8, not yet scored | 50 testers for a week | 71 |
+| 1a, a gap | 9 of 187 tips of the Game Review are weak | 83 |
+| 3a, a gap | No chess player has read the lessons: programs check moves, not sentences | 59 |
+| 4a, a gap | Nobody has felt the vibration or seen the big moments move on an iPhone | 61, 84 |
+| 6c, a gap | Nobody has brought a backup back on an iPhone | 61, 85 |
 
-All of them need a person, a phone or an account. What a script or a simulator can show is in the evidence folders.
+What fails needs a person, a phone or an account. The council's advice for the next run: people first, nothing new until they have played.
+What the builder could repair at once is under "Done", marked "council 2". It was repaired after the judgement and has not been judged.
 
 ## The whole list
 
 | # | Opportunity | Rubric | Gain | Effort | Gain per effort | Check that proves it | Sprint |
 |---|---|---|---|---|---|---|---|
-| 59 | A chess player reads every lesson, trial and opening note: programs check moves, not sentences (council, V4) | 3a | 5 | S | 5.0 | Their list of errors, ending at 0 | owner |
-| 70 | The privacy policy: wording approved, the maker's name, an address for questions and a public web address | 7d | 5 | S | 5.0 | `test:store` stops naming what is missing | owner |
-| 60 | Time a newcomer from the first start to the first solved puzzle | 2a | 4 | S | 4.0 | Stopwatch: under 3 minutes | owner |
-| 61 | Hold it: vibration, silent switch, VoiceOver, and a backup saved to Files and brought back, on a real iPhone | 4a | 4 | S | 4.0 | `docs/QA_CHECKLIST.md`, filled in | owner |
-| 62 | A ruling on board squares of 40 points on screens 320 points wide: eight of 44 don't fit there (council, V7) | 5b | 3 | S | 3.0 | The owner's answer | owner |
+| 59 | A chess player reads all 30 lessons, the four trials and the opening notes: programs check moves, not sentences (council 2, change 5) | 3a | 5 | S | 5.0 | Their list of errors, ending at 0 | owner |
+| 70 | One public web address for the privacy policy (wording approved, the maker's name, a contact) and for today's game, after pull request 2 is merged (council 2, change 2) | 7d | 5 | S | 5.0 | `test:store` stops naming what is missing | owner |
+| 60 | Time five people who can't play chess, one at a time, without help, from the first start to the first solved puzzle (council 2, change 3) | 2a | 4 | S | 4.0 | Stopwatch: at least four of five within 180 seconds | owner |
+| 61 | Go through all 14 boxes of `docs/QA_CHECKLIST.md` on a real iPhone, above all vibration, the silent switch, VoiceOver, and a backup saved to Files and brought back (council 2, change 4) | 4a | 4 | S | 4.0 | The filled-in checklist | owner |
+| 81 | Proof that the game teaches, the council's strongest objection: on day eight each tester plays a whole game on a real board, without lit squares | 8 | 4 | S | 4.0 | No illegal move in at least 40 of 50 games | owner |
+| 62 | Yes or no to board squares of 40 points on screens 320 points wide: eight of 44 don't fit there. The council advises yes | 5b | 3 | S | 3.0 | The owner's answer | owner |
+| 80 | Decide before the first public release: does it ask for the one payment, and what does the website keep free (council 2, V8) | 7e | 3 | S | 3.0 | The owner's answer. Both sides are in `docs/store/MONEY.md` | owner |
+| 82 | A trial whose board doesn't light the allowed squares, so that passing it shows the player knows them (council 2) | 3b | 3 | S | 3.0 | `check:journey` passes and fails it | later |
+| 84 | Film the five moments on the simulated iPhone (council 2) | 4a | 2 | S | 2.0 | A film beside the pictures of `check:iphone` | later |
+| 86 | Words a newcomer may stumble over: "Hut, dark", "Not in a row yet", "The e-file runs up", "Stop here" beside a prize, a move written "Kd1??" (council 2) | 2c | 2 | S | 2.0 | A newcomer reads them aloud and says what they mean | later |
 | 71 | 50 beginners play on TestFlight for a week | 8 | 5 | L | 1.7 | At least 8 still play on day 7, no crash reported | owner |
 | 63 | Costly moments of the player's own matches come back as tasks (council, V5). Its condition is met: Stockfish has confirmed the review's advice on a sample, see 69 | 3b | 3 | M | 1.5 | `test:review`, `check:journey` | later |
 | 64 | Six more worlds with about 90 lessons: the way from today's 30 lessons to strong club play | 3e | 4 | L | 1.3 | `test:content`, `test:lessons`, `check:answers` | later |
 | 38 | Longer lessons: every lesson has two to six tasks on the board and an endless small game since Sprint 4 | 3e | 3 | L | 1.0 | `test:lessons`: at least three board tasks in every lesson | later |
 | 58 | "Guess the move" in a great game, with reasons (won endings to bring home are in the lessons since Sprint 4) | 3e | 3 | L | 1.0 | `test:content`, `check:journey` | later |
-| 73 | The keyboard's white frame shows on a phone when the app starts straight into a window for a level, a gift or a run, until the first tap | 4c | 1 | S | 1.0 | `check:moments`, on a touch screen without a tap | later |
+| 83 | Fewer weak tips in the Game Review: 9 of 187 lie more than 10 points behind the best move. A second, deeper look was measured and would break the limit of 30 seconds (council 2) | 1a | 2 | M | 1.0 | `check:advice` | later |
+| 85 | Choose a backup file in the simulated iPhone's file picker. On GitHub's Macs the picker opens and shows no files (council 2) | 6c | 2 | M | 1.0 | `check:iphone`: the level is back | later |
+| 87 | A second language: what the game says about moves comes from 68 patterns, which makes it nearer than it looks (council 2) | 7e | 2 | L | 0.7 | `test:content` in both languages | later |
 
 ## Done
 
@@ -110,6 +120,15 @@ All of them need a person, a phone or an account. What a script or a simulator c
 | 68 | A copy of the progress outside the web view: iOS may empty the storage of a web view when the phone runs out of space | 6c | 6 | `evidence/06/data.txt`, `github.txt` |
 | 69 | Stockfish judges what the Game Review advises (review of Sprint 6) | 1a | 6 | `evidence/06/advice.txt`: 187 marked moments, 95 % of the advice at or near the best move |
 | 72 | On an iPad on its side the Play page keeps a dark corner above the panel: let the landscape fill the whole page | 4c | 6 | `evidence/06/ipads.webp`: one landscape across the page, on both iPads |
+| 73 | The keyboard's white frame shows on a phone when the app starts straight into a window for a level, a gift or a run, until the first tap | 4c | council 2 | `evidence/06/ui-audit.txt`: 0 places, 11 before |
+| 74 | The first lesson lights every piece it names (council 2) | 2a | council 2 | `evidence/06/gate.txt` (test:lessons), `repairs.webp` |
+| 75 | A hint in a match says what its move is for (council 2) | 3b | council 2 | `evidence/06/gate.txt` (test:reasons): 89 % of 219 hints, 60 % before |
+| 76 | The store text says when the board shows the opponent's answer: when something is lost, not after every miss (council 2) | 7e | council 2 | `docs/store/LISTING.md` |
+| 77 | The website in the iPhone's own browser: the first lesson and the first puzzle, and once more without its server (council 2) | 6b | council 2 | `evidence/06/github.txt`, `simulator-iphones.webp` |
+| 78 | A build for real iPhones, unsigned, on every pull request (council 2) | 7a | council 2 | `evidence/06/github.txt`: for arm64, iOS 16 and later, 7.7 MB |
+| 79 | The longest checks in full on every pull request: a reason for every possible wrong move, timings over 24 moves (council 2) | 6f | council 2 | `evidence/06/github.txt`, a seventh job; `reasons-all.txt`, `perf.txt` |
+| 88 | Home's first button in full on the smallest iPhone in Safari: half of it lay under the tab bar (the first run of 77 found it) | 2c | council 2 | `evidence/06/ui-audit.txt`, `repairs.webp` |
+| 89 | What a move leads to comes into view in Safari on a small iPhone: "Continue" stayed behind Safari's own bar (the second run of 77 found it) | 2c | council 2 | `evidence/06/journey.txt`: 75 points below the window before |
 
 ## Where the known issues went
 

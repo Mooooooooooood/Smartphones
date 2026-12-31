@@ -13,11 +13,11 @@ PASS  a move that the rules forbid says why, and lights the attacker
 PASS  the sign covers none of the squares it is about
 PASS  a tap on the sign only puts it away
 PASS  a piece dropped on a wrong square goes back
-PASS  a pawn on the last rank can still go back
 PASS  a mouse drags as well
 PASS  the move is announced
 PASS  a piece dropped there says it as well
 PASS  the next move takes the sign away
+PASS  a pawn on the last rank can still go back
 PASS  it becomes the piece that the player picks
 PASS  a board to look at is one picture that reads out where everything stands
 PASSED: 22 of 22
