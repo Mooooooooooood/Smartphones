@@ -6,6 +6,7 @@ final class PlayTests: XCTestCase {
     private var app = XCUIApplication()
     private var page: XCUIElement { app.webViews.firstMatch }
     private var faults: [String] = []
+    private var bar: CGFloat = 0 // what Safari's own bar takes at the lower edge
 
     override func setUp() {
         continueAfterFailure = false
@@ -244,9 +245,10 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(answers(address), "\(address) still answers")
     }
 
+    /// Asks without a cache: in one, a server that is gone still answers.
     private func answers(_ address: String) -> Bool {
         let answer = XCTestExpectation(description: "an answer from \(address)")
-        URLSession.shared.dataTask(with: URL(string: address)!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
+        URLSession(configuration: .ephemeral).dataTask(with: URL(string: address)!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
         return XCTWaiter.wait(for: [answer], timeout: 5) == .completed
     }
 
@@ -257,6 +259,7 @@ final class PlayTests: XCTestCase {
 
     private func openInSafari() {
         app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        bar = 100
         app.activate()
         skipWelcome()
     }
@@ -277,15 +280,20 @@ final class PlayTests: XCTestCase {
         let thing = page.descendants(matching: kind).matching(NSPredicate(format: "label \(how) %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
         if tabs.contains(name) { return finger(thing) }
-        guard thing.frame.midY > app.frame.maxY || thing.frame.maxY < 0 else { return thing.tap() }
-        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { pull(at: thing.frame.minX, by: -0.5) } // Export lies at the end of a long sheet
+        let home = page.links["Home"], floor = home.exists ? home.frame.minY : app.frame.maxY - bar // below it a finger meets the tab bar or Safari's
+        guard thing.frame.midY > floor || thing.frame.maxY < 0 else { return thing.tap() }
+        var last = CGFloat.infinity
+        while thing.frame.midY > floor - 20, thing.frame.midY < last { // Export lies at the end of a long sheet; a page that has come to its end stands still
+            last = thing.frame.midY
+            pull(at: thing.frame.minX, by: -0.5)
+        }
         for _ in 0..<8 where thing.frame.midY < 40 { pull(at: thing.frame.minX, by: 0.5) } // the Academy opens where the player stands, far down
         finger(thing)
     }
 
-    /// Pulls a page up or down, at its left edge. In the middle the finger can lie on a slider, and then iOS moves the slider and not the page.
+    /// Pulls a page up or down, at its left edge. In the middle the finger can lie on a slider, and higher up on a piece of the board; iOS moves those and not the page.
     private func pull(at x: CGFloat, by part: CGFloat) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: part < 0 ? 0.7 : 0.3)).withOffset(CGVector(dx: x - app.frame.minX, dy: 0))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: part < 0 ? 0.78 : 0.3)).withOffset(CGVector(dx: x - app.frame.minX, dy: 0))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: part * app.frame.height)))
     }
 

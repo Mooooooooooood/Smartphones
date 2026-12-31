@@ -560,7 +560,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
       if (await bea.or(turn).first().waitFor().then(() => bea.isVisible())) await bea.click();
     } else if (/^let \w+ = page\./.test(line) && labels.length) await page.getByRole(/page\.(link|button)s/.exec(line)![1] as "link", { name: new RegExp(labels.join("|")) }).first().waitFor({ timeout: 60_000 });
     else if (/staticTexts\["/.test(line)) await see(/staticTexts\["([^"]+)"\]/.exec(line)![1]);
-    else if (!/^$|^\/\/|^(try look|opened|picture|turned|keep|wait|silence|XCTAssert\w+|XCUIDevice\S+|app\.\w+)\(|^(let answer =|answer\.|URLSession)/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
+    else if (!/^$|^\/\/|^(try look|opened|picture|turned|keep|wait|silence|XCTAssert\w+|XCUIDevice\S+|app\.\w+)\(/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
   }
 }
 
@@ -615,8 +615,9 @@ await Promise.all([
   ...["testFirstVisit", "testOffline", "testAudit", "testWebsite"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
     await walk(page, linesOf(test));
     if (test === "testFirstVisit") for (const next of ["testBroughtBack", "testImport"]) await walk(page, linesOf(next));
+    if (test === "testWebsite") { await page.goto(server.url); await walk(page, linesOf("testWebsiteOffline").filter((l) => l !== "openInSafari()")); } // the welcome comes only once
     check(`${test}: every button, word and square is where PlayTests.swift looks for it`, true);
-  }, { viewport: { width: 375, height: 667 } })),
+  }, { viewport: { width: 375, height: test === "testWebsite" ? 547 : 667 } })), // the smallest iPhone, and what Safari leaves of it
   journey("the review notes", { path: "/", firstLaunch: true }, reviewNotes),
   journey("a building", { path: "/academy/" }, building),
   // By somebody who knows the rules and has not done a single lesson.
