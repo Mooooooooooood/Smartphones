@@ -62,6 +62,8 @@
   /* The bar above a board, and what bar, rim, words and buttons need together. */
   --bar: 44px;
   --around: 260px;
+  /* How much further than elsewhere the men stand out above the board. */
+  --crown: 0px;
   --beat: 50ms;
   --travel: 180ms;
 }
@@ -98,8 +100,8 @@
     :root { --board: min(round(down, 100cqw - 440px, 24px), round(down, 100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 24px), 648px); }
   }
   /* The 13-inch iPad: a square's art is 27 pixels wide, so above 81 points the next size is 96, with every pixel four points. */
-  @media (min-width: 864px) and (min-height: 1326px) { :root { --board: 768px; } }
-  @media (min-width: 1300px) and (min-height: 1012px) and (orientation: landscape) { :root { --board: 832px; } }
+  @media (min-width: 864px) and (min-height: 1326px) { :root { --board: 768px; --crown: 8px; } }
+  @media (min-width: 1300px) and (min-height: 1020px) and (orientation: landscape) { :root { --board: 832px; --crown: 8px; } }
 }
 /* On an iPhone the text follows Settings, Display & Brightness, Text Size. */
 @supports (-webkit-touch-callout: none) {
@@ -243,14 +245,14 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .bubble::after { width: calc(5 * var(--px)); background: var(--color-paper); transform: rotate(var(--turn, 90deg)) translate(var(--px), calc(-1 * var(--px))); clip-path: polygon(0 0, 100% 0, 100% 33.33%, 80% 33.33%, 80% 50%, 60% 50%, 60% 66.67%, 40% 66.67%, 40% 83.33%, 20% 83.33%, 20% 100%, 0 100%); }
 
   /* ---------- the board ---------- */
-  .board { position: relative; display: grid; grid-template: repeat(8, var(--sq)) / repeat(8, var(--sq)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 0 0 var(--px) var(--ink-line), 0 calc(-2 * var(--px)) 0 0 #5b469f; }
+  .board { --shade: rgb(12 7 36 / 0.62); position: relative; display: grid; grid-template: repeat(8, var(--sq)) / repeat(8, var(--sq)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 0 0 var(--px) var(--ink-line), 0 calc(-2 * var(--px)) 0 0 #5b469f; }
   .sq { position: relative; display: block; background-position: calc(var(--x) * -27 * var(--px)) 0; image-rendering: pixelated; }
   .sq[data-grab] { touch-action: none; cursor: grab; }
   .sq:focus-visible { z-index: 40; outline-offset: calc(-1 * var(--px)); }
   /* The numbers lie on top of the pieces, or the rooks would hide the 1 and the 8. */
   .rank { position: absolute; z-index: 60; left: 0; top: calc(var(--r) * var(--sq)); padding-inline: var(--px); font: 400 var(--fixed)/calc(var(--fixed) * 0.857) var(--font-jersey-10); background: var(--ground); color: var(--ink); pointer-events: none; }
   /* Colours start on another thread than the travelling piece, so they get a little longer than it. */
-  .board[data-mate] .rank { background: none; color: var(--color-cream); animation: ground calc(var(--travel) + 60ms); }
+  .board[data-mate] .rank { background: linear-gradient(var(--shade) 0 0), var(--ground); color: var(--color-cream); animation: ground calc(var(--travel) + 60ms); }
   .mark { position: absolute; inset: 0; display: grid; place-items: center; }
   /* A check shows when the piece that gives it has landed. */
   .sq[data-mark="check"] > .mark { animation: appear 1ms steps(1) var(--travel) backwards; }
@@ -283,7 +285,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .badge { z-index: 55; }
   .goal { display: grid; place-items: center; width: var(--sq); height: var(--sq); z-index: 2; }
   .badge > .sprite { position: absolute; left: calc(var(--sq) - 13 * var(--px)); top: calc(-5 * var(--px)); animation: pop 0.18s steps(3); }
-  .shade { position: absolute; inset: 0; z-index: 1; background: rgb(12 7 36 / 0.62); animation: appear 0.3s steps(4) var(--travel) backwards; }
+  .shade { position: absolute; inset: 0; z-index: 1; background: var(--shade); animation: appear 0.3s steps(4) var(--travel) backwards; }
   .barred { position: absolute; z-index: 75; inset-inline: calc(8 * var(--px)); display: grid; place-items: center; min-height: calc(2 * var(--sq)); pointer-events: none; } /* beside the numbers */
   .barred > .box { padding: 8px 12px; text-align: center; pointer-events: auto; animation: rise 0.18s steps(5); }
   .crowning { display: grid; font: 400 var(--fixed)/1.0714 var(--font-jersey-10); }
@@ -361,7 +363,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .stage-who { position: relative; align-self: stretch; flex: none; width: calc(48 * var(--px)); overflow: clip; overflow-clip-margin: 0px; }
   /* A low band cuts the tip of a hat and not the face, which ends at row 38. */
   .stage-who .figure { position: absolute; top: max(min(0px, 100% - 40 * var(--px)), 100% - 63 * var(--px)); }
-  .stage-band .bubble { flex: 1; min-width: 0; margin-block: 6px 10px; }
+  .stage-band .bubble { flex: 1; min-width: 0; margin-block: 6px calc(10px + var(--crown)); }
   .bubble-long { font-family: var(--font-small); font-size: var(--s); line-height: var(--lead-s); }
   @media (max-width: 359px), (max-width: 599px) and (max-height: 700px) { .stage-band .bubble { font-family: var(--font-small); font-size: var(--s); line-height: var(--lead-s); padding: 6px 10px; } }
   @media (max-width: 359px) { .stage-band { gap: 8px; padding-inline: 4px 8px; } .stage-band .bubble { padding-inline: 8px; } }
@@ -391,7 +393,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
     main:has(> .stage) { display: grid; align-content: center; min-height: 100dvh; }
     .stage { display: grid; grid-template: auto 1fr auto / auto minmax(360px, 480px); justify-content: center; column-gap: 32px; min-height: 0; padding: calc(5px + env(safe-area-inset-top)) 12px calc(9px + env(safe-area-inset-bottom)); }
     .stage-bar { grid-column: 1 / -1; }
-    .stage-board { grid-area: 2 / 1 / 4 / 2; align-self: start; margin-block: calc(3 * var(--px)) var(--px); }
+    .stage-board { grid-area: 2 / 1 / 4 / 2; align-self: start; margin-block: calc(3 * var(--px) + var(--crown)) var(--px); }
     .stage-view { position: relative; inset: 0; grid-area: 2 / 2; margin: var(--px); background-position: 50% min(0px, 100% + (var(--tall) - 162) * var(--px)); box-shadow: 0 0 0 var(--px) var(--ink-line); }
     .stage-band { grid-area: 2 / 2; flex-direction: column-reverse; align-items: stretch; height: auto; padding: 16px; }
     .stage-who { flex: 1 0 calc(63 * var(--px)); align-self: flex-start; }
