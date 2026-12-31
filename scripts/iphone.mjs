@@ -117,7 +117,7 @@ function play(test, id, dir) {
 /** Sometimes Xcode doesn't find the new device yet, or gets no answer from it for minutes. That says nothing about the app, so the test may start again, once, and the log says so. */
 function playOrRepeat(test, id, dir) {
   if (play(test, id, dir)) return true;
-  if (!existsSync(`${dir}/${test}.txt`) || !/Unable to find a device matching|Timed out while evaluating UI query|exceeded execution time allowance/.test(readFileSync(`${dir}/${test}.txt`, "utf8"))) return false;
+  if (!existsSync(`${dir}/${test}.txt`) || !/Unable to find a device matching|Timed out while evaluating UI query|exceeded execution time allowance|Audit failed to complete in time/.test(readFileSync(`${dir}/${test}.txt`, "utf8"))) return false;
   console.log(`REPEATED: during ${test} the Simulator gave no answer. Once more from the start, with the app freshly installed.`);
   wait(20_000);
   for (const f of [`${test}.txt`, `${test}.xcresult`]) if (existsSync(`${dir}/${f}`)) renameSync(`${dir}/${f}`, `${dir}/stalled-${f}`);
@@ -193,6 +193,7 @@ function visit([role, type]) {
       console.log(`The web view's storage is empty now, ${lost} files of the database are gone`);
       return play("testBroughtBack", id, dir);
     }) ?? false);
+    results.push(play("testImport", id, dir));
     results.push(playOrRepeat("testAudit", id, dir));
     const restart = () => { spawnSync("xcrun", ["simctl", "terminate", id, APP]); spawn("xcrun", ["simctl", "launch", id, APP]); }; // doesn't wait for the app
     attempt("pictures of the start", () => {

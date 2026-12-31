@@ -5,6 +5,7 @@ import XCTest
 final class PlayTests: XCTestCase {
     private let app = XCUIApplication()
     private var page: XCUIElement { app.webViews.firstMatch }
+    private var faults: [String] = []
 
     override func setUp() {
         continueAfterFailure = false
@@ -63,11 +64,7 @@ final class PlayTests: XCTestCase {
         press("Leave the review", .button)
         press("Settings", .button)
         press("Export", .button)
-        let sheet = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'ActivityListView', 'UIActivityContentView'} OR label == 'Save to Files'")).firstMatch
-        let came = sheet.waitForExistence(timeout: 30)
-        picture("share")
-        if !came { keep(XCTAttachment(string: app.debugDescription), "share-tree") }
-        XCTAssertTrue(came, "Export opened no share sheet")
+        opened("share", "identifier IN {'ActivityListView', 'UIActivityContentView'} OR label == 'Save to Files'")
     }
 
     /// A lesson, a puzzle and a match without a network on a phone that never had one. The match goes on after the app was closed in the middle of it, and at the end all three are still known.
@@ -115,17 +112,48 @@ final class PlayTests: XCTestCase {
         picture("brought-back")
     }
 
-    /// What VoiceOver finds on the main screens, and what Apple's own accessibility audit says about them (information, not a verdict).
-    func testAudit() {
+    /// A copy of the progress comes back through the phone's own file picker.
+    func testImport() {
+        app.launch()
+        press("Profile", .link)
+        press("Settings", .button)
+        press("Import", .button)
+        opened("import", "identifier CONTAINS 'DocumentManager' OR label IN {'Browse', 'Recents', 'Choose File'}")
+    }
+
+    /// What VoiceOver finds on every kind of screen. Apple's own accessibility audit looks at each and must find nothing.
+    func testAudit() throws {
         open()
-        look("home")
-        for tab in ["Academy", "Puzzles", "Profile", "Play"] {
-            press(tab, .link)
-            look(tab.lowercased())
-        }
+        try look("home")
+        press("Puzzles", .link)
+        try look("puzzles")
+        press("Climb", .link, begins: true)
+        try look("puzzle")
+        press("Leave the puzzles", .link)
+        press("Profile", .link)
+        try look("profile")
+        press("Settings", .button)
+        try look("settings")
+        press("Close", .button)
+        press("Open shop", .button, ends: true)
+        try look("shop")
+        press("Close", .button)
+        press("Capsule machine", .link, begins: true)
+        try look("capsules")
+        press("Leave the machine", .link)
+        press("Academy", .link)
+        try look("academy")
+        press("Square names", .link, begins: true)
+        try look("lesson")
+        press("Leave the lesson", .link)
+        press("Openings", .link)
+        try look("openings")
+        press("Play", .link)
+        try look("play")
         press("Play Pip", .button)
         myTurn()
-        look("match")
+        try look("match")
+        XCTAssertEqual(faults, [], "Apple's accessibility audit")
     }
 
     // MARK: - Stretches of the way
@@ -190,15 +218,16 @@ final class PlayTests: XCTestCase {
         let thing = page.descendants(matching: kind).matching(NSPredicate(format: "label \(how) %@", name)).firstMatch
         XCTAssertTrue(thing.waitForExistence(timeout: 20), "\(name) is missing", line: line)
         if tabs.contains(name) { return finger(thing) }
-        guard thing.frame.midY > app.frame.maxY else { return thing.tap() }
-        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { pull(at: thing.frame.minX) } // Export lies at the end of a long sheet
+        guard thing.frame.midY > app.frame.maxY || thing.frame.maxY < 0 else { return thing.tap() }
+        for _ in 0..<8 where thing.frame.midY > app.frame.maxY - 40 { pull(at: thing.frame.minX, by: -0.5) } // Export lies at the end of a long sheet
+        for _ in 0..<8 where thing.frame.midY < 40 { pull(at: thing.frame.minX, by: 0.5) } // the Academy opens where the player stands, far down
         finger(thing)
     }
 
-    /// Pulls a page up, at its left edge. In the middle the finger can lie on a slider, and then iOS moves the slider and not the page.
-    private func pull(at x: CGFloat) {
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.7)).withOffset(CGVector(dx: x - app.frame.minX, dy: 0))
-        low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -0.5 * app.frame.height)))
+    /// Pulls a page up or down, at its left edge. In the middle the finger can lie on a slider, and then iOS moves the slider and not the page.
+    private func pull(at x: CGFloat, by part: CGFloat) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: part < 0 ? 0.7 : 0.3)).withOffset(CGVector(dx: x - app.frame.minX, dy: 0))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: part * app.frame.height)))
     }
 
     /// The five below every page. On a page that is scrolled, XCTest finds no place to tap on them, so this taps where a finger would.
@@ -234,14 +263,25 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    private func look(_ name: String) {
+    private func look(_ name: String) throws {
         Thread.sleep(forTimeInterval: 1) // until everything has arrived
+        picture("audit-\(name)")
         keep(XCTAttachment(string: page.debugDescription), "voiceover-\(name)")
         guard #available(iOS 17.0, *) else { return }
-        try? app.performAccessibilityAudit { issue in
-            print("AUDIT \(name): \(issue.compactDescription) \(issue.element?.label ?? "")")
-            return true
+        let before = faults.count
+        try app.performAccessibilityAudit { issue in
+            self.faults.append("\(name): \(issue.compactDescription) \(issue.element?.label ?? "")")
+            return true // all of them are told at the end, and not only the first
         }
+        print("AUDIT \(name): Apple's audit ran and found \(faults.count - before) faults")
+    }
+
+    /// The phone's own window, which the app can only ask for.
+    private func opened(_ name: String, _ signs: String, line: UInt = #line) {
+        let came = app.descendants(matching: .any).matching(NSPredicate(format: signs)).firstMatch.waitForExistence(timeout: 30)
+        picture(name)
+        if !came { keep(XCTAttachment(string: app.debugDescription), "\(name)-tree") }
+        XCTAssertTrue(came, "the phone's window never came: \(name)", line: line)
     }
 
     private func keep(_ attachment: XCTAttachment, _ name: String) {
