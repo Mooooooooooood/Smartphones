@@ -46,6 +46,8 @@ const VIEWS = [
   { name: "Duo open", width: 669, height: 951, safe: { top: 24, bottom: 20 }, quiet: true },
   { name: "iPad 820", width: 820, height: 1180, safe: { top: 24, bottom: 20 } },
   { name: "iPad 1180", width: 1180, height: 820, safe: { top: 24, bottom: 20 } },
+  { name: "iPad 13", width: 1032, height: 1376, safe: { top: 32, bottom: 20 } },
+  { name: "iPad 13 wide", width: 1376, height: 1032, safe: { top: 32, bottom: 20 } },
   { name: "390 night", width: 390, height: 844, safe: { top: 47, bottom: 34 }, names: true, night: true, quiet: true },
 ];
 const TABS = 6; // pages open at once
