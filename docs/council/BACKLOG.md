@@ -14,37 +14,35 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | **6 Reliability** | no console errors | offline | export and import | database upgrade | `npm audit` | checks on every PR | |
 | **7 App Store** | iOS project and Xcode | phones and iPad | feels like an app | privacy policy | listing texts | privacy, age, accessibility answers | screenshots |
 
-## First: what still fails since council round 1
+## First: what still fails after Sprint 6
 
 | Rubric line | Missing | Items |
 |---|---|---|
-| 1, gap | Closing the app loses a match | 31 |
-| 2a, 2c | A newcomer finds no way from the first lesson to a first puzzle, and nobody has timed it | 23, 30, 60 |
-| 2b | Every promise checked by a script | 2, 44, 56 |
-| 3a | A chess player reads the teaching | 59 |
+| 2a | Nobody has been timed. About 160 seconds is an estimate | 60 |
+| 3a | A chess player reads the teaching: programs check moves, not sentences | 59 |
 | 4a | Vibration felt on a real iPhone | 61 |
-| 5b | A ruling on 40-point squares at 320 points | 62 |
-| 5e | VoiceOver through whole screens, then on a real iPhone | 22, 28, 61 |
-| 6b, 7a, 7b | The iPhone app plays without a network on the smallest and largest phone | 32, 33 |
-| 7c to 7g | Rest of the iPhone app, privacy policy, store texts, answers and pictures | 25, 3, 11, 12 |
+| 5b | A ruling on board squares of 40 points on a screen 320 points wide | 62 |
+| 5e | VoiceOver itself, on a real iPhone | 61 |
+| 7d | The privacy policy at a public address, its wording approved, a name and a contact | 70 |
+| 8 | 50 testers for a week | 71 |
+
+All of them need a person, a phone or an account. What a script or a simulator can show is in the evidence folders.
 
 ## The whole list
 
 | # | Opportunity | Rubric | Gain | Effort | Gain per effort | Check that proves it | Sprint |
 |---|---|---|---|---|---|---|---|
 | 59 | A chess player reads every lesson, trial and opening note: programs check moves, not sentences (council, V4) | 3a | 5 | S | 5.0 | Their list of errors, ending at 0 | owner |
-| 12 | Store screenshots from the current build at Apple's current sizes, iPad included | 7g | 4 | S | 4.0 | `npm run shots`: five per size, more than half show play | 6 |
+| 70 | The privacy policy: wording approved, the maker's name, an address for questions and a public web address | 7d | 5 | S | 5.0 | `test:store` stops naming what is missing | owner |
 | 60 | Time a newcomer from the first start to the first solved puzzle | 2a | 4 | S | 4.0 | Stopwatch: under 3 minutes | owner |
-| 61 | Hold it: vibration, silent switch and VoiceOver on a real iPhone | 4a | 4 | S | 4.0 | `docs/QA_CHECKLIST.md`, filled in | owner |
+| 61 | Hold it: vibration, silent switch, VoiceOver, and a backup saved to Files and brought back, on a real iPhone | 4a | 4 | S | 4.0 | `docs/QA_CHECKLIST.md`, filled in | owner |
 | 62 | A ruling on board squares of 40 points on screens 320 points wide: eight of 44 don't fit there (council, V7) | 5b | 3 | S | 3.0 | The owner's answer | owner |
-| 25 | iOS project in the repo with current Capacitor: page routing, safe areas counted once, status bar, splash, native haptics, backup through the share sheet, zoom, no link previews | 7c | 5 | M | 2.5 | `cap sync ios` passes; `check:shell` runs the bundle at a custom address with the network off | 6 |
-| 32 | Build and run on the smallest and largest iPhone and an iPad, network off | 7b | 4 | M | 2.0 | Simulator screenshots from a Mac | 6 |
-| 33 | Run every command of `docs/PACKAGING.md` once (versions corrected in Sprint 2) | 7a | 2 | S | 2.0 | Every command in it was run, or is marked for the Mac | 6 |
-| 63 | Costly moments of the player's own matches come back as tasks, once Stockfish has confirmed the review's better moves on a sample (council, V5) | 3b | 3 | M | 1.5 | `test:review`, `check:journey` | later |
+| 71 | 50 beginners play on TestFlight for a week | 8 | 5 | L | 1.7 | At least 8 still play on day 7, no crash reported | owner |
+| 63 | Costly moments of the player's own matches come back as tasks (council, V5). Its condition is met: Stockfish has confirmed the review's advice on a sample, see 69 | 3b | 3 | M | 1.5 | `test:review`, `check:journey` | later |
 | 64 | Six more worlds with about 90 lessons: the way from today's 30 lessons to strong club play | 3e | 4 | L | 1.3 | `test:content`, `test:lessons`, `check:answers` | later |
 | 38 | Longer lessons: every lesson has two to six tasks on the board and an endless small game since Sprint 4 | 3e | 3 | L | 1.0 | `test:lessons`: at least three board tasks in every lesson | later |
 | 58 | "Guess the move" in a great game, with reasons (won endings to bring home are in the lessons since Sprint 4) | 3e | 3 | L | 1.0 | `test:content`, `check:journey` | later |
-| 51 | Measure the six bots against each other so that their ratings are true | 2b | 2 | M | 1.0 | Tournament output | later |
+| 73 | The keyboard's white frame shows on a phone when the app starts straight into a window for a level, a gift or a run, until the first tap | 4c | 1 | S | 1.0 | `check:moments`, on a touch screen without a tap | later |
 
 ## Done
 
@@ -58,7 +56,7 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 6 | Backup, reset and import cover openings progress, name, avatar and settings | 6c | 2 | `evidence/02/data-after.txt`: every table and all 20 settings restored |
 | 7 | Home and Profile crash and redraw once the player has a name (React error 418) | 6a | 2 | `evidence/02/ui-audit.txt`: 0 console errors with a named player |
 | 14 | Database upgrade from version 1 keeps progress | 6d | 2 | `evidence/02/data-after.txt`: versions 1 to 6 open with every row |
-| 20 | Whole app offline after one visit: precache every page, script, sound and puzzle file | 6b | 2 | `evidence/02/offline-after.txt`: 26 of 26; before, 22 of 25 failed. iPhone: pending on the Mac |
+| 20 | Whole app offline after one visit: precache every page, script, sound and puzzle file | 6b | 2 | `evidence/02/offline-after.txt`: 26 of 26; before, 22 of 25 failed. iPhone: `evidence/06/github.txt` |
 | 48 | An error page in the game's own style instead of the white default | 6a | 2 | `evidence/02/error.jpg` |
 | 10 | Shape as well as colour for right, wrong, last move, check and capture | 5f | 3 | `evidence/03/art.txt`: no two marks with the same shape |
 | 16 | Reduce Motion also stops sliding pieces, the Academy map and frozen confetti | 4d | 3 | `evidence/03/ui-audit.txt`: nothing moves on 72 screens with Reduce Motion |
@@ -104,6 +102,14 @@ Rubric lines are lettered in the order of `RUBRIC.md`:
 | 56 | Every source of coins has a daily limit, and prices fit somebody who plays ten minutes a day | 2b | 5 | `evidence/05/gate.txt` (test:economy) |
 | 57 | One page on how the app could earn money, for the owner's decision | 7e | 5 | `docs/store/MONEY.md` |
 | 65 | Puzzles easier than 400, and the way from lesson one straight to them: the weakest simulated beginner solves only a third of what the set offers (review of Sprint 4) | 3e | 5 | `evidence/05/gate.txt` (test:day30): 58 % or more in every week |
+| 12 | Store screenshots from the current build at Apple's current sizes, iPad included | 7g | 6 | `docs/store/pictures/`, `evidence/06/store-pictures.webp`: 40 pictures, eight in each of Apple's five sizes, all of the running app |
+| 25 | iOS project in the repo with current Capacitor: page routing, safe areas counted once, status bar, splash, native haptics, backup through the share sheet, zoom, no link previews | 7c | 6 | `evidence/06/github.txt`, `simulator-iphones.webp`: built with Xcode 27.1, played on four devices |
+| 32 | Build and run on the smallest and largest iPhone and an iPad, network off | 7b | 6 | `evidence/06/github.txt`: first visit on all four devices, without a network on the smallest and the largest iPhone |
+| 33 | Run every command of `docs/PACKAGING.md` once (versions corrected in Sprint 2) | 7a | 6 | GitHub's Macs run its commands on every pull request; opening Xcode by hand and signing wait for the owner |
+| 51 | Measure the six bots against each other so that their ratings are true | 2b | 6 | `evidence/06/strength.txt`: 1,080 games |
+| 68 | A copy of the progress outside the web view: iOS may empty the storage of a web view when the phone runs out of space | 6c | 6 | `evidence/06/data.txt`, `github.txt` |
+| 69 | Stockfish judges what the Game Review advises (review of Sprint 6) | 1a | 6 | `evidence/06/advice.txt`: 187 marked moments, 95 % of the advice at or near the best move |
+| 72 | On an iPad on its side the Play page keeps a dark corner above the panel: let the landscape fill the whole page | 4c | 6 | `evidence/06/ipads.webp`: one landscape across the page, on both iPads |
 
 ## Where the known issues went
 

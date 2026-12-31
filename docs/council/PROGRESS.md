@@ -9,22 +9,24 @@ Read this first in a new session. Newest sprint on top. Scores come from the qui
 | Branch, pull request | `claude/council-loop`, [pull request 2](https://github.com/Mooooooooooood/Smartphones/pull/2) |
 | Finished | Set up, Step 1 (`REFERENCES.md`, `BACKLOG.md`), Sprints 1 to 6, council round 1 (`COUNCIL_LOG.md`) |
 | Next | Council round 2, then the owner's list below. Six sprints were this run's limit |
-| Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. All are built; the first still needs its results from the folding iPhone and the iPad, and the last the owner's approval |
-| The iPhone app | builds on GitHub's Macs with Xcode 27 (`.github/workflows/iphone.yml`). In the Simulator, with every web address refused, a lesson, a puzzle and a match were played on the smallest iPhone (SE) and on the largest (18 Pro Max); the first visit and Apple's accessibility audit ran on the SE. Still to come: the folding iPhone and the iPad, for which the Mac ran out of time. What only a phone in the hand can show: vibration and VoiceOver |
+| Council rounds held | 1. Its five changes, in order: a first iPhone build, wrong chess repaired, teach from zero and say why, the first minutes, privacy and store texts. All are built and shown; what is left of them needs people: a chess player who reads the lessons, a newcomer with a stopwatch, and the owner's approval of the privacy policy |
+| The iPhone app | builds on GitHub's Macs with Xcode 27 (`.github/workflows/iphone.yml`). In the Simulator the first visit (lesson, puzzle, match, review, shop, settings, backup) passes on the smallest iPhone (SE), the largest (18 Pro Max), the folding one (closed) and the 13-inch iPad; lesson, puzzle and match also with every web address refused on the first two. On the SE the storage was emptied and brought back, and Apple's accessibility audit found nothing on twelve screens. What only a phone in the hand can show: vibration, the silent switch and VoiceOver |
 | Waiting for the owner | backlog items marked "owner": a chess player who reads the teaching, a newcomer and a stopwatch, a real iPhone, a ruling on 40-point squares at 320 points |
 
 ## Scores
 
-| Dimension | Review after Sprint 1 | After Sprint 2 | After Sprint 3 | **Council round 1** | Review after Sprint 4 | After Sprint 5 |
-|---|---|---|---|---|---|---|
-| 1 Chess and responsiveness | 8 | 9 | 9 | **9** | 9 | 9 |
-| 2 First five minutes | 3 | 3 | 4 | **4** | 5 | 6 |
-| 3 Learning value and depth | 3 | 3 | 2 | **2** | 7 | 8 |
-| 4 Delight and feel | 3 | 3 | 5 | **5** | 7 | 8 |
-| 5 Polish and accessibility | 2 | 2 | 4 | **4** | 4 | 5 |
-| 6 Reliability, offline and data | 3 | 5 | 5 | **5** | 5 | 5 |
-| 7 App Store readiness | 1 | 1 | 1 | **1** | 2 | 3 |
-| 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
+| Dimension | Review after Sprint 1 | After Sprint 2 | After Sprint 3 | **Council round 1** | Review after Sprint 4 | After Sprint 5 | After Sprint 6 |
+|---|---|---|---|---|---|---|---|
+| 1 Chess and responsiveness | 8 | 9 | 9 | **9** | 9 | 9 | 9 |
+| 2 First five minutes | 3 | 3 | 4 | **4** | 5 | 6 | 5 |
+| 3 Learning value and depth | 3 | 3 | 2 | **2** | 7 | 8 | 9 |
+| 4 Delight and feel | 3 | 3 | 5 | **5** | 7 | 8 | 8 |
+| 5 Polish and accessibility | 2 | 2 | 4 | **4** | 4 | 5 | 5 |
+| 6 Reliability, offline and data | 3 | 5 | 5 | **5** | 5 | 5 | 5 |
+| 7 App Store readiness | 1 | 1 | 1 | **1** | 2 | 3 | 4 |
+| 8 Player proof | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored | not yet scored |
+
+The review after Sprint 6 scored the version before its repairs, and before any iPhone had shown it. It named thirteen faults and seven wrong entries in the list of 105, all true and all repaired but one: the public address and the contact, which only the owner can give. `evidence/06/SUMMARY.md` says what holds each repair. Its reasons for the low scores: nobody has timed a newcomer (2), board squares of 40 points at 320 px and VoiceOver played only by a script (5), no iPhone job on file (6, 7), and no public address for the privacy policy (7).
 
 The review after Sprint 5 also scored the version before its repairs. It named eleven faults, all true and all repaired. The last section of `evidence/05/SUMMARY.md` says what holds each of them: a check for eight, a picture for three. Dimensions 5, 6 and 7 are held down by what has not been shown yet: VoiceOver on an iPhone, the present version offline in the Simulator, a public address for the privacy policy and the store pictures.
 
@@ -49,13 +51,18 @@ Evidence: `evidence/06/SUMMARY.md`, with a picture of all 114 states and the sto
 | Music on an iPhone | ignored its slider and the silent switch, stopped the player's own music | goes the way of the sounds and obeys all three; the switch itself needs a real phone |
 | Store pictures | none | 40 in the five sizes Apple names, taken from the running app by a script |
 | Licences of what ships | none in the app | 12 texts on a page of their own; the build stops when one is missing |
-| The folding iPhone | buttons beside the clock, an iPad's letters, a small board | a layout of its own, closed and opened, with a guessed strip until a Mac has measured it |
-| Plain letters | never looked at, 583 findings | 0 at 100 and 200 % |
-| The screen audit | blind for words in buttons | two sharper rules, nine sizes instead of seven, 0 problems |
+| The folding iPhone | buttons beside the clock, an iPad's letters, a small board | a layout of its own, closed and opened; the strip beside its clock is measured in the Simulator |
+| Progress when an iPhone runs out of space | could be deleted with the web view's storage | a copy of its own outside, brought back in the Simulator |
+| Plain letters | never looked at, 583 findings | 0 at 100, 131, 150, 175 and 200 % |
+| Prize windows with large text | on an iPhone SE at 200 % the last button lay below the screen, out of reach | they scroll |
+| Export on an iPhone | refused by Apple's web view on every device | the app opens Apple's share sheet itself |
+| The board on a 13-inch iPad | 648 of 1,032 points wide | 768, and 832 with the iPad on its side |
+| The advice of the Game Review | nobody had compared it with a strong engine | Stockfish judges 187 stops on every pull request: 95 % are the best move or close to it |
+| The screen audit | blind for words in buttons, crowns in front of words, words that touch, rays in front of a prize, windows whose end is out of reach and landscapes that stop | seven sharper rules, eleven sizes instead of seven, 0 problems |
 | The rivals' strength | labels nobody had measured, uneven steps | 1,080 games; every step of 300 to 550 points holds between computers |
 | Game Review on a slow phone | 8 of 60 moves judged differently | 0 of 60, in 20 s |
 | The 105 faults of council round 1 | no list | `rounds/02-faults.md`: 104 repaired, one waits for the owner |
-| Checks | 27 commands, 110 screen states, two jobs in a row | 27 commands, 114 states, 19 journeys, five jobs at the same time |
+| Checks | 27 commands, 110 screen states, two jobs in a row | 27 commands, 114 states, 20 journeys, six jobs at the same time |
 
 ## Sprint 5: the first five minutes, nothing lost, honest papers, a reward worth playing for
 
@@ -135,8 +142,8 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 2 minutes).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (114 screen states at nine sizes), `check:text` (the same with larger text), `check:plain` (the same with plain letters), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
-- `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (114 screen states at eleven sizes), `check:text` (the same with larger text), `check:plain` (the same with plain letters), `check:between` (the phone's text sizes in between), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npm run check:advice`: the same for the Game Review's advice (3 minutes), after a change in the engine or the review. `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.
 - `npm run strength`: how strong the rivals are, in games against each other and against Stockfish (half an hour, by hand, after a change in the engine or in `opponents.ts`).

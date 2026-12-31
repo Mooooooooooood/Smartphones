@@ -11,6 +11,7 @@ To decide or to fill in:
 1. **Who "we" is.** A lawyer may want the maker's name in the text.
 2. **An address for questions.** It goes into `CONTACT` in `src/content/privacy.ts` and then shows here and on About.
 3. **A public address for the page.** App Store Connect asks for one. The website version of the app has the page at `/privacy`.
+   This draft can already be read by anyone, in the public repository on GitHub.
 4. **"We don't collect it"** is a promise about the website: its hosting company keeps logs of its own, and nobody may start to use them.
 5. **TestFlight** has terms of its own: Apple passes a tester's feedback, crash reports and use of the app on to the maker.
 

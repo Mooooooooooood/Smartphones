@@ -51,7 +51,7 @@ after every change that one of them shows; `npm run test:store` compares sizes a
 
 | File | Why |
 |---|---|
-| `ios/App/App/CapacitorView.swift` | Every page of the game is a folder with an `index.html`. Capacitor's own router would answer a reload of `/profile/` with the start page. And a small plugin keeps a copy of the progress in a file of the app's own, because [iOS may empty a web view's storage](https://capacitorjs.com/docs/guides/storage) when the phone runs out of space |
+| `ios/App/App/CapacitorView.swift` | Every page of the game is a folder with an `index.html`. Capacitor's own router would answer a reload of `/profile/` with the start page. And a small plugin does two things a web view can't: it keeps a copy of the progress in a file of the app's own, because [iOS may empty a web view's storage](https://capacitorjs.com/docs/guides/storage) when the phone runs out of space, and it opens Apple's share sheet for a backup, which the web view refused on every device |
 | `capacitor.config.ts` | The night colour behind the first screen, light figures in the status bar, no previews on long presses |
 | `Assets.xcassets` | Icon and launch picture, painted by `node scripts/art/build.mjs icons` |
 | `ios/App/Tests/PlayTests.swift` | The test that plays the app |
@@ -60,5 +60,5 @@ after every change that one of them shows; `npm run test:store` compares sizes a
 
 ## Not done yet
 
-- A version for Android. `@capacitor/android` is installed, but there is no `android/` folder, and nobody has tried it. It needs its own `ProgressCopy` plugin (see above): without one, a reset or an import reports a failure.
+- A version for Android. `@capacitor/android` is installed, but there is no `android/` folder, and nobody has tried it. It needs its own `ProgressCopy` plugin (see above): without one, an export, a reset or an import reports a failure.
 - Signing, TestFlight and the store page: they need the owner's Apple account.

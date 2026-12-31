@@ -1,6 +1,19 @@
-== Checks on commit 8272c18: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52820764591
+== Checks on commit 2b6f3da: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52924117112
 
-Every screen with large letters in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:18:56Z
+Types, lint, builds, security audit and all suites: success, 2026-12-31T07:32:08Z to 2026-12-31T07:40:23Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run node scripts/gate.mjs gate-output
+  success   Full output of every command
+  success   Stockfish looks at every move the app teaches
+  success   Stockfish looks at what the Game Review advises
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Every screen with large letters in a real browser: success, 2026-12-31T07:32:07Z to 2026-12-31T07:38:12Z
   success   Set up job
   success   Run actions/checkout@v6
   success   Run actions/setup-node@v7
@@ -12,19 +25,7 @@ Every screen with large letters in a real browser: success, 2026-12-30T19:12:04Z
   success   Post Run actions/checkout@v6
   success   Complete job
 
-Every screen in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:15:27Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run npx playwright install --with-deps chromium
-  success   Run npm run build:static && npm run build
-  success   check:ui
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-Every screen with plain letters in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:18:40Z
+Every screen with plain letters in a real browser: success, 2026-12-31T07:32:07Z to 2026-12-31T07:39:50Z
   success   Set up job
   success   Run actions/checkout@v6
   success   Run actions/setup-node@v7
@@ -36,7 +37,7 @@ Every screen with plain letters in a real browser: success, 2026-12-30T19:12:04Z
   success   Post Run actions/checkout@v6
   success   Complete job
 
-Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-30T19:12:04Z to 2026-12-30T19:16:48Z
+Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-31T07:32:07Z to 2026-12-31T07:36:02Z
   success   Set up job
   success   Run actions/checkout@v6
   success   Run actions/setup-node@v7
@@ -48,69 +49,7 @@ Saved progress, offline, touches, sounds, VoiceOver's names and timings in a rea
   success   Post Run actions/checkout@v6
   success   Complete job
 
-Types, lint, builds, security audit and all suites: success, 2026-12-30T19:12:05Z to 2026-12-30T19:17:31Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run node scripts/gate.mjs gate-output
-  success   Full output of every command
-  success   Stockfish looks at every move the app teaches
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-== Checks on commit c2a9002: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52829806851
-
-Types, lint, builds, security audit and all suites: success, 2026-12-30T20:05:19Z to 2026-12-30T20:09:44Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run node scripts/gate.mjs gate-output
-  success   Full output of every command
-  success   Stockfish looks at every move the app teaches
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-Every screen with plain letters in a real browser: success, 2026-12-30T20:05:19Z to 2026-12-30T20:12:39Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run npx playwright install --with-deps chromium
-  success   Run npm run build:static && npm run build
-  success   check:plain
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-Saved progress, offline, touches, sounds, VoiceOver's names and timings in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:09:23Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run npx playwright install --with-deps chromium
-  success   Run npm run build:static && npm run build
-  success   check:moments check:data check:journey check:offline check:board check:voice check:perf
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-Every screen with large letters in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:10:49Z
-  success   Set up job
-  success   Run actions/checkout@v6
-  success   Run actions/setup-node@v7
-  success   Run npm ci
-  success   Run npx playwright install --with-deps chromium
-  success   Run npm run build:static && npm run build
-  success   check:text
-  success   Post Run actions/setup-node@v7
-  success   Post Run actions/checkout@v6
-  success   Complete job
-
-Every screen in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:08:00Z
+Every screen in a real browser: success, 2026-12-31T07:32:07Z to 2026-12-31T07:36:10Z
   success   Set up job
   success   Run actions/checkout@v6
   success   Run actions/setup-node@v7
@@ -122,3 +61,112 @@ Every screen in a real browser: success, 2026-12-30T20:05:20Z to 2026-12-30T20:0
   success   Post Run actions/checkout@v6
   success   Complete job
 
+Every screen with the letter sizes in between in a real browser: success, 2026-12-31T07:32:07Z to 2026-12-31T07:44:07Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npx playwright install --with-deps chromium
+  success   Run npm run build:static && npm run build
+  success   check:between
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+== iPhone on commit 2b6f3da: success, https://github.com/Mooooooooooood/Smartphones/actions/runs/52924117083
+
+Smallest iPhone: success, 2026-12-31T07:33:02Z to 2026-12-31T07:53:35Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- smallest offline 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Folding iPhone: success, 2026-12-31T08:26:51Z to 2026-12-31T08:39:42Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- folding 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Large iPad: success, 2026-12-31T08:13:01Z to 2026-12-31T08:26:34Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- iPad 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+Largest iPhone: success, 2026-12-31T07:53:38Z to 2026-12-31T08:07:54Z
+  success   Set up job
+  success   Run actions/checkout@v6
+  success   Run actions/setup-node@v7
+  success   Run npm ci
+  success   Run npm run cap:sync -- ios
+  success   Run LIMIT=50 npm run check:iphone -- largest offline 2>&1 | tee run.txt
+  success   Run actions/upload-artifact@v7
+  success   Post Run actions/setup-node@v7
+  success   Post Run actions/checkout@v6
+  success   Complete job
+
+== What the devices' own logs say (commit 2b6f3da)
+
+iPhone SE (3rd generation), the smallest
+  built with Xcode 27.1
+  safe area top: 20.0, left: 0.0, bottom: 0.0, right: 0.0, in a window of (375.0, 667.0)
+  testOffline passed (149.500 seconds)
+  testFirstVisit passed (139.414 seconds)
+  testBroughtBack passed (22.584 seconds)
+  testImport passed (35.841 seconds)
+  testAudit passed (111.683 seconds)
+  The web view's storage is empty now, 6 files of the database are gone
+  home: Apple's audit ran and found 0 faults
+  puzzles: Apple's audit ran and found 0 faults
+  puzzle: Apple's audit ran and found 0 faults
+  profile: Apple's audit ran and found 0 faults
+  settings: Apple's audit ran and found 0 faults
+  shop: Apple's audit ran and found 0 faults
+  capsules: Apple's audit ran and found 0 faults
+  academy: Apple's audit ran and found 0 faults
+  lesson: Apple's audit ran and found 0 faults
+  openings: Apple's audit ran and found 0 faults
+  play: Apple's audit ran and found 0 faults
+  match: Apple's audit ran and found 0 faults
+  asked the system for a vibration (Haptics impact): 86
+  1 of 1 devices passed
+
+iPhone 18 Pro Max, the largest
+  built with Xcode 27.1
+  safe area top: 62.0, left: 0.0, bottom: 34.0, right: 0.0, in a window of (440.0, 956.0)
+  testOffline passed (162.553 seconds)
+  testFirstVisit passed (150.777 seconds)
+  asked the system for a vibration (Haptics impact): 65
+  1 of 1 devices passed
+
+iPad Pro 13-inch
+  built with Xcode 27.1
+  safe area top: 32.0, left: 0.0, bottom: 20.0, right: 0.0, in a window of (1032.0, 1376.0)
+  testFirstVisit passed (204.148 seconds)
+  asked the system for a vibration (Haptics impact): 30
+  1 of 1 devices passed
+
+iPhone Duo, the folding one, closed
+  built with Xcode 27.1
+  safe area top: 0.0, left: 0.0, bottom: 34.0, right: 84.0, in a window of (466.0, 678.0)
+  testFirstVisit passed (167.390 seconds)
+  asked the system for a vibration (Haptics impact): 32
+  1 of 1 devices passed

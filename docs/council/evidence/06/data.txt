@@ -1,31 +1,28 @@
+PASS  /puzzles/?daily=1 opened directly: progress kept, coins +20
 PASS  /openings/ opened directly: progress kept, coins -25
 PASS  /play/review/?id=1 opened directly: progress kept, coins -25
 PASS  /play/ opened directly: progress kept, coins +0
-PASS  /puzzles/?daily=1 opened directly: progress kept, coins +20
 PASS  /academy/ opened directly: progress kept, coins -25
 PASS  /profile/ opened directly: progress kept, coins -25
 PASS  /academy/t1-pins/ opened directly: progress kept, coins +10
 PASS  a lesson finished while the profile can't be read can be done again for its XP
-PASS  a lesson that couldn't be saved is reported
 PASS  a sample value for every key in the source code
+PASS  a lesson that couldn't be saved is reported
 PASS  the backup is called pawnquest-backup
 PASS  the lesson is saved as soon as storage works again
 PASS  only then does the warning go away
 PASS  a reset clears every table
 PASS  after a reset the app is as on first launch, plus the device's own settings
-PASS  phone: closing the share sheet is not reported as saved
 PASS  not JSON is refused and changes nothing
-PASS  phone: the share sheet gets the backup file
 PASS  another app's file is refused and changes nothing
 PASS  a file from a newer version is refused and changes nothing
 PASS  a file with a broken number is refused and changes nothing
 PASS  a file with a row that has no key is refused and changes nothing
-PASS  /openings/ruy-lopez/ opened directly: progress kept, coins +40
+PASS  phone: closing the share sheet is not reported as saved
 PASS  a file with settings that are not text is refused and changes nothing
-PASS  app without a share sheet: no backup is not reported as a backup
-PASS  the app speaks of no browser and no home screen
-PASS  version 1 opens as version 7
-PASS  version 1: every row kept in kv
+PASS  phone: when the share sheet is refused, the backup comes as a download
+PASS  phone: the share sheet keeps to itself what became of the file, so nobody claims that it is saved
+PASS  phone: the share sheet gets the backup file
 PASS  import restores bossResults (1 rows)
 PASS  import restores dailyTraining (1 rows)
 PASS  import restores kv (2 rows)
@@ -37,28 +34,39 @@ PASS  import restores reviewState (1 rows)
 PASS  import restores rewardClaims (3 rows)
 PASS  import restores all 28 settings
 PASS  import writes no key that isn't the app's
+PASS  app without a share sheet: no backup is not reported as a backup
+PASS  app: closing the share sheet is not reported as a backup
+PASS  app: its own share sheet gets everything, in a file with a name of its own
+PASS  app: nobody claims that the file has arrived
+PASS  the app speaks of no browser and no home screen
+PASS  /openings/ruy-lopez/ opened directly: progress kept, coins +40
+PASS  a version 1 backup still imports and leaves name and openings alone
 PASS  two tabs: what one earns or spends, the other doesn't undo
+PASS  two tabs: coming back to a tab shows the current coins
+PASS  version 1 opens as version 7
+PASS  version 1: every row kept in kv
 PASS  version 2 opens as version 7
 PASS  version 2: every row kept in kv, profile, lessonProgress
-PASS  two tabs: coming back to a tab shows the current coins
 PASS  version 3 opens as version 7
 PASS  version 3: every row kept in kv, profile, lessonProgress, puzzleAttempts
 PASS  version 2: the next reward adds to the old progress
-PASS  a version 1 backup still imports and leaves name and openings alone
 PASS  version 4 opens as version 7
 PASS  version 4: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining
+PASS  the app keeps a copy of everything outside the web view
+PASS  version 3: the next reward adds to the old progress
 PASS  version 5 opens as version 7
 PASS  version 5: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining, rewardClaims
-PASS  version 6 opens as version 7
-PASS  version 6: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining, rewardClaims, matches
-PASS  version 3: the next reward adds to the old progress
 PASS  version 4: the next reward adds to the old progress
+PASS  an emptied web view: progress, name and settings are back at the next start
 PASS  the player is told that nothing is being saved and the old progress still exists
 PASS  the profile can't be read: it is not overwritten
+PASS  version 6 opens as version 7
+PASS  version 6: every row kept in kv, profile, lessonProgress, puzzleAttempts, bossResults, dailyTraining, rewardClaims, matches
+PASS  version 5: the next reward adds to the old progress
 PASS  the profile can be read again: progress kept
 PASS  the warning goes away
-PASS  version 5: the next reward adds to the old progress
 PASS  version 6: the next reward adds to the old progress
+PASS  what the player has erased doesn't come back, and the page doesn't load in circles
 PASS  finished before the database answered: progress kept and the reward added
 
-PASSED: 62 of 62
+PASSED: 70 of 70
