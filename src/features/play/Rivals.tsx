@@ -29,11 +29,11 @@ export default function Rivals() {
     <div className="page page-fill page-wide">
       <TopBar />
       <h1 className="sr-only">Play a match</h1>
-      <section key={rival.id} aria-live="polite" {...scenery(rival.home, "mt-3 flex items-end gap-4 px-2 pt-8")}>
+      <section key={rival.id} aria-live="polite" {...scenery(rival.home, "mt-3 flex items-end gap-4 px-2 pt-8 wide:pr-[calc(50%+16px)]")}>
         <Character who={rival.id} mood="idle" />
         <p className="box box-paper bubble bubble-long mb-6 flex-1">{rival.says.hello}</p>
       </section>
-      <div className="wide:mt-3">
+      <div className="wide:py-6 wide:pr-3">
         <section className="box p-3">
           <div className="flex items-center gap-x-3 big:flex-wrap">
             <div className="min-w-0 flex-1 big:basis-full">
