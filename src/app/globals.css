@@ -328,7 +328,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   /* The names below the six faces on Play, where the longest one has room. Plain letters are wider on some phones. */
   .rivals { container-type: inline-size; }
   .rivals .name { display: none; }
-  @container (min-width: 19.1em) { html:not([data-font="plain"]) .rivals .name { display: block; } }
+  /* A phone draws the pixel letters exactly as wide as they are, an iPad's larger ones need room to spare. */
+  @container (min-width: 20.6em) or ((min-width: 19.1em) and (max-width: 500px)) { html:not([data-font="plain"]) .rivals .name { display: block; } }
   @container (min-width: 23.8em) { [data-font="plain"] .rivals .name { display: block; font-size: 0.86em; } }
 
   /* ---------- screens ---------- */
