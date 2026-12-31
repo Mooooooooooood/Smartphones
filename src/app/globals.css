@@ -363,6 +363,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .stage-board { background: var(--color-raised); box-shadow: 0 var(--px) var(--ink-line); }
   @media (min-width: 600px) { .stage-board { align-self: center; padding: calc(3 * var(--px)) calc(4 * var(--px)) 0; box-shadow: 0 calc(-1 * var(--px)) var(--ink-line), 0 var(--px) var(--ink-line), calc(-1 * var(--px)) 0 var(--ink-line), var(--px) 0 var(--ink-line), inset 0 var(--px) #5a49a3; } }
   .stage-band { display: flex; align-items: center; gap: calc(6 * var(--px)); height: var(--band); min-height: fit-content; padding: 0 12px 0 8px; }
+  /* On a tablet held upright the speaker stands on the corner of the board, and the bubble ends where the board ends. */
+  @media (min-width: 600px) and (orientation: portrait) { .stage-band { align-self: center; width: calc(var(--board) + 8 * var(--px)); padding-inline: 0; } }
   .stage-who { position: relative; align-self: stretch; flex: none; width: calc(48 * var(--px)); overflow: clip; overflow-clip-margin: 0px; }
   /* A low band cuts the tip of a hat and not the face, which ends at row 38. */
   .stage-who .figure { position: absolute; top: max(min(0px, 100% - 40 * var(--px)), 100% - 63 * var(--px)); }
