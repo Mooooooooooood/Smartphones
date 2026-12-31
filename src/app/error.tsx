@@ -9,6 +9,7 @@ export default function ErrorScreen() {
     <Notice
       title="This screen broke"
       who="bramble"
+      art="world-snow"
       mood="shock"
       action={
         <>

@@ -33,7 +33,7 @@ export default function BossScreen({ bossId }: { bossId: string }) {
     if (order) readFromTop();
   }, [at, order]);
 
-  if (!boss) return <Notice who="vera" title="No trial here" action={<LinkButton tone="gold" href="/academy">To the Academy</LinkButton>}>Every world ends with a trial, but none has this address.</Notice>;
+  if (!boss) return <Notice who="vera" art="stage-stones" title="No trial here" action={<LinkButton tone="gold" href="/academy">To the Academy</LinkButton>}>Every world ends with a trial, but none has this address.</Notice>;
   if (!hydrated) return <Waiting />;
   const state = academyStateFrom(completed, bossCleared);
   const status = bossStatus(bossId, state);
@@ -41,7 +41,7 @@ export default function BossScreen({ bossId }: { bossId: string }) {
   const { done, total } = tierProgress(world.tier, state);
   const early = status === "ready" && done < total;
   if (status === "locked")
-    return <Notice who="vera" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>{world.name} opens with the trial of {worldOf(world.tier - 1).name}. Pass that one first, then we will see.</Notice>;
+    return <Notice who="vera" art="stage-stones" mood="smug" title="The gate is shut" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton>{map}</>}>{world.name} opens with the trial of {worldOf(world.tier - 1).name}. Pass that one first, then we will see.</Notice>;
 
   const begin = () => { setOrder(trial(lessons, Math.random)); setTries([]); setAt(0); };
   const right = tries.filter(Boolean).length;

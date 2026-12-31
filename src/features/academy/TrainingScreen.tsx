@@ -47,7 +47,7 @@ function Round({ again }: { again: () => void }) {
 
   if (!order.length) {
     const day = nextDue(cards, undefined, SKILL);
-    return <Notice who={WHO} mood="happy" title="All windows are lit" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the map</LinkButton></>}>{day ? `The next building asks for you ${dayOf(day)}.` : "Win the small game at the end of a lesson, and it comes back here the next day."}</Notice>;
+    return <Notice who={WHO} art="world-snow" mood="happy" title="All windows are lit" action={<><LinkButton tone="gold" href={next.href}>{next.cta}</LinkButton><LinkButton href="/academy">To the map</LinkButton></>}>{day ? `The next building asks for you ${dayOf(day)}.` : "Win the small game at the end of a lesson, and it comes back here the next day."}</Notice>;
   }
   if (!kit) return <Waiting />;
   const art = `world-${worldOf(lessonById(order[0])!.tier).art}`;

@@ -35,7 +35,7 @@ export default function ReviewScreen() {
   if (match === undefined) return <Waiting />;
   if (!match || !frames)
     return (
-      <Notice title={match ? "Only the result is left" : "This game isn't here"} who="cassius" action={<LinkButton tone="gold" href="/play">To the rivals</LinkButton>}>
+      <Notice title={match ? "Only the result is left" : "This game isn't here"} who="cassius" art="stage-stones" action={<LinkButton tone="gold" href="/play">To the rivals</LinkButton>}>
         {match ? "Pawnquest didn't write down the moves of this old match. Every new match can be looked through." : "It may have been played on another device, or your progress was erased since."}
       </Notice>
     );

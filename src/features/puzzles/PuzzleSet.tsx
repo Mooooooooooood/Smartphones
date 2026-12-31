@@ -117,7 +117,7 @@ export default function PuzzleSet({ mode, theme, again }: { mode: PuzzleMode; th
 function NothingDue() {
   const next = useNextDue();
   return (
-    <Notice who="gallop" mood="happy" title="Nothing waiting" action={<><LinkButton tone="gold" href="/puzzles?climb=1">Climb</LinkButton><LinkButton href="/puzzles">All puzzles</LinkButton></>}>
+    <Notice who="gallop" art={ART} mood="happy" title="Nothing waiting" action={<><LinkButton tone="gold" href="/puzzles?climb=1">Climb</LinkButton><LinkButton href="/puzzles">All puzzles</LinkButton></>}>
       {next ? `The next one comes back ${next}.` : "What you miss comes back here the next day."}
     </Notice>
   );
