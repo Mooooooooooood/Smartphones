@@ -322,20 +322,23 @@ const roundTrip = () =>
 const sharedBackup = () =>
   player("backup on a phone", async (page) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { shared?: string; cancel?: boolean };
+      const w = window as unknown as { shared?: string; no?: string };
       navigator.canShare = () => true;
       navigator.share = async (data) => {
-        if (w.cancel) throw new DOMException("cancelled", "AbortError");
+        if (w.no) throw new DOMException("no", w.no);
         w.shared = await data!.files![0].text();
       };
     });
     await page.goto("/profile/");
     await settings(page);
-    await page.evaluate(() => { (window as { cancel?: boolean }).cancel = true; });
+    await page.evaluate(() => { (window as { no?: string }).no = "AbortError"; });
     await page.getByRole("button", { name: "Export" }).click();
     await page.waitForTimeout(500);
     check("phone: closing the share sheet is not reported as saved", !(await page.getByText(/saved/i).filter({ hasText: /backup/i }).count()));
-    await page.evaluate(() => { (window as { cancel?: boolean }).cancel = false; });
+    await page.evaluate(() => { (window as { no?: string }).no = "NotAllowedError"; });
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 5_000 }).catch(() => null), page.getByRole("button", { name: "Export" }).click()]);
+    check("phone: when the share sheet is refused, the backup comes as a download", !!download && JSON.parse(readFileSync(await download.path(), "utf8")).tables.profile[0].xp === before.xp);
+    await page.evaluate(() => { (window as { no?: string }).no = undefined; });
     await page.getByRole("button", { name: "Export" }).click();
     const told = page.getByRole("dialog").getByRole("status").filter({ hasText: /backup/i });
     await told.waitFor();
@@ -344,15 +347,29 @@ const sharedBackup = () =>
     check("phone: the share sheet gets the backup file", shared?.tables?.profile?.[0]?.xp === before.xp, shared);
   }, { options: { hasTouch: true, isMobile: true } });
 
-const noShareSheet = () =>
-  player("backup in the app without a share sheet", async (page) => {
+/** On every simulated iPhone and iPad the share sheet of the web view refused the file, so the app opens its own. */
+const appBackup = () =>
+  player("backup in the app", async (page, context) => {
+    let sheet = "fails";
+    const got: { name: string; text: string }[] = [];
+    await context.exposeFunction("shareSheet", (name: string, text: string) => {
+      if (sheet === "fails") throw new Error("no share sheet");
+      if (sheet === "is used") got.push({ name, text });
+      return sheet === "is used";
+    });
     await page.addInitScript(inTheApp);
-    await page.addInitScript(() => { (navigator as { canShare?: unknown }).canShare = undefined; });
     await page.goto("/profile/");
     await settings(page);
-    await page.getByRole("button", { name: "Export" }).click();
-    const said = await page.getByRole("dialog").getByRole("status").innerText();
-    check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(said), said);
+    const said = async (what: string) => {
+      sheet = what;
+      await page.getByRole("button", { name: "Export" }).click();
+      return page.getByRole("dialog").getByRole("status").innerText();
+    };
+    const failed = await said("fails"), closed = await said("is closed"), used = await said("is used");
+    check("app without a share sheet: no backup is not reported as a backup", /Couldn't create/.test(failed), failed);
+    check("app: closing the share sheet is not reported as a backup", closed === "No backup made.", closed);
+    check("app: its own share sheet gets everything, in a file with a name of its own", got.length === 1 && /^pawnquest-backup-[\d-]{10}\.json$/.test(got[0].name) && JSON.parse(got[0].text).tables.profile[0].xp === before.xp, got);
+    check("app: nobody claims that the file has arrived", /handed over/.test(used) && !/saved/i.test(used), used);
     const all = await page.getByRole("dialog").innerText();
     check("the app speaks of no browser and no home screen", /Reset/.test(all) && !/Safari|home screen/i.test(all), all);
   });
@@ -448,7 +465,7 @@ const upgrades = [1, 2, 3, 4, 5, 6].map((version) => () =>
 
 /* ---------- run, six players at a time ---------- */
 
-const queue = [...visits, slowRead, failingRead, lessonWhileUnread, lostLesson, twoTabs, roundTrip, sharedBackup, noShareSheet, emptied, ...upgrades];
+const queue = [...visits, slowRead, failingRead, lessonWhileUnread, lostLesson, twoTabs, roundTrip, sharedBackup, appBackup, emptied, ...upgrades];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await queue.shift()!(); }));
 await browser.close();
 server.close();

@@ -52,6 +52,7 @@ export async function resetAll(): Promise<void> {
 interface ProgressCopy {
   write(o: { text: string }): Promise<void>;
   read(): Promise<{ text: string }>;
+  share(o: { name: string; text: string }): Promise<{ done: boolean }>;
 }
 let plugin: ProgressCopy | undefined;
 const copy = async () => {
@@ -62,6 +63,11 @@ const copy = async () => {
 
 export async function saveCopy(): Promise<void> {
   if (isNative()) await (await copy()).plugin.write({ text: JSON.stringify(await exportAll()) });
+}
+
+/** Like navigator.share for one file, which Apple's web view refuses inside an app: the app opens the share sheet itself. */
+export async function shareFromApp(name: string, text: string): Promise<void> {
+  if (!(await (await copy()).plugin.share({ name, text })).done) throw new DOMException("closed by the player", "AbortError");
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;

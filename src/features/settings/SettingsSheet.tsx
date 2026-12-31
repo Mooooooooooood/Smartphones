@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { exportAll, importAll, resetAll, saveCopy } from "@/data/backup";
+import { exportAll, importAll, resetAll, saveCopy, shareFromApp } from "@/data/backup";
 import { todayKey } from "@/domain/progression/leveling";
 import { APP_VERSION } from "@/lib/version";
 import { isNative } from "@/lib/native";
@@ -55,12 +55,15 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
     setStatus(null);
     setBusy(true);
     try {
-      const backup = new File([JSON.stringify(await exportAll())], `pawnquest-backup-${todayKey()}.json`, { type: "application/json" });
-      // Phones get the share sheet, because the iOS app drops downloads without a word. It never says what became of the file.
-      const shared = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [backup] });
-      if (shared) await navigator.share({ files: [backup] });
-      else if (isNative()) throw new Error("no share sheet");
-      else {
+      const text = JSON.stringify(await exportAll());
+      const backup = new File([text], `pawnquest-backup-${todayKey()}.json`, { type: "application/json" });
+      // Phones get the share sheet, which never says what became of the file. Where a browser refuses it, the file is downloaded.
+      let shared = isNative();
+      if (shared) await shareFromApp(backup.name, text);
+      else if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [backup] })) {
+        shared = await navigator.share({ files: [backup] }).then(() => true, (e: Error) => { if (e.name === "AbortError") throw e; return false; });
+      }
+      if (!shared) {
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(backup), download: backup.name });
         document.body.append(a);
         a.click();
