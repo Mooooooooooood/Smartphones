@@ -310,7 +310,7 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .burst { position: absolute; left: 50%; top: 50%; z-index: 2; pointer-events: none; }
   .burst > i { position: absolute; width: 6px; height: 6px; opacity: 0; animation: shard 0.9s linear; }
   .burst > .bit { --px: 2px; width: calc(9 * var(--px)); height: calc(9 * var(--px)); background-position: calc(var(--x) * var(--px) * -1) calc(var(--y) * var(--px) * -1); image-rendering: pixelated; }
-  .arrive { animation: arrive 0.5s steps(8); }
+  .arrive { position: relative; animation: arrive 0.5s steps(8); } /* in front of the rays, also once it has landed */
   .rise-in { animation: rise 0.25s steps(5) 0.35s backwards; }
   .rays { position: absolute; width: 260px; height: 260px; background: repeating-conic-gradient(var(--ray, rgb(255 210 90 / 0.22)) 0 15deg, transparent 0 30deg); mask: radial-gradient(closest-side, #000 30%, transparent); animation: turn 24s steps(144) infinite; }
   .kindle { animation: kindle 0.6s steps(6); transform-origin: 50% 100%; }

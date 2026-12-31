@@ -2,8 +2,8 @@
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
  * player would trip over: no next step or several at once, a screen without a title of its own, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
- * that stick out of their buttons, boards that don't fit on the screen, windows whose end is out of reach, pieces in front of words, words that touch
- * and landscapes that stop before the page does.
+ * that stick out of their buttons, boards that don't fit on the screen, windows whose end is out of reach, pieces in front of words, words that touch,
+ * rays in front of what has just been won and landscapes that stop before the page does.
  *
  *   npx tsx scripts/uiAudit.mts                         every state, summary per state
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
@@ -166,6 +166,12 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
     }
   }
   touchable.remove();
+  // What has just been won stands in front of its rays.
+  for (const rays of root.querySelectorAll(".rays")) {
+    const prize = rays.parentElement!.querySelector(".arrive")!, p = prize.getBoundingClientRect();
+    const stack = document.elementsFromPoint((p.left + p.right) / 2, (p.top + p.bottom) / 2), at = stack.indexOf(rays);
+    if (at >= 0 && !stack.slice(0, at).some((el) => prize.contains(el))) add("rays in front of the prize", prize, "");
+  }
   // Two texts side by side that aren't one sentence need a gap, or they read as one word.
   const block = (el: Element): Element => (getComputedStyle(el).display === "inline" && el.parentElement ? block(el.parentElement) : el), frame = (el: Element) => el.closest("a,button,.btn,.box,.note,.caption");
   for (const a of texts) for (const b of texts) {
