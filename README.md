@@ -20,7 +20,7 @@ The branch includes Sprint 30 (faster engine, Hint button), which was finished i
 | Measured on 31 December 2026, on this branch | Result | Default branch, 26 December |
 |---|---|---|
 | Types, lint, both builds, 22 suites, security audit | Pass, and run on every pull request | 13 suites passed, run by hand only |
-| Text too small, too pale, cut off or hard to tap | 0 findings on 114 screens and states at eleven sizes, also with text at 200 % and with plain letters | 8,281 on 41 screens (counted on 29 December) |
+| Text too small, too pale, cut off or hard to tap | 0 findings on 115 screens and states at eleven sizes, also with text at 200 % and with plain letters | 8,281 on 41 screens (counted on 29 December) |
 | Puzzles and taught moves where a strong engine knows a better one | 0 of 9,053, checked on every pull request | At least 14 of 60 puzzles refused an equal or better move |
 | Days until the Puzzle of the Day repeats | 400 | 19 (median) |
 | Longest freeze while the strongest bot moves | 0.11 s in 24 moves, with the processor slowed to a quarter | 16.4 s at full speed |
@@ -74,7 +74,7 @@ For the iPhone and iPad app, follow [`docs/PACKAGING.md`](docs/PACKAGING.md).
 ```bash
 node scripts/gate.mjs                     # types, lint, both builds, security audit, every test:* suite
 npm run build:static && npm run build     # the browser checks below need both builds, in this order
-npm run check:ui                          # 114 screens and states at eleven sizes: text, tap targets, contrast, overlaps
+npm run check:ui                          # 115 screens and states at eleven sizes: text, tap targets, contrast, overlaps
 npm run check:text                        # the same with the phone's text size at 150 and 200 %
 npm run check:plain                       # the same with the plain letters from the settings, at 100 and 200 %
 npm run check:between                     # the same at the phone's text sizes in between
@@ -87,7 +87,8 @@ npm run check:voice                       # lessons, a puzzle and a whole match 
 npm run check:perf                        # timings with the processor slowed to a quarter; run it alone
 npm run check:answers                     # Stockfish 16 looks at every puzzle and every move the app teaches
 npm run check:advice                      # and at the advice the Game Review gives after 48 games
-npm run check:iphone                      # on a Mac with Xcode 27: the app on four devices in the Simulator
+npm run check:reasons                     # is the sentence after every possible wrong move true? (ten minutes)
+npm run check:iphone                      # on a Mac with Xcode 27: the app on four devices in the Simulator, the website in Safari
 ```
 Most take about a minute, and GitHub runs all of them on every pull request. By hand, after a change
 in the engine or the rivals: `npm run strength` measures how strong they are (half an hour). The browser

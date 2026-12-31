@@ -32,6 +32,22 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run check:advice
 
+  reasons: # the suite takes every 25th puzzle, this takes them all
+    name: A true reason for every wrong move
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: reasons-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:reasons
+
   browser:
     name: ${{ matrix.part }} in a real browser
     strategy:

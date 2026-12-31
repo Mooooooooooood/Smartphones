@@ -142,7 +142,7 @@ Evidence: `evidence/01/SUMMARY.md`. "After" includes the fixes made after the qu
 ## How to run things
 
 - `node scripts/gate.mjs <folder>`: types, lint, both builds, every suite (about 2 minutes).
-- `npm run build:static && npm run build`, in this order, then `check:ui` (114 screen states at eleven sizes), `check:text` (the same with larger text), `check:plain` (the same with plain letters), `check:between` (the phone's text sizes in between), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
+- `npm run build:static && npm run build`, in this order, then `check:ui` (115 screen states at eleven sizes), `check:text` (the same with larger text), `check:plain` (the same with plain letters), `check:between` (the phone's text sizes in between), `check:data`, `check:journey`, `check:offline`, `check:board`, `check:voice`, `check:moments` and, alone, `check:perf` (timings at a quarter of the speed).
 - `npm run check:answers`: Stockfish 16 looks at every puzzle and every taught move (3 minutes, needs `apt-get install stockfish`). `npm run check:advice`: the same for the Game Review's advice (3 minutes), after a change in the engine or the review. `npx tsx scripts/importPuzzles.mts <file>` builds the puzzle file again (20 minutes).
 - `npx tsx scripts/uiAudit.mts --only home,puzzle --shots <folder>`: screenshots, all widths of a screen in one image.
 - `npm run art`: paints every picture again (about 80 seconds) after a change in `scripts/art/`.
