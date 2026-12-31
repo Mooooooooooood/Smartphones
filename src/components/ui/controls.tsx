@@ -81,6 +81,7 @@ export function Sheet({ open, onClose, label, className = "", children }: { open
     if (!open) return;
     const d = ref.current!, from = document.activeElement as HTMLElement;
     d.showModal();
+    d.scrollTop = 0; // a long window opens at its beginning, wherever its first button is
     if (d.classList.contains("full")) d.focus(); // a whole screen: its name is read first, and no button starts out framed
     return () => {
       d.close();

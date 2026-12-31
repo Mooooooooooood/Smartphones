@@ -2,7 +2,7 @@
  * Opens every screen and key state of the exported app at phone and iPad widths and reports what a
  * player would trip over: no next step or several at once, a screen without a title of its own, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
- * that stick out of their buttons, boards that don't fit on the screen, pieces in front of words, words that touch
+ * that stick out of their buttons, boards that don't fit on the screen, windows whose end is out of reach, pieces in front of words, words that touch
  * and landscapes that stop before the page does.
  *
  *   npx tsx scripts/uiAudit.mts                         every state, summary per state
@@ -331,11 +331,12 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
     const windows = [...document.querySelectorAll("dialog[open]")];
     const box = windows.find((d) => d.scrollHeight > d.clientHeight + 1) ?? document.scrollingElement!;
     box.scrollTo(0, to);
-    return Math.max(document.documentElement.scrollHeight, ...windows.map((d) => d.scrollHeight + 24));
+    return Math.max(document.documentElement.scrollHeight, ...windows.map((d) => innerHeight + d.scrollHeight - d.clientHeight));
   }, to);
   const need = await scroll(0);
   let tall = Math.max(view.height, Math.min(need, view.width > view.height ? view.width - 1 : 4000));
-  const problems: Problem[] = [];
+  const problems: Problem[] = await page.evaluate(() => [...document.querySelectorAll("dialog[open]")].filter((d) => d.scrollHeight > d.clientHeight + 1 && getComputedStyle(d).overflowY === "visible")
+    .map((d) => ({ kind: "window can't be scrolled", what: d.getAttribute("aria-label") ?? "", detail: `${d.scrollHeight - d.clientHeight} px too long` })));
   if (textSize === 100 && view.width > 320 && need > view.height + 1 && (await onStage(page))) problems.push({ kind: "board doesn't fit on the screen", what: `${need - view.height} px too tall`, detail: "" });
   await resize(page, view.width, tall);
   // A landscape that fills the window, with more below it, would grow for ever: such a page is looked through at its own height.
