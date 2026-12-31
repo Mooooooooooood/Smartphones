@@ -136,7 +136,7 @@ body, dialog { -webkit-touch-callout: none; -webkit-user-select: none; user-sele
 input { -webkit-user-select: text; user-select: text; }
 html:has(.stage) { overscroll-behavior: none; }
 html:not([data-font="plain"]) body { -webkit-font-smoothing: none; }
-#app { container-type: inline-size; max-width: 1366px; min-height: 100dvh; margin-inline: auto; }
+#app { container-type: inline-size; max-width: 1376px; min-height: 100dvh; margin-inline: auto; } /* the longest side of any iPad */
 @layer base {
   h1, h2, h3 { font-weight: 400; }
   button, input { font: inherit; color: inherit; }
@@ -427,7 +427,8 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   .dim { filter: brightness(0.62) saturate(0.6); }
   .unlit { filter: brightness(0) invert(0.34) sepia(1) saturate(1.7) hue-rotate(212deg); }
 
-  .lamps { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+  /* Six points high: a finger that explores the screen with VoiceOver would miss them, so their box goes on below, unseen. */
+  .lamps { display: flex; justify-content: center; gap: 4px; margin: 2px 0 -16px; padding-bottom: 16px; }
   .lamps > i { width: 20px; max-width: 12%; height: 6px; background: var(--color-raised); }
   .lamps > i[data-is="good"] { background: var(--color-good); }
   .lamps > i[data-is="bad"] { background: var(--color-bad); height: 3px; margin-top: 3px; }

@@ -86,6 +86,9 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
 
   if (document.documentElement.scrollWidth > width + 1)
     problems.push({ kind: "sideways scroll", what: location.pathname, detail: `${document.documentElement.scrollWidth} > ${width}` });
+  const app = document.getElementById("app"), edges = getComputedStyle(document.body);
+  const room = width - parseFloat(edges.paddingLeft) - parseFloat(edges.paddingRight);
+  if (app && app.offsetWidth < room) problems.push({ kind: "stripes beside the app", what: location.pathname, detail: `${app.offsetWidth} of ${room}` });
 
   // Text
   const texts: { el: Element; node: Text; r: DOMRect; box: ReturnType<typeof shown>; text: string }[] = [];
