@@ -50,9 +50,10 @@ export const returningPlayer = (context: BrowserContext) =>
     localStorage.setItem("rang-sound-mig", "1");
   });
 
-/** Write rows straight into the app's database. The page must be on a screen that opens it (Home does). */
+/** Write rows straight into the app's database. The page must be on Home. */
 export async function seed(page: Page, tables: Record<string, object[]>) {
-  while (!(await page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === "tabiya")))) await page.waitForTimeout(50);
+  // Home leaves this mark once it has read what is stored. Earlier it would read half of the old rows and half of the new ones.
+  await page.waitForFunction(() => localStorage.getItem("rang-celeb-seeded"));
   await page.evaluate(async (tables) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("tabiya");
