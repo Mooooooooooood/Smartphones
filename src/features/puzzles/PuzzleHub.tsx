@@ -18,7 +18,7 @@ export function Standing({ change = 0 }: { change?: number }) {
     <section className="box flex items-center gap-3 p-3 big:flex-col big:items-stretch" aria-label="Your puzzle strength">
       <span className="big:self-center"><Crest tier={tier.index} /></span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline justify-between text-m font-m"><span>{tier.title}</span><span role="img" aria-label={`Strength ${rating}${change ? `, ${change > 0 ? "+" : ""}${change}` : ""}`}>{rating}{change ? <span className={change > 0 ? "text-good" : "text-soft"}> ({change > 0 ? "+" : ""}{change})</span> : null}</span></p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-m font-m"><span>{tier.title}</span><span role="img" aria-label={`Strength ${rating}${change ? `, ${change > 0 ? "+" : ""}${change}` : ""}`}>{rating}{change ? <span className={change > 0 ? "text-good" : "text-soft"}> ({change > 0 ? "+" : ""}{change})</span> : null}</span></p>
         <Meter value={tier.progress} className="my-1" />
         <p className="text-soft">{tier.nextTitle ? `${tier.toNext} points to ${tier.nextTitle}` : "Nobody stands higher."}</p>
       </div>

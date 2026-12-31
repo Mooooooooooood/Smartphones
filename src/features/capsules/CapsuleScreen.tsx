@@ -196,7 +196,7 @@ function Machines() {
 
       <section className="page !pt-3 !pb-[calc(24px+env(safe-area-inset-bottom))]">
         <h2 id="inside" className="flex flex-wrap items-baseline justify-between gap-x-3 text-m">What is inside<span className="font-s text-s text-soft">{10 - left} of 10 found</span></h2>
-        <ul aria-labelledby="inside" className="mt-2 grid grid-flow-dense grid-cols-2 gap-1 @min-[390px]:grid-cols-3 big:grid-cols-1">
+        <ul aria-labelledby="inside" className="mt-2 grid grid-flow-dense grid-cols-2 gap-1 @min-[390px]:@min-[20.5em]:grid-cols-3 big:grid-cols-1">
           {machine.prizes.map((p) => {
             const mine = Boolean(known[p.id]);
             const used = mine && p.kind !== "thing" && using[p.kind as Wearable] === p.ref;

@@ -34,8 +34,8 @@ export function TopBar() {
       <header className="flex min-h-12 flex-wrap items-center gap-2">
         <Link href="/profile" aria-label={`Level ${level.level}, your profile`} className="flex min-w-0 flex-1 items-center gap-2" onClick={fx.tap}>
           <span className="box box-raised overflow-hidden [--px:2px]"><Face sheet={`hero-${color}`} row={atlas.forms.indexOf(form)} className="-mb-1" /></span>
-          <span className="block max-w-32 min-w-0 flex-1">
-            <span className="block text-s whitespace-nowrap"><span className="big:sr-only">Level </span>{level.level}</span>
+          <span className="@container block max-w-32 min-w-0 flex-1 text-s">
+            <span className="block whitespace-nowrap"><span className="@max-[7.5ch]:sr-only">Level </span>{level.level}</span>
             <Meter value={level.progress} />
           </span>
         </Link>

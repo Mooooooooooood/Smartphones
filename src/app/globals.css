@@ -455,8 +455,10 @@ a, button, input, summary, [tabindex]:not([tabindex="-1"]) { outline: 0 solid tr
   li:has(+ li > .traveller) .plate { translate: 0 calc(-16 * var(--px)); }
   .traveller { position: absolute; z-index: 2; pointer-events: none; left: calc(50% + (var(--x) - 168) * var(--px)); top: calc((var(--y) - 52) * var(--px)); }
   .chest { position: absolute; z-index: 1; left: calc(50% + (var(--x) - 156) * var(--px)); top: calc((var(--y) - 12) * var(--px)); min-width: 44px; min-height: 44px; }
-  /* Large text needs whole lines: the stones stand below each other as a list, still in their landscape. */
-  @container (max-width: 16em) or ((min-width: 577px) and (max-width: 23em)) {
+  /* Large text needs whole lines: the stones stand below each other as a list, still in their landscape. Plain letters are a quarter wider for their size, and an em here is the frame's. */
+  [data-font="plain"] .map-frame { font-size: calc(1.25 * var(--s)); }
+  [data-font="plain"] .map { font-size: var(--s); }
+  @container (max-width: 16em) or ((min-width: 577px) and (max-width: 23.6em)) {
     .map { --px: 3px; height: auto; padding: calc(64 * var(--px)) 12px 24px; }
     .map li { --px: 2px; }
     .map li .stop[data-side] { position: static; flex-direction: row; width: 100%; margin-top: 12px; }

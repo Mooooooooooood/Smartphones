@@ -34,6 +34,7 @@
     "check:ui": "tsx scripts/uiAudit.mts",
     "check:text": "tsx scripts/uiAudit.mts --text 150 && tsx scripts/uiAudit.mts --text 200",
     "check:plain": "tsx scripts/uiAudit.mts --plain && tsx scripts/uiAudit.mts --plain --text 200",
+    "check:between": "tsx scripts/uiAudit.mts --dense --text 133 && tsx scripts/uiAudit.mts --plain --text 131 && tsx scripts/uiAudit.mts --plain --text 150 && tsx scripts/uiAudit.mts --plain --text 175",
     "check:moments": "tsx scripts/momentsCheck.mts",
     "check:data": "tsx scripts/dataCheck.mts",
     "check:offline": "tsx scripts/offlineCheck.mts",

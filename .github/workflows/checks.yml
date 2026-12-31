@@ -41,6 +41,7 @@ jobs:
           - { part: "Every screen", checks: "check:ui" }
           - { part: "Every screen with large letters", checks: "check:text" }
           - { part: "Every screen with plain letters", checks: "check:plain" }
+          - { part: "Every screen with the letter sizes in between", checks: "check:between" }
           - { part: "Saved progress, offline, touches, sounds, VoiceOver's names and timings", checks: "check:moments check:data check:journey check:offline check:board check:voice check:perf" }
     runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium for 26.04, which ubuntu-latest now is
     timeout-minutes: 20

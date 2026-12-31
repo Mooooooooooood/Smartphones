@@ -17,7 +17,7 @@ import { Waiting } from "@/components/ui/Notice";
 import { Burst } from "@/features/home/Moments";
 
 /** A reward on the way: after the fourth lesson of the first world. */
-const CHEST = { tier: 0, after: 4, id: "tier0-mid", xp: 40, at: [206, 304] };
+const CHEST = { tier: 0, after: 4, id: "tier0-mid", xp: 40, at: [212, 304] };
 
 /** Lessons and openings share the Academy tab. */
 export function AcademyTabs() {

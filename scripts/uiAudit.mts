@@ -11,6 +11,7 @@
  *   npx tsx scripts/uiAudit.mts --list                  every problem instead of examples
  *   npx tsx scripts/uiAudit.mts --text 200              with the phone's text size set to 200 %
  *   npx tsx scripts/uiAudit.mts --plain                 with the plain letters of the settings instead of the pixel ones
+ *   npx tsx scripts/uiAudit.mts --dense --text 133      three dots to a point, as on most iPhones: there the pixel letters have steps in between
  *   npx tsx scripts/uiAudit.mts --max <n>               pass with up to n known problems; raise it only when states are added
  *
  * Needs an export first (`npm run build:static`). Exits 1 when it finds a problem.
@@ -31,6 +32,7 @@ const listAll = process.argv.includes("--list");
 const max = Number(arg("max") ?? 0);
 const textSize = Number(arg("text") ?? 100);
 const letters = process.argv.includes("--plain") ? "plain" : undefined;
+const dots = process.argv.includes("--dense") ? 3 : shots ? 2 : 1;
 
 export const MIN_TEXT = 11; // Apple's minimum for iOS and iPadOS text, in points
 const MIN_TAP = 44;
@@ -381,7 +383,7 @@ interface Result { problems: Problem[]; square?: number; shot?: Buffer }
 
 /** Reach the state once, then resize the window for each view: the layout is pure CSS. */
 async function visit(browser: Browser, url: string, state: State): Promise<Result[]> {
-  const page = await newPage(browser, state, { deviceScaleFactor: shots ? 2 : 1 });
+  const page = await newPage(browser, state, { deviceScaleFactor: dots });
   const loading: Problem[] = [];
   page.on("console", (m) => { if (m.type() === "error" && !state.expect?.test(m.text())) loading.push({ kind: "console error", what: m.text().slice(0, 120), detail: "" }); });
   page.on("pageerror", (e) => loading.push({ kind: "console error", what: e.message.slice(0, 120), detail: "" }));
@@ -446,7 +448,7 @@ await browser.close();
 close();
 
 const totals: Record<string, number> = {};
-console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})${textSize === 100 ? "" : `, text at ${textSize} %`}${letters ? ", plain letters" : ""}\n`);
+console.log(`${states.length} states × ${VIEWS.length} views (${VIEWS.map((v) => v.name).join(", ")})${textSize === 100 ? "" : `, text at ${textSize} %`}${letters ? ", plain letters" : ""}${dots === 3 ? ", three dots to a point" : ""}\n`);
 for (const [i, { name: state }] of states.entries()) {
   const kinds: Record<string, string[]> = {};
   for (const [k, view] of VIEWS.entries())
