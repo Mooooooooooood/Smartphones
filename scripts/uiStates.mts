@@ -380,7 +380,8 @@ export async function newPage(browser: Browser, state: State, options: BrowserCo
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light", reducedMotion: "reduce", hasTouch: true, serviceWorkers: "block", ...options });
   await context.addInitScript(`globalThis.__name = (f) => f; Object.defineProperty(Math, "random", { get: ${die} })`); // tsx wraps named functions with that helper
   // The rivals think on a thread of their own. It rolls the same dice, so Pip plays the same match in every check.
-  await context.route("**/turbopack-worker-*.js", async (route) => route.fulfill({ contentType: "text/javascript", body: `Math.random = (${die})();\n${await (await route.fetch()).text()}` }));
+  // Not `route.fetch()`: that one throws when the page closes meanwhile, and takes the whole check with it.
+  await context.route("**/turbopack-worker-*.js", async (route) => route.fulfill({ contentType: "text/javascript", body: `Math.random = (${die})();\n${await (await fetch(route.request().url())).text()}` }));
   if (!state.firstLaunch) await returningPlayer(context);
   await context.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
   const page = await context.newPage();
