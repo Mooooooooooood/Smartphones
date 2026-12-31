@@ -351,7 +351,7 @@ async function audit(page: Page, names?: boolean): Promise<{ problems: Problem[]
     const { runs, ...part } = await look();
     const pale = async (now: typeof runs) => {
       const style = await page.addStyleTag({ content: HIDE_TEXT });
-      const png = (await page.screenshot()).toString("base64");
+      const png = (await page.screenshot({ scale: "css" })).toString("base64"); // one pixel for each point is enough, and nine times faster on a dense screen
       await style.evaluate((el) => (el as Element).remove());
       return page.evaluate(contrast, { png, runs: now });
     };
