@@ -3,13 +3,30 @@ import XCTest
 
 /// Plays the app on Apple's Simulator. `npm run check:iphone` runs it.
 final class PlayTests: XCTestCase {
-    private let app = XCUIApplication()
+    private var app = XCUIApplication()
     private var page: XCUIElement { app.webViews.firstMatch }
     private var faults: [String] = []
 
     override func setUp() {
         continueAfterFailure = false
         print("Reduce Motion is \(UIAccessibility.isReduceMotionEnabled ? "on" : "off")")
+    }
+
+    /// The first words with the phone's own keyboard, which takes half of the screen: a name, then Go, and the first lesson begins.
+    func testWelcome() {
+        app.launch()
+        let name = page.textFields["Hero name"], keys = app.keyboards.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 60), "the welcome never came")
+        picture("welcome")
+        name.tap()
+        XCTAssertTrue(keys.waitForExistence(timeout: 20), "the keyboard never came")
+        name.typeText("Mia")
+        picture("welcome-with-keys")
+        print("AUDIT the name lies at \(name.frame), the keyboard at \(keys.frame)")
+        XCTAssertLessThanOrEqual(name.frame.maxY, keys.frame.minY, "the keyboard covers the name")
+        name.typeText("\n")
+        press("Continue", .button)
+        picture("welcome-leads-on")
     }
 
     /// Like a newcomer: the first lesson, the first puzzle, the first match and its review, with a picture at every station.
@@ -69,11 +86,7 @@ final class PlayTests: XCTestCase {
 
     /// A lesson, a puzzle and a match without a network on a phone that never had one. The match goes on after the app was closed in the middle of it, and at the end all three are still known.
     func testOffline() {
-        let answer = expectation(description: "an answer from the internet, so this would prove nothing")
-        answer.isInverted = true
-        URLSession.shared.dataTask(with: URL(string: "https://www.apple.com")!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
-        wait(for: [answer], timeout: 5)
-
+        silence(from: "https://www.apple.com")
         open()
         press("Start", .link, begins: true)
         lessonOne()
@@ -119,6 +132,31 @@ final class PlayTests: XCTestCase {
         press("Settings", .button)
         press("Import", .button)
         opened("import", "identifier CONTAINS 'DocumentManager' OR label IN {'Browse', 'Recents', 'Choose File'}")
+    }
+
+    /// The website in the phone's own browser, where the script has opened it: the first lesson and the first puzzle.
+    func testWebsite() {
+        XCTAssertTrue(answers("http://localhost:8123"), "the website's server is not there")
+        openInSafari()
+        picture("safari-home")
+        press("Start", .link, begins: true)
+        picture("safari-lesson")
+        lessonOne()
+        firstPuzzle(by: "Your first puzzle")
+        picture("safari-puzzle")
+    }
+
+    /// The same address again, after its server has gone. Safari kept everything from the first visit.
+    func testWebsiteOffline() {
+        silence(from: "http://localhost:8123")
+        openInSafari()
+        press("Profile", .link)
+        wait("1/30 lessons")
+        press("Play", .link)
+        press("Play Pip", .button)
+        move("e2", "e4")
+        myTurn()
+        picture("safari-offline")
     }
 
     /// What VoiceOver finds on every kind of screen. Apple's own accessibility audit looks at each and must find nothing.
@@ -201,9 +239,30 @@ final class PlayTests: XCTestCase {
 
     // MARK: - Hands and eyes
 
-    /// The welcome lies over Home and hides it, but only on the first start.
+    /// Without this a test that says "offline" would prove nothing.
+    private func silence(from address: String) {
+        XCTAssertFalse(answers(address), "\(address) still answers")
+    }
+
+    private func answers(_ address: String) -> Bool {
+        let answer = XCTestExpectation(description: "an answer from \(address)")
+        URLSession.shared.dataTask(with: URL(string: address)!) { _, response, _ in if response != nil { answer.fulfill() } }.resume()
+        return XCTWaiter.wait(for: [answer], timeout: 5) == .completed
+    }
+
     private func open() {
         app.launch()
+        skipWelcome()
+    }
+
+    private func openInSafari() {
+        app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        app.activate()
+        skipWelcome()
+    }
+
+    /// The welcome lies over Home and hides it, but only on the first start.
+    private func skipWelcome() {
         let skip = page.buttons["Skip"], home = page.links["Home"]
         for _ in 0..<60 where !skip.exists && !home.exists { Thread.sleep(forTimeInterval: 1) }
         if skip.exists {

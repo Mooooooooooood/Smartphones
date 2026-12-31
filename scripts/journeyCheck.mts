@@ -548,7 +548,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
     if (name === "press") await page.getByRole(role, { name: three ? new RegExp(three.startsWith("begins") ? `^${word(one)}` : `${word(one)}$`) : word(one), exact: !three }).first().click();
     else if (name === "wait" && !one.startsWith("for:")) await see(word(one));
     else if (name === "tap") await tap(word(one));
-    else if (name === "open") await button(page, "Skip");
+    else if (name === "open" || name === "openInSafari") await button(page, "Skip");
     else if (name === "app.launch") await page.goto(server.url);
     else if (name === "lessonOne" || name === "firstPuzzle") await walk(page, linesOf(name), { way: one ? word(one.replace("by: ", "")) : "Climb" });
     else if (name === "giveUp") { await resign(page); await button(page, "Continue"); }
@@ -560,7 +560,7 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
       if (await bea.or(turn).first().waitFor().then(() => bea.isVisible())) await bea.click();
     } else if (/^let \w+ = page\./.test(line) && labels.length) await page.getByRole(/page\.(link|button)s/.exec(line)![1] as "link", { name: new RegExp(labels.join("|")) }).first().waitFor({ timeout: 60_000 });
     else if (/staticTexts\["/.test(line)) await see(/staticTexts\["([^"]+)"\]/.exec(line)![1]);
-    else if (!/^$|^\/\/|^(try look|opened|picture|turned|keep|wait|XCTAssert\w+|XCUIDevice\S+|app\.\w+)\(|^(let answer =|answer\.|URLSession)/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
+    else if (!/^$|^\/\/|^(try look|opened|picture|turned|keep|wait|silence|XCTAssert\w+|XCUIDevice\S+|app\.\w+)\(|^(let answer =|answer\.|URLSession)/.test(line)) throw new Error(`a line of PlayTests.swift that this check can't read: ${line}`);
   }
 }
 
@@ -612,7 +612,7 @@ await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
   journey("a puzzle left out", { path: "/puzzles/?review=1", seed: { puzzleAttempts: HANDMADE.slice(0, 2).map((p, i) => ({ puzzleId: p.id, theme: p.theme, correct: false, attemptedMove: "a1a2", correctMove: p.line[0], ratingBefore: 400, ratingAfter: 390, xpAwarded: 0, attemptedAt: 2 - i })) } }, skipping),
   journey("an opening with two lines", { path: `/openings/${fork.id}/` }, twoLines),
-  ...["testFirstVisit", "testOffline", "testAudit"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
+  ...["testFirstVisit", "testOffline", "testAudit", "testWebsite"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
     await walk(page, linesOf(test));
     if (test === "testFirstVisit") for (const next of ["testBroughtBack", "testImport"]) await walk(page, linesOf(next));
     check(`${test}: every button, word and square is where PlayTests.swift looks for it`, true);

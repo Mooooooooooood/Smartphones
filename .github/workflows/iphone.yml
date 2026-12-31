@@ -22,7 +22,7 @@ jobs:
       max-parallel: 1
       matrix: # a fresh Mac for each: the third device in a row never got through its start
         include: # the smallest one takes every test, so it goes first
-          - { device: Smallest iPhone, visit: smallest offline }
+          - { device: Smallest iPhone, visit: smallest offline archive }
           - { device: Largest iPhone, visit: largest offline }
           - { device: Large iPad, visit: iPad }
           - { device: Folding iPhone, visit: folding }

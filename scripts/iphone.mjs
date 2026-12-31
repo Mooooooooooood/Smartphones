@@ -2,6 +2,7 @@
 //   npm run check:iphone                       all four, like a newcomer
 //   npm run check:iphone -- smallest folding   only these
 //   npm run check:iphone -- offline            the first two, and a second time while no web address can be reached (asks for the Mac's password)
+//   npm run check:iphone -- smallest archive   and builds the app for real iPhones, unsigned, so nobody can install it
 // Needs macOS with Xcode, no Apple account. Pictures and messages land in iphone-output/. LIMIT=45 ends it after 45 minutes at the latest.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -40,6 +41,7 @@ console.log(`\nSDK ${sdk} runs: ${types.map((t) => `${t.name} (${t.runtime.name}
 const named = (name) => types.find((t) => name.test(t.name));
 const ROLES = { "smallest iPhone": /^iPhone SE/, "largest iPhone": /^iPhone .*Pro Max/, "folding iPhone": /^iPhone Duo/, "large iPad": /^iPad Pro 13/ };
 const asked = Object.keys(ROLES).filter((role) => words.some((w) => role.split(" ").includes(w)));
+get("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false"); // the Mac's keyboard would keep the phone's own away
 const devices = (asked.length ? asked : Object.keys(ROLES).slice(0, offline ? 2 : 4)).map((role) => [role, named(ROLES[role])]);
 const missing = devices.filter(([, type]) => !type).map(([role]) => role);
 if (missing.length) throw new Error(`Not on this Mac: ${missing.join(", ")}.`);
@@ -137,7 +139,7 @@ const LEFT_OUT = `PosterBoard chronod contacts.postersyncd liveactivitiesd nanot
   intelligenceflowd intelligencecontextd generativeexperiencesd mlhostd textunderstandingd spotlightknowledged spotlightknowledged.updater searchd
   hybridsearchd fileindexerd linkd biomesyncd suggestd parsecd parsec-fbf voicebankingd translationd tipsd peopled remindd calaccessd
   dataaccess.dataaccessd email.maild icloudmailagent newsd homed homeeventsd weatherd findmy.findmylocated Maps.mapssyncd navd routined
-  WebBookmarks.webbookmarksd SafariBookmarksSyncAgent gamed passd financed tvremoted carkitd avatarsd ClipServices.clipserviced sociallayerd
+  SafariBookmarksSyncAgent gamed passd financed tvremoted carkitd avatarsd ClipServices.clipserviced sociallayerd
   businessservicesd geoanalyticsd amsengagementd ap.promotedcontentd ap.adprivacyd appstored followupd protectedcloudstorage.protectedcloudkeysyncing
   cksharingmanagementd AuthenticationServicesCore.AuthenticationServicesAgent apsd identityservicesd ids_simd rapportd eligibilityd
   diagnosticextensionsd purplebuddy.budd revisiond replicatord`.split(/\s+/);
@@ -170,17 +172,20 @@ function visit([role, type]) {
   // Before every tap a test waits until nothing moves any more, and on Home something always does. So the tests see the calm version.
   const calm = (on) => sim("spawn", id, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", String(on));
   calm(true);
+  attempt("a keyboard without its introduction", () => sim("spawn", id, "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true"));
   attempt("its size", () => {
     for (const file of photograph(id, `${dir}/before.png`)) {
       const png = readFileSync(file);
       console.log(`its screen: ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)} pixels`);
     }
   });
-  const results = [];
+  const results = [], uninstall = () => spawnSync("xcrun", ["simctl", "uninstall", id, APP]); // each of these three is a newcomer
   if (offline) {
     results.push(withoutNetwork(() => playOrRepeat("testOffline", id, dir))); // first, so that nothing is left from a visit with a network
-    spawnSync("xcrun", ["simctl", "uninstall", id, APP]);
+    uninstall();
   }
+  results.push(playOrRepeat("testWelcome", id, dir));
+  uninstall();
   results.push(playOrRepeat("testFirstVisit", id, dir));
   if (role === "smallest iPhone") {
     // What iOS may do when the phone runs out of space. The first visit has left something to lose.
@@ -195,6 +200,12 @@ function visit([role, type]) {
     }) ?? false);
     results.push(play("testImport", id, dir));
     results.push(playOrRepeat("testAudit", id, dir));
+    // The website in Safari, and once more when its server is gone.
+    const server = spawn("python3", ["-m", "http.server", "8123", "--bind", "127.0.0.1", "--directory", "out"], { stdio: "ignore" });
+    const inSafari = (test) => attempt(test, () => (sim("openurl", id, "http://localhost:8123/"), play(test, id, dir))) ?? false;
+    results.push(inSafari("testWebsite"));
+    server.kill();
+    results.push(inSafari("testWebsiteOffline"));
     const restart = () => { spawnSync("xcrun", ["simctl", "terminate", id, APP]); spawn("xcrun", ["simctl", "launch", id, APP]); }; // doesn't wait for the app
     attempt("pictures of the start", () => {
       restart();
@@ -219,7 +230,22 @@ function visit([role, type]) {
   sim("delete", id);
   return results.every(Boolean);
 }
+/** The app as it would go to Apple, but unsigned: does it build for real iPhones, and what is in it? */
+function archive() {
+  console.log(`\n=== for real iPhones, after ${clock()} ===`);
+  const to = `${BUILD}/App.xcarchive`, inside = `${to}/Products/Applications/App.app`;
+  if (!show(`${within(14)} xcodebuild archive ${PROJECT.join(" ")} -configuration Release -destination 'generic/platform=iOS' -archivePath ${to} CODE_SIGNING_ALLOWED=NO 2>&1 | tee ${OUT}/archive.txt | grep -E ": (error|warning): |[*][*] .* [*][*]" | tail -20`)) {
+    console.log(get("tail", "-40", `${OUT}/archive.txt`));
+    return false;
+  }
+  const info = (key) => get("plutil", "-extract", key, "raw", `${inside}/Info.plist`);
+  console.log(`${info("CFBundleIdentifier")} ${info("CFBundleShortVersionString")} (${info("CFBundleVersion")}) for ${get("lipo", "-archs", `${inside}/App`)}, iOS ${info("MinimumOSVersion")} and later, built with ${info("DTSDKName")} and Xcode ${info("DTXcode")}, ${get("du", "-sh", inside).split("\t")[0]}`);
+  console.log(`privacy manifests: ${files(inside).filter((f) => f.endsWith("PrivacyInfo.xcprivacy")).map((f) => f.slice(inside.length + 1)).join(", ") || "none"}`);
+  return existsSync(`${inside}/public/index.html`);
+}
+
 // One device after the other: a device that can't be started is a failure of its own and doesn't end the run.
 const passed = devices.map((device) => attempt(`the ${device[0]}`, () => visit(device)) ?? false).filter(Boolean).length;
 console.log(`\n${app}\n${passed} of ${devices.length} devices passed`);
-process.exit(passed === devices.length ? 0 : 1);
+const archived = !words.includes("archive") || (attempt("the archive", archive) ?? false);
+process.exit(passed === devices.length && archived ? 0 : 1);
