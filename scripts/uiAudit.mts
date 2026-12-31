@@ -3,7 +3,7 @@
  * player would trip over: no next step or several at once, a screen without a title of its own, console errors, requests that leave the device, sideways scrolling, cut-off
  * or overlapping text, small text, small tap targets, low contrast, controls without a name, pictures
  * that stick out of their buttons, boards that don't fit on the screen, windows whose end is out of reach, pieces in front of words, words that touch,
- * rays in front of what has just been won and landscapes that stop before the page does.
+ * rays in front of what has just been won, a keyboard's frame that no key asked for and landscapes that stop before the page does.
  *
  *   npx tsx scripts/uiAudit.mts                         every state, summary per state
  *   npx tsx scripts/uiAudit.mts --only home,puzzle      some states
@@ -193,6 +193,13 @@ function inspect({ minText, minTap, end }: { minText: number; minTap: number; en
   inset.style.cssText = "position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)";
   const [clock, right, left] = (["paddingTop", "paddingRight", "paddingLeft"] as const).map((side) => parseFloat(getComputedStyle(inset)[side]));
   inset.remove();
+  // On a page that fills the screen the landscape does so from side to side.
+  for (const view of document.querySelectorAll(".page-fill > .scenery")) {
+    const bare = document.documentElement.clientWidth - left - right - view.getBoundingClientRect().width;
+    if (bare > 33) add("the landscape stops", view, `${Math.round(bare)} px too narrow`);
+  }
+  // The frame is for keys, and nobody has pressed one.
+  for (const el of document.querySelectorAll(":focus-visible:not(input)")) if (parseFloat(getComputedStyle(el).outlineWidth) > 0) add("a frame without a key", el, "");
   const scrolled = scrollY > 0 || [...document.querySelectorAll("dialog[open]")].some((d) => d.scrollTop > 0);
   const aside = (r: { left: number; right: number }) => Math.max(left - r.left, r.right - (document.documentElement.clientWidth - right));
   for (const { el, r, box } of texts) if (Math.max(scrolled ? 0 : clock - r.top, aside(box)) > 0.5) add("under the phone's clock", el, `${Math.round(Math.max(clock - r.top, aside(box)))} px`);

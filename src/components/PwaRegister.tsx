@@ -19,6 +19,7 @@ export default function PwaRegister() {
     document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>("button, a")?.focus({ preventScroll: true }), true);
     // The white frame is for keys. Safari draws it around everything that a script gives the focus to, after a tap as well.
     const tapped = (yes: boolean) => () => document.documentElement.toggleAttribute("data-tapped", yes);
+    tapped(matchMedia("(pointer: coarse)").matches)(); // a phone, until a key is pressed
     document.addEventListener("pointerdown", tapped(true), true);
     document.addEventListener("keydown", tapped(false), true);
     if (matchMedia("(display-mode: standalone)").matches) void navigator.storage?.persist?.(); // installed: ask to be spared when space runs out
