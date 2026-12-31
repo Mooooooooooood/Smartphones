@@ -170,12 +170,12 @@ function Machines() {
               </div>
               <button type="button" aria-label="Next machine" className="icon-btn" onClick={() => turnTo(number + 1)}><Sign name="next" /></button>
             </div>
-            <ul aria-label="Capsules left" className="evenly mt-1 gap-x-2">
+            <ul aria-label="Your chances" className="evenly mt-1 gap-x-2">
               {odds(machine, known).map(({ rank, left: n }) => (
                 <li key={rank}>
-                  <div role="img" aria-label={`${NAMES[rank]}: ${n} of ${left}`} className="grid justify-items-center">
+                  <div role="img" aria-label={`${NAMES[rank]}: ${n} in ${left}`} className="grid justify-items-center">
                     <span className="relative"><Sprite sheet="capsules" x={(RANKS.indexOf(rank) + 1) * 32 + 5} y={5} w={22} h={24} /><Sign name={rank} className="absolute top-1 left-[calc(5*var(--px))] text-ink" /></span>
-                    {n} of {left}
+                    {n} in {left}
                   </div>
                 </li>
               ))}

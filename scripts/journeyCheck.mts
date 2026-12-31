@@ -394,7 +394,7 @@ async function match(page: Page) {
 /* ---------- the capsules ---------- */
 
 /** What the machine's sign says. */
-const sign = async (page: Page) => (await page.getByRole("list", { name: "Capsules left" }).getByRole("img").evaluateAll((all) => all.map((img) => img.getAttribute("aria-label")))).join(", ");
+const sign = async (page: Page) => (await page.getByRole("list", { name: "Your chances" }).getByRole("img").evaluateAll((all) => all.map((img) => img.getAttribute("aria-label")))).join(", ");
 const prize = (page: Page) => page.getByRole("dialog").getByRole("heading").innerText();
 /** From the token to the prize, in milliseconds. Taken in the page, where the calendar stands still, but events carry the real time. */
 async function show(page: Page, at: number, left: number, skipAfter?: number) {
@@ -417,7 +417,7 @@ async function capsules(page: Page) {
   const [meadow] = MACHINES;
   await page.getByRole("link", { name: "Capsule machine, 1 token" }).click();
   await page.getByRole("heading", { name: meadow.label }).waitFor();
-  check("the sign says what is in the machine", (await sign(page)) === "Pawn: 5 of 10, Knight: 3 of 10, Rook: 1 of 10, Queen: 1 of 10", await sign(page));
+  check("the sign tells the chances", (await sign(page)) === "Pawn: 5 in 10, Knight: 3 in 10, Rook: 1 in 10, Queen: 1 in 10", await sign(page));
   const names = await page.getByRole("list", { name: "What is inside" }).getByRole("listitem").allInnerTexts();
   check("and every prize is named before a token is spent", meadow.prizes.every((p, i) => names[i]?.includes(p.label)) && names.length === 10, names);
   const { me } = await saved(page);
@@ -429,7 +429,7 @@ async function capsules(page: Page) {
   await again.goto(`${server.url}/capsules/`);
   await again.getByRole("heading", { name: meadow.label }).waitFor();
   const after = await saved(again);
-  check("whoever closes the app in the middle of the show has the prize", "friend-hare" in (after.me as unknown as { owned: object }).owned && (await sign(again)) === "Pawn: 5 of 9, Knight: 3 of 9, Rook: 1 of 9", [after.me, await sign(again)]);
+  check("whoever closes the app in the middle of the show has the prize", "friend-hare" in (after.me as unknown as { owned: object }).owned && (await sign(again)) === "Pawn: 5 in 9, Knight: 3 in 9, Rook: 1 in 9", [after.me, await sign(again)]);
   check("a capsule costs no coins, and brings neither XP nor a day played", after.me.coins === (me?.coins ?? 0) && after.me.xp === (me?.xp ?? 0) && !after.tables.dailyTraining.length, after.me);
   check("without a token the way leads to the next one, and nothing is for sale", (await again.getByRole("button", { name: "Use a token" }).count()) === 0 && (await again.locator("main .btn-gold").innerText()) === "Lesson: Square names" && !/coin|buy/i.test(await says(again)), await says(again));
 
@@ -508,7 +508,7 @@ async function reviewNotes(page: Page) {
       for (let i = 0; i < 100 && !(await saved(page)).tables.lessonProgress.length; i++) await page.waitForTimeout(40); // no finger leaves as fast as a check
       await page.goto(server.url);
       await page.getByRole("link", { name: "Capsule machine, 1 token" }).click();
-      return !before && there(page.getByRole("button", { name: "Use a token" }), page.getByRole("list", { name: "Capsules left" }));
+      return !before && there(page.getByRole("button", { name: "Use a token" }), page.getByRole("list", { name: "Your chances" }));
     }],
     [["Settings", "Home", "sounds", "vibration", "letters", "export and import", "privacy policy", "reset"], async () => {
       await page.goto(server.url);
