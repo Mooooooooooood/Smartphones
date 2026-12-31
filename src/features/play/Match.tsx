@@ -99,11 +99,11 @@ export function Practice() {
 
 const Flip = ({ onFlip }: { onFlip: () => void }) => <button type="button" className="icon-btn" aria-label="Turn the board" onClick={() => { fx.tap(); onFlip(); }}><Sign name="flip" /></button>;
 
-type Hint = { from: string; to: string };
-const hintMarks = (hint: Hint | null): Record<string, Mark> => (hint ? { [hint.from]: "hint", [hint.to]: "ring" } : {});
+type Hint = NonNullable<ReturnType<typeof useGameStore.getState>["hint"]>;
+const hintMarks = (hint: { from: string; to: string } | null): Record<string, Mark> => (hint ? { [hint.from]: "hint", [hint.to]: "ring" } : {});
 function HintNote({ hint }: { hint: Hint }) {
-  const man = useGameStore((s) => s.game.get(hint.from as never));
-  return <Note tone="hint" title="Hint">The {man ? PIECE_NAMES[man.type] : "piece"} on {hint.from} would like to go to {hint.to}.</Note>;
+  const name = useGameStore((s) => PIECE_NAMES[s.game.get(hint.from)!.type]);
+  return <Note tone="hint" title={`${name[0].toUpperCase()}${name.slice(1)} from ${hint.from} to ${hint.to}`}>{hint.why || "The strongest move I can find."}</Note>;
 }
 
 const SIGN: Record<PieceSymbol, SignName> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };

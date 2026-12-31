@@ -1,5 +1,5 @@
 /** Judges what the app says about a move: replays every claim on the board, without the code that made it. */
-import { Chess, type Move, type Square } from "chess.js";
+import { Chess, SQUARES, type Move, type Square } from "chess.js";
 import { does, whyNot, whyRight } from "../src/domain/puzzles/explain.ts";
 import type { Puzzle } from "../src/content/puzzles/index.ts";
 
@@ -113,6 +113,12 @@ export function falseFact(fen: string, uci: string): string | null {
   const m = now.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   const them = other(m.color);
   const wrong = (what: string) => `${what}: "${text}"`;
+  const seen = (g: Chess, s: Square) => new Set(g.moves({ square: s, verbose: true }).map((x) => x.to)).size;
+  const twice = new Chess(now.fen().replace(/ [wb] (\S+) \S+/, ` ${m.color} $1 -`)); // the same side moves again
+  let s: RegExpMatchArray | null;
+  if ((s = text.match(/^It takes the (\w+) on (\w\d)\.$/))) return m.to === s[2] && m.captured && NAMES[m.captured] === s[1] && was.get(m.to) ? null : wrong("takes something else");
+  if ((s = text.match(/^From (\w\d) it reaches (\d+) squares, from (\w\d) only (\d+)\.$/))) return s[1] === m.to && s[3] === m.from && !was.isCheck() && +s[2] === seen(twice, m.to) && +s[4] === seen(was, m.from) && +s[2] >= +s[4] + 2 ? null : wrong("counted wrong");
+  if ((s = text.match(/^From (\w\d) it guards (\w\d)(?: and (\w\d))?\.$/))) return m.piece === "p" && s[1] === m.to && SQUARES.filter((x) => now.attackers(x, m.color).includes(m.to)).join() === [s[2], s[3]].filter(Boolean).join() ? null : wrong("guards other squares");
   const named = text.match(/ the (\w+) on (\w\d)\.$/);
   const man = named && now.get(named[2] as Square);
   if (named && NAMES[man!.type] !== named[1]) return wrong("another man stands there");
@@ -129,7 +135,7 @@ export function falseFact(fen: string, uci: string): string | null {
 }
 
 /** What is false in the praise after the last move, or null. Every sentence has to be one that this function knows how to check. */
-export function falsePraise(p: Puzzle): string | null {
+export function falsePraise(p: Pick<Puzzle, "fen" | "line">): string | null {
   const text = whyRight(p);
   const end = new Chess(p.fen);
   const me = end.turn();

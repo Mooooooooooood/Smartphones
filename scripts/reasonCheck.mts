@@ -9,7 +9,8 @@ import { Chess } from "chess.js";
 import { fork } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { chooseOpponentMove } from "../src/domain/chess/bot.ts";
-import { barred, does, warning, whyNot } from "../src/domain/puzzles/explain.ts";
+import { searchBestMove } from "../src/domain/chess/search.ts";
+import { barred, does, warning, whyNot, whyRight } from "../src/domain/puzzles/explain.ts";
 import { HANDMADE, loadPuzzles, type Puzzle } from "../src/content/puzzles/index.ts";
 import { ALL_LESSONS } from "../src/content/academy/index.ts";
 import { answer, begin, type Stand } from "../src/domain/training/task.ts";
@@ -85,7 +86,7 @@ if (process.send) {
   ok("a pawn that becomes a knight isn't called a queen", whyNot("6r1/pppk1pPp/2N1b3/8/2p5/8/PPP2PPP/RN1rR1K1 b - - 0 1", "g8f8", ["d1e1"])?.text === "White's pawn becomes a knight on f8.", whyNot("6r1/pppk1pPp/2N1b3/8/2p5/8/PPP2PPP/RN1rR1K1 b - - 0 1", "g8f8", ["d1e1"]));
   ok("a move without a fault or a goal gets no reason", whyNot("4k3/8/8/8/8/4N3/8/4K3 w - - 0 1", "e1d2", []) === null);
 
-  // ---- What a better move does, for Game Review ----
+  // ---- What a better move does, for hints and Game Review ----
   for (const [fen, uci, want] of [
     ["4k3/8/8/8/8/5r2/8/4KB2 w - - 0 1", "f1g2", "It attacks the rook on f3."],
     ["4k3/8/8/8/8/5r2/8/4KB2 w - - 0 1", "f1b5", "It gives check."],
@@ -93,7 +94,12 @@ if (process.send) {
     ["4k3/8/8/8/7q/8/6P1/4K3 w - - 0 1", "g2g3", "It attacks the queen on h4."], // pinned, but it can take along the line
     ["4k3/8/5n2/3bp3/3P4/8/8/4K3 w - - 0 1", "d4e5", "It attacks the knight on f6."],
     ["4k3/4r3/8/8/4P3/8/8/2B1K3 w - - 0 1", "c1d2", ""],
-    ["4k3/4r3/8/8/4P3/8/8/2N1K3 w - - 0 1", "c1d3", ""],
+    ["4k3/4r3/8/8/4P3/8/8/2N1K3 w - - 0 1", "c1d3", "From d3 it reaches 7 squares, from c1 only 4."],
+    ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "b1c3", "From c3 it reaches 5 squares, from b1 only 2."],
+    ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4", "From e4 it guards d5 and f5."],
+    ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "a2a3", "From a3 it guards b4."],
+    ["rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "e4d5", "It takes the pawn on d5."],
+    ["4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6", "From d6 it guards c7 and e7."],
     ["4k3/4r3/8/8/4P3/8/8/K2N4 w - - 0 1", "d1c3", "It protects the pawn on e4."],
     ["r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1", "The king goes to safety."],
   ]) ok(`${uci}: ${want || "nothing to say"}`, does(fen, uci) === want, does(fen, uci));
@@ -180,14 +186,23 @@ if (process.send) {
   let warned = 0;
   let looked = 0;
   let facts = 0;
+  const hints = { all: 0, bare: [] as string[] };
   for (let n = 0; n < 6; n++) {
     const game = new Chess();
     while (!game.isGameOver() && game.history().length < 80) {
+      if (game.history().length % 7 === n) {
+        const { uci } = searchBestMove(game.fen(), { maxDepth: 3, nodeBudget: 20000, timeMs: 60000 })!;
+        hints.all++;
+        if (!whyRight({ fen: game.fen(), line: [uci] }) && !does(game.fen(), uci)) hints.bare.push(`${uci} in ${game.fen()}`);
+      }
       if (game.history().length % 7 === n) for (const m of played(game.fen())) {
         looked++;
         const fact = falseFact(game.fen(), m.lan);
         if (fact) ok(`fact about ${m.san} in ${game.fen()}`, false, fact);
         facts += does(game.fen(), m.lan) ? 1 : 0;
+        const single = { fen: game.fen(), line: [m.lan] }; // hints and the Game Review speak about one move, or say nothing
+        const hint = whyRight(single) && falsePraise(single);
+        if (hint) ok(`praise for ${m.san} in ${game.fen()}`, false, hint);
         const said = warning(game.fen(), m.lan);
         if (!said) continue;
         warned++;
@@ -200,6 +215,7 @@ if (process.send) {
   }
   ok(`the coach was asked about ${looked} moves and spoke about ${warned}`, warned > 100 && warned < looked / 2);
   ok(`facts were told about ${facts} of them`, facts > 100);
+  ok(`${hints.all - hints.bare.length} of ${hints.all} hints say what their move is for`, hints.all > 40 && hints.bare.length <= 0.15 * hints.all, hints.bare.slice(0, 5));
 
   // ---- Puzzles ----
   const every = Number(process.argv[process.argv.indexOf("--every") + 1]) || 25;

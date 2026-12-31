@@ -29,7 +29,7 @@ interface GameState {
   hydrated: boolean;
 
   /** Engine-suggested move for the side to move (cleared on any board change). */
-  hint: { from: Square; to: Square } | null;
+  hint: { from: Square; to: Square; why: string } | null;
   hintThinking: boolean;
   /** The coach holds the rival's answer back: the player's move gives something away. */
   warning: Reason | null;
@@ -246,7 +246,7 @@ export const useGameStore = create<GameState>((set, get) => {
       set({
         hintThinking: false,
         helped: get().helped + 1,
-        hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square } : null,
+        hint: best ? { from: best.uci.slice(0, 2) as Square, to: best.uci.slice(2, 4) as Square, why: best.why } : null,
       });
       remember();
     },

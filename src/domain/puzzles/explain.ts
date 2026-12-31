@@ -2,7 +2,7 @@
  * Why a move is wrong and why the answer works, in one or two plain sentences. Only facts read off the board:
  * `npm run test:reasons` replays every claim.
  */
-import { Chess, type Color, type PieceSymbol, type Square } from "chess.js";
+import { Chess, SQUARES, type Color, type PieceSymbol, type Square } from "chess.js";
 import { boardOf, PIECE_NAMES as NAMES, SIDE_NAMES, WORTH } from "@/domain/chess/men";
 import { genMoves, isLegal, makeMove, unmakeMove, uciOf, type SMove } from "@/domain/chess/search";
 
@@ -211,7 +211,14 @@ export function does(fen: string, uci: string): string {
   if (hit.length) return `It attacks ${at(hit[0])}.`;
   if (before.attackers(move.from, them).length && !game.attackers(move.to, them).length) return `On ${move.to} nothing attacks it.`;
   const kept = game.board().flat().find((p) => p?.color === me && p.type !== "k" && p.square !== move.to && before.attackers(p.square, them).length > before.attackers(p.square, me).length && game.attackers(p.square, me).includes(move.to));
-  return kept ? `It protects ${at(kept.square)}.` : "";
+  if (kept) return `It protects ${at(kept.square)}.`;
+  // Quiet moves: what they take, guard or reach.
+  if (move.captured && !move.isEnPassant()) return `It takes the ${NAMES[move.captured]} on ${move.to}.`;
+  if (move.promotion) return "";
+  if (move.piece === "p") return `From ${move.to} it guards ${list(SQUARES.filter((s) => game.attackers(s, me).includes(move.to)))}.`;
+  const room = (moves: SMove[], from: Square) => moves.filter((m) => m.from === from).length;
+  const [was, now] = [room(legal(before), move.from), room(again, move.to)];
+  return now >= was + 2 && !before.isCheck() ? `From ${move.to} it reaches ${now} squares, from ${move.from} only ${was}.` : "";
 }
 
 /** What to look for, without giving the move away. */

@@ -357,6 +357,7 @@ async function match(page: Page) {
   await button(page, "Hint");
   await page.getByRole("dialog", { name: "Play with help?" }).getByRole("button", { name: "Help me" }).click();
   await page.getByRole("button", { name: "Thanks" }).waitFor();
+  check("a hint says what its move is for", (await says(page)).includes("Knight from b1 to c3\nFrom c3 it reaches 5 squares, from b1 only 2."), await says(page));
   check("the first hint names its price, then lights a piece and a square", (await board('[data-mark="hint"]').count()) === 1 && (await board('[data-mark="ring"]').count()) === 1);
   const game = new Chess();
   while (!game.isGameOver() && game.history().length < 160) {
