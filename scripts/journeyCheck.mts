@@ -529,6 +529,15 @@ async function reviewNotes(page: Page) {
 
 const swift = readFileSync("ios/App/Tests/PlayTests.swift", "utf8");
 const linesOf = (name: string) => swift.match(new RegExp(`func ${name}\\(.*\\)(?: throws)? \\{\\n([^]*?)\\n {4}\\}\\n`))![1].split("\n").map((l) => l.trim());
+/** Asked to show something, Safari on an iPhone takes the strip behind its own bar for visible: 83 points on the smallest one, measured in the Simulator. */
+const safari = () => {
+  const plain = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (how) {
+    if (typeof how !== "object" || how.block !== "nearest") return plain.call(this, how);
+    const { top, bottom } = this.getBoundingClientRect(), low = bottom - innerHeight - 83;
+    if (low > 0) scrollBy(0, Math.min(low, top));
+  };
+};
 /** Macs with Xcode are scarce, so a button that has another name now must be missed here and not there. Reads the few forms of a line that PlayTests.swift uses, and refuses any other. */
 async function walk(page: Page, lines: string[], names: Record<string, string> = {}): Promise<void> {
   const word = (w: string) => /^"(.*)"$/.exec(w)?.[1] ?? names[w];
@@ -545,7 +554,13 @@ async function walk(page: Page, lines: string[], names: Record<string, string> =
     }
     const [, name, inside] = /^([\w.]+)\((.*)\)$/.exec(line) ?? [], [one, two = "", three] = (inside ?? "").split(", ");
     const role = two.slice(1) as "link" | "button", labels = [...line.matchAll(/label (?:==|CONTAINS) '([^']+)'/g)].map((m) => m[1]);
-    if (name === "press") await page.getByRole(role, { name: three ? new RegExp(three.startsWith("begins") ? `^${word(one)}` : `${word(one)}$`) : word(one), exact: !three }).first().click();
+    if (name === "press") {
+      const it = page.getByRole(role, { name: three ? new RegExp(three.startsWith("begins") ? `^${word(one)}` : `${word(one)}$`) : word(one), exact: !three }).first();
+      // The finger scrolls where it wants to, but what an answer leads to has to come into view by itself.
+      const low = await it.evaluate((el) => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(el.closest(".note") ? Math.round(el.getBoundingClientRect().bottom - innerHeight) : 0)))));
+      if (low > 0) throw new Error(`${one} lies ${low} px below the window`);
+      await it.click();
+    }
     else if (name === "wait" && !one.startsWith("for:")) await see(word(one));
     else if (name === "tap") await tap(word(one));
     else if (name === "open" || name === "openInSafari") await button(page, "Skip");
@@ -612,12 +627,21 @@ await Promise.all([
   journey("puzzles", { path: "/puzzles/?climb=1" }, puzzles),
   journey("a puzzle left out", { path: "/puzzles/?review=1", seed: { puzzleAttempts: HANDMADE.slice(0, 2).map((p, i) => ({ puzzleId: p.id, theme: p.theme, correct: false, attemptedMove: "a1a2", correctMove: p.line[0], ratingBefore: 400, ratingAfter: 390, xpAwarded: 0, attemptedAt: 2 - i })) } }, skipping),
   journey("an opening with two lines", { path: `/openings/${fork.id}/` }, twoLines),
-  ...["testFirstVisit", "testOffline", "testAudit", "testWebsite"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
+  ...["testFirstVisit", "testOffline", "testAudit"].map((test) => journey(`${test} on the iPhone`, { path: "/", firstLaunch: true }, async (page) => {
     await walk(page, linesOf(test));
     if (test === "testFirstVisit") for (const next of ["testBroughtBack", "testImport"]) await walk(page, linesOf(next));
-    if (test === "testWebsite") { await page.goto(server.url); await walk(page, linesOf("testWebsiteOffline").filter((l) => l !== "openInSafari()")); } // the welcome comes only once
     check(`${test}: every button, word and square is where PlayTests.swift looks for it`, true);
-  }, { viewport: { width: 375, height: test === "testWebsite" ? 547 : 667 } })), // the smallest iPhone, and what Safari leaves of it
+  }, { viewport: { width: 375, height: 667 } })), // the smallest iPhone
+  // What Safari leaves of it, and the same way in the app with the largest letters.
+  ...[[547, "100%"], [667, "200%"]].map(([height, letters]) => journey(`testWebsite in a window of ${height} points, letters at ${letters}`, { path: "/", firstLaunch: true }, async (page) => {
+    await page.addInitScript(safari);
+    await page.addInitScript((size) => addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = size; }), letters as string);
+    await page.reload();
+    await walk(page, linesOf("testWebsite"));
+    await page.goto(server.url);
+    await walk(page, linesOf("testWebsiteOffline").filter((l) => l !== "openInSafari()")); // the welcome comes only once
+    check(`${height} points, letters at ${letters}: whatever an answer leads to comes into view by itself`, true);
+  }, { viewport: { width: 375, height: height as number } })),
   journey("the review notes", { path: "/", firstLaunch: true }, reviewNotes),
   journey("a building", { path: "/academy/" }, building),
   // By somebody who knows the rules and has not done a single lesson.

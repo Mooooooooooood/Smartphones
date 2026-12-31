@@ -60,7 +60,8 @@ const TONES = { good: ["box-good", "text-good", "check"], bad: ["box-bad", "text
 export function Note({ tone, title, gains, children, action }: { tone: keyof typeof TONES; title?: string; gains?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   const [frame, text, sign] = TONES[tone];
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => { ref.current!.scrollIntoView({ block: "nearest" }); });
+  // To the end of the page, but not past the first line. `scrollIntoView` leaves the button behind Safari's own bar on an iPhone: WebKit takes that strip for visible.
+  useEffect(() => { scrollTo(0, scrollY + ref.current!.getBoundingClientRect().top); });
   const leads = Boolean(action);
   useEffect(() => { if (leads) ref.current!.focus({ preventScroll: true }); }, [leads]);
   return (
